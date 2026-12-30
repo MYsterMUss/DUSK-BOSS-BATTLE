@@ -7,7 +7,7 @@ const WIDE := 7.0 ## a stray missile comes down at most this far outside the foo
 
 class Volley:
 	var time: float
-	var part: BossPart
+	var target: Target
 	var by: RegimentDef
 	var power: float
 	var piercing: float
@@ -21,25 +21,25 @@ var _flying: Array[Volley] = []
 @onready var battle: Battle = owner
 
 
-func volley(from: PackedVector3Array, part: BossPart, limb: int, shooter: Regiment, now: float, strength := 1.0) -> void:
+func volley(from: PackedVector3Array, target: Target, limb: int, shooter: Regiment, now: float, strength := 1.0) -> void:
 	var def := shooter.def
 	var flat := def.arc_type == RegimentDef.Arc.FLAT_LOS
 	var stone := def.role == RegimentDef.Role.ARC_ARTILLERY
 	var v := Volley.new()
-	v.part = part
+	v.target = target
 	v.by = def
 	v.piercing = def.armor_piercing
-	v.side = part.side(shooter.middle, not flat)
+	v.side = target.side(shooter.middle, not flat)
 	var astray := minf(0.9, def.scatter + (0.0 if battle.boss.is_low() else battle.boss.def.wind * def.wind_share))
 	var hits := 0
 	for start in from:
-		var goal := part.aim(battle.random)
+		var goal := target.aim(battle.random)
 		if flat:
-			var line := battle.line_of_fire(start, part.heart(limb), def.friendly_fire_radius)
+			var line := battle.line_of_fire(start, target.heart(limb), def.friendly_fire_radius)
 			if line: v.danger.append(line)
 			hits += 1
 		elif battle.random.randf() < astray:
-			var spot := part.foot(limb) + Vector2.from_angle(battle.random.randf() * TAU) * (part.def.foot_radius + battle.random.randf() * WIDE)
+			var spot := target.foot(limb) + Vector2.from_angle(battle.random.randf() * TAU) * (target.foot_radius() + battle.random.randf() * WIDE)
 			goal = battle.field.on_ground(spot)
 			v.danger.append(StrikeArea.circle(spot, def.friendly_fire_radius))
 		else: hits += 1
@@ -54,12 +54,12 @@ func volley(from: PackedVector3Array, part: BossPart, limb: int, shooter: Regime
 	_flying.append(v)
 
 
-## A star that a hero calls down on one part. The harm lands with it.
-func call_star(part: BossPart, power: float, piercing: float, now: float) -> void:
-	var goal := part.heart(0)
+## A star that a hero calls down on one target. The harm lands with it.
+func call_star(target: Target, power: float, piercing: float, now: float) -> void:
+	var goal := target.heart(0)
 	var from := goal + Vector3(-22, 60, -18)
 	var v := Volley.new()
-	v.part = part
+	v.target = target
 	v.power = power
 	v.piercing = piercing
 	v.side = 1.0
@@ -88,4 +88,4 @@ func tick(now: float) -> void:
 		var heavy := v.by == null or v.by.crew > 0
 		for p in v.points: battle.effects.sparks(p, 5 if heavy else 1, 9.0 if heavy else 5.0)
 		if heavy: for p in v.points: battle.effects.chips(p, 5)
-		if not v.part.is_broken(): v.part.hurt(v.power, v.piercing, v.side)
+		v.target.land(v)

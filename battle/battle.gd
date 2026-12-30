@@ -35,8 +35,8 @@ var won := false
 ## Soldiers who ran off the field, and soldiers our own missiles killed.
 var fled := 0
 var killed_by_friends := 0
-## The part under the pointer. It lights up.
-var pointed_part: BossPart
+## The target under the pointer. It lights up.
+var pointed: Target
 
 const HEAD := 2.2 ## a missile higher than this passes over soldiers
 
@@ -232,10 +232,17 @@ func nearest_regiment(from: Vector2) -> Regiment:
 	return best
 
 
+## Everything the player can attack.
+func targets() -> Array[Target]:
+	var out: Array[Target] = []
+	out.assign(boss.parts)
+	return out
+
+
 ## Regiments that fight at the same limb share the circle around it. Returns the direction and the part of the circle for one of them.
 func place_around(me: Regiment) -> Vector2:
 	var foot := me.target.foot(me.limb)
-	var behind := me.target.def.rear_harm > 1.0
+	var behind := me.target is BossPart and (me.target as BossPart).def.rear_harm > 1.0
 	var here: Array[Regiment] = regiments.filter(func(r: Regiment) -> bool: return r.is_alive() and not r.def.is_ranged() and r.order == Regiment.Order.ATTACK and r.target == me.target and r.limb == me.limb)
 	if here.size() < 2: return Vector2((-boss.forward()).angle(), 2.6) if behind else Vector2((me.middle - foot).angle(), 4.2)
 	var mean := Vector2.ZERO

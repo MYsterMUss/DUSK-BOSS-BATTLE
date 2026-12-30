@@ -1,5 +1,5 @@
 class_name Regiment
-extends Node3D
+extends Target
 ## One regiment: its orders, its place, its spirit and its fighting. The player never commands single soldiers.
 
 signal wiped
@@ -25,7 +25,7 @@ var placement: Placement
 ## The formation it has now.
 var form: FormationDef
 var order := Order.HOLD
-var target: BossPart
+var target: Target
 ## Leg or arm of the target this regiment works on.
 var limb := 0
 ## Where its soldiers really are: their middle, and how far the outermost is from it.
@@ -111,6 +111,38 @@ func is_braced() -> bool:
 	return form.brace > 0.0 and obeys() and battle.clock.now >= _arrive + battle.def.rules.brace_seconds
 
 
+# ---- as a target ----
+
+func title() -> String:
+	return def.title
+
+
+func share() -> float:
+	return float(count()) / def.unit_count
+
+
+## Whoever runs is no longer worth an attack.
+func is_broken() -> bool:
+	return not obeys()
+
+
+func is_open() -> bool:
+	return obeys()
+
+
+func foot(_limb: int) -> Vector2:
+	return middle
+
+
+func heart(_limb: int) -> Vector3:
+	return battle.field.on_ground(middle, 1.2)
+
+
+func aim(random: RandomNumberGenerator) -> Vector3:
+	if not is_alive(): return heart(0)
+	return battle.field.on_ground(soldiers.at(soldiers.ranks[random.randi() % count()], battle.clock.now), 0.9)
+
+
 # ---- orders ----
 
 func move_to(where: Placement) -> void:
@@ -125,11 +157,11 @@ func move_to(where: Placement) -> void:
 
 
 ## Without a limb it takes the nearest one.
-func attack(part: BossPart, which_limb := -1) -> void:
+func attack(what: Target, which_limb := -1) -> void:
 	if not obeys(): return
 	order = Order.ATTACK
-	target = part
-	limb = which_limb if which_limb >= 0 else part.nearest_limb(middle)
+	target = what
+	limb = which_limb if which_limb >= 0 else what.nearest_limb(middle)
 	_chase(true)
 
 
@@ -364,7 +396,7 @@ func _strength() -> float:
 func doing() -> String:
 	if order == Order.ROUT: return "Running!"
 	if is_blocked: return "Line blocked"
-	if order == Order.ATTACK and target: return "To " + target.def.title.to_lower() if is_marching() else target.def.title
+	if order == Order.ATTACK and target: return "To " + target.title().to_lower() if is_marching() else target.title()
 	if is_marching(): return "Moving"
 	return "Braced" if is_braced() else form.title
 
@@ -425,30 +457,30 @@ func _send(sort: bool, marches := sort) -> void:
 ## Follow the target. Melee closes in on its foot, everybody else stops within range.
 func _chase(fresh: bool) -> void:
 	if target == null or target.is_broken():
-		var next := battle.boss.part_behind(target) if target else null
+		var next := battle.boss.part_behind(target) if target is BossPart else null
 		if next == null: return halt()
 		target = next
 		limb = 0
 		fresh = true
-	var foot := target.foot(limb)
+	var at := target.foot(limb)
 	var want: Placement
 	if def.is_ranged():
 		var here := placement.middle
-		var gap := here.distance_to(foot)
-		var look := (foot - here).normalized()
-		if gap > def.attack_range * 0.95: want = Placement.new(form, foot - look * def.attack_range * 0.85, look, placement.files)
-		elif gap < def.min_range: want = Placement.new(form, foot - look * (def.min_range + 4.0), look, placement.files)
+		var gap := here.distance_to(at)
+		var look := (at - here).normalized()
+		if gap > def.attack_range * 0.95: want = Placement.new(form, at - look * def.attack_range * 0.85, look, placement.files)
+		elif gap < def.min_range: want = Placement.new(form, at - look * (def.min_range + 4.0), look, placement.files)
 		elif absf(placement.forward.angle_to(look)) > 0.45: want = Placement.new(form, here, look, placement.files)
-	else: want = _close_in(foot, fresh)
+	else: want = _close_in(at, fresh)
 	if want:
 		placement = want
 		_send(fresh, true)
-	view.show_fight(foot, target.def.foot_radius + def.melee_reach, not def.is_ranged() and target.is_reachable() and target.is_open())
+	view.show_fight(at, target.foot_radius() + def.melee_reach, not def.is_ranged() and target.is_reachable() and target.is_open())
 
 
 ## A part that is weak from behind: around the boss first, in a wide bow. Null when the regiment is behind it.
 func _go_around(fresh: bool) -> Placement:
-	if target.def.rear_harm <= 1.0: return null
+	if not target is BossPart or (target as BossPart).def.rear_harm <= 1.0: return null
 	var boss := battle.boss
 	var mine := (middle - boss.flat).normalized()
 	var off := mine.angle_to(-boss.forward())
@@ -460,22 +492,22 @@ func _go_around(fresh: bool) -> Placement:
 
 
 ## The place for melee, or null when it is there already.
-func _close_in(foot: Vector2, fresh: bool) -> Placement:
+func _close_in(goal: Vector2, fresh: bool) -> Placement:
 	var bow := _go_around(fresh)
 	if bow: return bow if bow != placement else null
 	var place := battle.place_around(self)
 	var side := Vector2.from_angle(place.x)
-	var out := target.def.foot_radius + 0.6 + (0.0 if target.is_reachable() else form.wait_distance) # wait outside until it goes down
+	var out := target.foot_radius() + 0.6 + (0.0 if target.is_reachable() else form.wait_distance) # wait outside until it goes down
 	if form.wraps:
-		if not fresh and placement.ring > 0.0 and placement.middle.distance_to(foot) < 0.7 and is_equal_approx(placement.ring, out) and absf(placement.forward.angle_to(-side)) < 0.25 and absf(placement.sector - place.y) < 0.1: return null
-		return Placement.around(form, foot, -side, out, place.y, placement.files)
+		if not fresh and placement.ring > 0.0 and placement.middle.distance_to(goal) < 0.7 and is_equal_approx(placement.ring, out) and absf(placement.forward.angle_to(-side)) < 0.25 and absf(placement.sector - place.y) < 0.1: return null
+		return Placement.around(form, goal, -side, out, place.y, placement.files)
 	var files := form.default_files(count())
 	var deep := form.depth(files, count()) * 0.5
 	if form.shape == FormationDef.Shape.WEDGE and target.is_reachable(): out = 0.0 # its point goes right in
 	if not fresh and form.all_round: # it has no front, so it stays on its side, and stands while the foot is within its spears
-		side = (placement.middle - foot).normalized()
-		if absf(placement.middle.distance_to(foot) - out - deep) < def.melee_reach * 0.8: return null
-	var at := foot + side * (out + deep)
+		side = (placement.middle - goal).normalized()
+		if absf(placement.middle.distance_to(goal) - out - deep) < def.melee_reach * 0.8: return null
+	var at := goal + side * (out + deep)
 	if not fresh and placement.ring <= 0.0 and placement.middle.distance_to(at) < 1.6 and absf(placement.forward.angle_to(-side)) < 0.25: return null
 	return Placement.new(form, at, -side, files)
 
@@ -486,19 +518,18 @@ func _shoot(dt: float, now: float) -> void:
 	if not def.is_ranged(): return
 	_reload -= dt
 	if _reload > 0.0 or is_marching() and not def.shoots_moving: return
-	var part := target if order == Order.ATTACK else battle.boss.default_part()
-	if part == null: return
-	if not part.is_open(): part = battle.boss.guard_of(part)
-	if part == null: return
-	var near := part.nearest_limb(middle)
-	var gap := part.foot(near).distance_to(middle)
+	var what: Target = target if order == Order.ATTACK else battle.boss.default_part()
+	if what is BossPart and not what.is_open(): what = battle.boss.guard_of(what)
+	if what == null: return
+	var near := what.nearest_limb(middle)
+	var gap := what.foot(near).distance_to(middle)
 	if gap > def.attack_range or gap < def.min_range: return
 	var from := PackedVector3Array()
 	var shut := 0
 	for i in soldiers.ranks:
 		if not soldiers.is_up(i): continue
 		var start := battle.field.on_ground(soldiers.at(i, now), MUZZLE)
-		if def.arc_type == RegimentDef.Arc.FLAT_LOS and battle.is_line_shut(start, part.heart(near), self): shut += 1
+		if def.arc_type == RegimentDef.Arc.FLAT_LOS and battle.is_line_shut(start, what.heart(near), self): shut += 1
 		else: from.append(start)
 	var was := is_blocked
 	is_blocked = from.is_empty() and shut > 0
@@ -508,7 +539,7 @@ func _shoot(dt: float, now: float) -> void:
 		return
 	_reload = def.reload_seconds * form.reload * spirit.reload() * battle.random.randf_range(0.95, 1.05)
 	view.show_volley(now)
-	battle.shots.volley(from, part, near, self, now, _strength())
+	battle.shots.volley(from, what, near, self, now, _strength())
 
 
 func _melee(dt: float, now: float) -> void:
@@ -516,19 +547,19 @@ func _melee(dt: float, now: float) -> void:
 	if _strike > 0.0: return
 	_strike += STRIKE_EVERY
 	if def.melee_attack <= 0.0 or def.is_ranged(): return
-	var part := target if order == Order.ATTACK else null
+	var part := target as BossPart if order == Order.ATTACK else null
 	if part == null or not part.is_reachable() or not part.is_open(): return
-	var foot := part.foot(limb)
-	var reach := part.def.foot_radius + def.melee_reach
-	if middle.distance_to(foot) > spread + reach: return
+	var goal := part.foot(limb)
+	var reach := part.foot_radius() + def.melee_reach
+	if middle.distance_to(goal) > spread + reach: return
 	var hands := 0
 	for i in soldiers.ranks:
-		if soldiers.is_up(i) and soldiers.at(i, now).distance_squared_to(foot) < reach * reach: hands += 1
+		if soldiers.is_up(i) and soldiers.at(i, now).distance_squared_to(goal) < reach * reach: hands += 1
 	if hands == 0: return
-	if def.leader_health > 0.0 and soldiers.is_up(0) and soldiers.at(0, now).distance_to(foot) < reach + 2.5: hands += int(def.leader_might)
+	if def.leader_health > 0.0 and soldiers.is_up(0) and soldiers.at(0, now).distance_to(goal) < reach + 2.5: hands += int(def.leader_might)
 	if not is_fighting() and is_marching() and middle.distance_to(_run_from) > battle.def.rules.charge_run and spirit.fatigue() < Spirit.Fatigue.TIRED:
 		_charge = 1.0
-		battle.charge_hit(self, foot)
+		battle.charge_hit(self, goal)
 	_hit_at = now
 	var each := (def.melee_attack + def.anti_large_bonus) * form.attack + def.charge_bonus * form.charge * _charge * _inspired(&"charge")
 	part.hurt(hands * each * spirit.attack() * _strength() * STRIKE_EVERY, def.armor_piercing, part.side(middle))

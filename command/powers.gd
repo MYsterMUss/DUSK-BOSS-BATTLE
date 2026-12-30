@@ -55,7 +55,7 @@ func reaches_giant(p: PowerDef) -> bool:
 
 
 ## The part a blow from the sky falls on: what the chosen regiments attack, or else what everybody shoots at.
-func aim(chosen: Array[Regiment]) -> BossPart:
+func aim(chosen: Array[Regiment]) -> Target:
 	for r in chosen: if r.target and r.target.is_open(): return r.target
 	return battle.boss.default_part()
 

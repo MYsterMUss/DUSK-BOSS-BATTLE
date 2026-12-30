@@ -174,5 +174,5 @@ func test_an_attack_goes_on_in_the_new_formation(t) -> void:
 	b.boss.state = Boss.State.WAIT
 	t.run(b, 14.0)
 	var edge := r.middle.distance_to(r.target.foot(r.limb)) - r.form.depth(r.placement.files, r.count()) * 0.5
-	t.check(edge > 2.0 and edge < r.target.def.foot_radius + r.def.melee_reach, "its front stands %.1f from the leg" % edge)
+	t.check(edge > 2.0 and edge < r.target.foot_radius() + r.def.melee_reach, "its front stands %.1f from the leg" % edge)
 	t.check(r.is_braced(), "it does not stand still")

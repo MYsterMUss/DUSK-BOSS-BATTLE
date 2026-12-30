@@ -14,7 +14,7 @@ var box := Rect2(): set = set_box
 
 ## One ring for each limb of each part that can be hurt now.
 class Ring:
-	var part: BossPart
+	var target: Target
 	var limb := 0
 	var at := Vector2.ZERO
 
@@ -29,13 +29,13 @@ func set_box(b: Rect2) -> void:
 func _process(_delta: float) -> void:
 	_rings.clear()
 	if battle.boss and not battle.over:
-		for p in battle.boss.parts:
+		for p in battle.targets():
 			if not p.is_open(): continue
 			for limb in p.limb_count():
 				var heart := p.heart(limb)
 				if rig.camera.is_position_behind(heart): continue
 				var ring := Ring.new()
-				ring.part = p
+				ring.target = p
 				ring.limb = limb
 				ring.at = rig.camera.unproject_position(heart).round()
 				_rings.append(ring)
@@ -47,9 +47,9 @@ func _ring_at(screen: Vector2) -> Ring:
 	return null
 
 
-func part_at(screen: Vector2) -> BossPart:
+func target_at(screen: Vector2) -> Target:
 	var ring := _ring_at(screen)
-	return ring.part if ring else null
+	return ring.target if ring else null
 
 
 ## The limb whose ring is there, or -1.
@@ -91,9 +91,9 @@ func _draw() -> void:
 			if r.is_inspired(): draw_rect(Rect2(flag - Vector2(3, 3), Vector2(46, 17)), Color(0.37, 0.9, 0.88), false, 2.0)
 			if r.is_braced(): draw_rect(Rect2(flag - Vector2(1, 1), Vector2(42, 13)), Color(0.35, 0.68, 1.0), false, 2.0)
 	for ring in _rings:
-		var p := ring.part
+		var p := ring.target as BossPart
 		var at := ring.at
-		var hot := battle.pointed_part == p
+		var hot := battle.pointed == p
 		var aimed := battle.regiments.any(func(r: Regiment) -> bool: return r.is_alive() and r.target == p and r.limb == ring.limb)
 		var colour := Color(1.0, 0.36, 0.66) if p.def.vital else Color(1.0, 0.72, 0.2)
 		var r := RING + (3.0 if hot else 0.0)

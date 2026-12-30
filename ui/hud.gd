@@ -167,7 +167,7 @@ func say(text: String, seconds := 4.0) -> void:
 	_news_until = Time.get_ticks_msec() + int(seconds * 1000)
 
 
-func aim(p: BossPart) -> void:
+func aim(p: Target) -> void:
 	if commander.selected.is_empty(): say("Choose a regiment first.")
 	else: commander.order_attack(commander.selected, p)
 
@@ -196,7 +196,7 @@ func _process(_delta: float) -> void:
 		var tint := UI.FAINT if p.is_broken() else UI.ALERT if p.condition == BossPart.Condition.CRACKED else UI.GOLD
 		(b.get_node("%Number") as Label).text = "broken" if p.is_broken() else "%d%%" % ceili(p.share() * 100.0)
 		(b.get_node("%Number") as Label).add_theme_color_override("font_color", tint)
-		(b.get_node("%Text") as Label).add_theme_color_override("font_color", UI.FAINT if p.is_broken() else UI.ICE if battle.pointed_part == p else UI.PAPER)
+		(b.get_node("%Text") as Label).add_theme_color_override("font_color", UI.FAINT if p.is_broken() else UI.ICE if battle.pointed == p else UI.PAPER)
 		(b.get_node("%Bar") as SegmentBar).fill = tint
 		b.disabled = p.is_broken()
 	for r in _cards:
@@ -256,7 +256,7 @@ func _show_hero() -> void:
 
 
 func _advice() -> String:
-	if battle.pointed_part and not battle.over: return battle.pointed_part.def.advice
+	if battle.pointed and not battle.over: return battle.pointed.advice()
 	if commander.selected.is_empty(): return "Click a regiment, or drag a box around several."
 	if commander.selected.size() == 1 and battle.started:
 		var r := commander.selected[0]

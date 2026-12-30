@@ -51,7 +51,12 @@ func _initialize() -> void:
 	var count := 0
 	for file in DirAccess.get_files_at("res://tests"):
 		if not file.begins_with("test_") or not file.ends_with(".gd") or only and not only in file: continue
-		var suite: Object = (load("res://tests/" + file) as GDScript).new()
+		var script := load("res://tests/" + file) as GDScript
+		if script == null or not script.can_instantiate(): # without this the program would never end
+			_now = file
+			check(false, "it does not compile")
+			continue
+		var suite: Object = script.new()
 		for m in suite.get_method_list():
 			if not (m.name as String).begins_with("test_"): continue
 			_now = m.name.trim_prefix("test_").replace("_", " ")
