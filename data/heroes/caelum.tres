@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="HeroDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/hero_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="s_power"]
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="s_boon"]
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="s_regiment"]
+[ext_resource type="Resource" path="res://data/regiments/guard_caelum.tres" id="guard"]
+[ext_resource type="Resource" path="res://data/powers/falling_star.tres" id="falling_star"]
+[ext_resource type="Resource" path="res://data/powers/glass_dome.tres" id="glass_dome"]
+[ext_resource type="Resource" path="res://data/powers/slow_hour.tres" id="slow_hour"]
+[ext_resource type="Resource" path="res://data/powers/weakness.tres" id="weakness"]
+[ext_resource type="Resource" path="res://data/heroes/sky_map.tres" id="sky_map"]
+[ext_resource type="Resource" path="res://data/heroes/long_night.tres" id="long_night"]
+[ext_resource type="Resource" path="res://data/heroes/fixed_stars.tres" id="fixed_stars"]
+[ext_resource type="Resource" path="res://data/regiments/spear_guard.tres" id="spear_guard"]
+[ext_resource type="Resource" path="res://data/regiments/star_callers.tres" id="star_callers"]
+[ext_resource type="Resource" path="res://data/regiments/swordsmen.tres" id="swordsmen"]
+[ext_resource type="Resource" path="res://data/regiments/skirmishers.tres" id="skirmishers"]
+[ext_resource type="Resource" path="res://data/regiments/ballista_battery.tres" id="ballista_battery"]
+
+[resource]
+script = ExtResource("def")
+id = &"caelum"
+title = "Caelum"
+epithet = "The Nightreader"
+faction = "The Star Wardens"
+text = "Precision and time. Slow the giant, read its weakness, and call down a star."
+picture = 3
+face = Rect2(29, 13, 38, 38)
+colour = 31
+guard = ExtResource("guard")
+powers = Array[ExtResource("s_power")]([ExtResource("falling_star"), ExtResource("glass_dome"), ExtResource("slow_hour"), ExtResource("weakness")])
+gift = ExtResource("sky_map")
+boons = Array[ExtResource("s_boon")]([ExtResource("long_night"), ExtResource("fixed_stars")])
+start = Array[ExtResource("s_regiment")]([ExtResource("spear_guard"), ExtResource("star_callers"), ExtResource("swordsmen"), ExtResource("skirmishers")])
+recruits = Array[ExtResource("s_regiment")]([ExtResource("star_callers"), ExtResource("star_callers"), ExtResource("spear_guard"), ExtResource("swordsmen"), ExtResource("skirmishers"), ExtResource("ballista_battery")])

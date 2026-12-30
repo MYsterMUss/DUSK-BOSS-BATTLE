@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"mist"
+title = "Evening mist"
+text = "For 8 seconds the giant sees nobody and strikes at nothing."
+cost = 45.0
+reach = 4
+distance = 60.0
+seconds = 8.0
+blinds = true

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
+[ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/loose.tres" id="loose"]
+[ext_resource type="Resource" path="res://data/formations/firing_line.tres" id="firing_line"]
+
+[resource]
+script = ExtResource("def")
+id = &"guard_caelum"
+title = "Caelum"
+formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("loose"), ExtResource("firing_line")])
+role = 6
+mass = 0.9
+brace_multiplier = 1.6
+base_leadership = 96.0
+fatigue_drain = 0.6
+aura_radius = 26.0
+unit_count = 20
+hp_per_soldier = 95.0
+armor = 14.0
+move_speed = 5.8
+melee_attack = 4.0
+melee_reach = 1.8
+melee_defense = 10.0
+arc_type = 2
+missile_damage = 42.0
+attack_range = 60.0
+reload_seconds = 4.4
+armor_piercing = 0.65
+friendly_fire_radius = 0.5
+scatter = 0.03
+wind_share = 0.25
+leader_health = 1700.0
+leader_might = 0.0
+leader_picture = 3
+sprite_row = 14
+cloth = 31

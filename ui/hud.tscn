@@ -128,7 +128,7 @@ unique_name_in_owner = true
 layout_mode = 1
 offset_left = 8.0
 offset_top = 8.0
-offset_right = 226.0
+offset_right = 246.0
 offset_bottom = 60.0
 mouse_filter = 2
 
@@ -136,6 +136,47 @@ mouse_filter = 2
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
+
+[node name="Hero" type="HBoxContainer" parent="Screen/Command/Lines"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Face" type="TextureRect" parent="Screen/Command/Lines/Hero"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Who" type="VBoxContainer" parent="Screen/Command/Lines/Hero"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="HeroName" type="Label" parent="Screen/Command/Lines/Hero/Who"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+
+[node name="HeroState" type="Label" parent="Screen/Command/Lines/Hero/Who"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.6, 0.72, 1)
+theme_override_font_sizes/font_size = 17
+
+[node name="HeroBar" type="Control" parent="Screen/Command/Lines/Hero/Who"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 11)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("bar")
 
 [node name="Names" type="HBoxContainer" parent="Screen/Command/Lines"]
 layout_mode = 2

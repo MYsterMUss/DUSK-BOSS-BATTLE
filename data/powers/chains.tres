@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"chains"
+title = "Anchor chains"
+text = "Chains hold the giant for 7 seconds. One that flies is pulled down."
+cost = 40.0
+reach = 4
+distance = 48.0
+seconds = 7.0
+holds = true

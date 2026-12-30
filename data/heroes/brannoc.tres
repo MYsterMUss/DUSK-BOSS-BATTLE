@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="HeroDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/hero_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="s_power"]
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="s_boon"]
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="s_regiment"]
+[ext_resource type="Resource" path="res://data/regiments/guard_brannoc.tres" id="guard"]
+[ext_resource type="Resource" path="res://data/powers/stoke.tres" id="stoke"]
+[ext_resource type="Resource" path="res://data/powers/stone_skin.tres" id="stone_skin"]
+[ext_resource type="Resource" path="res://data/powers/chains.tres" id="chains"]
+[ext_resource type="Resource" path="res://data/powers/repair.tres" id="repair"]
+[ext_resource type="Resource" path="res://data/heroes/forge_tempered.tres" id="forge_tempered"]
+[ext_resource type="Resource" path="res://data/heroes/overpressure.tres" id="overpressure"]
+[ext_resource type="Resource" path="res://data/heroes/living_armour.tres" id="living_armour"]
+[ext_resource type="Resource" path="res://data/regiments/spear_guard.tres" id="spear_guard"]
+[ext_resource type="Resource" path="res://data/regiments/hammerers.tres" id="hammerers"]
+[ext_resource type="Resource" path="res://data/regiments/ballista_battery.tres" id="ballista_battery"]
+[ext_resource type="Resource" path="res://data/regiments/trebuchet_battery.tres" id="trebuchet_battery"]
+[ext_resource type="Resource" path="res://data/regiments/skirmishers.tres" id="skirmishers"]
+
+[resource]
+script = ExtResource("def")
+id = &"brannoc"
+title = "Brannoc"
+epithet = "The Forgemaster"
+faction = "Ironhold"
+text = "Armour and siege. Few, slow and very hard to kill. Chains hold a giant where the machines want it."
+picture = 0
+face = Rect2(29, 13, 38, 38)
+colour = 19
+guard = ExtResource("guard")
+powers = Array[ExtResource("s_power")]([ExtResource("stoke"), ExtResource("stone_skin"), ExtResource("chains"), ExtResource("repair")])
+gift = ExtResource("forge_tempered")
+boons = Array[ExtResource("s_boon")]([ExtResource("overpressure"), ExtResource("living_armour")])
+start = Array[ExtResource("s_regiment")]([ExtResource("spear_guard"), ExtResource("hammerers"), ExtResource("ballista_battery"), ExtResource("trebuchet_battery")])
+recruits = Array[ExtResource("s_regiment")]([ExtResource("hammerers"), ExtResource("hammerers"), ExtResource("spear_guard"), ExtResource("ballista_battery"), ExtResource("trebuchet_battery"), ExtResource("skirmishers")])

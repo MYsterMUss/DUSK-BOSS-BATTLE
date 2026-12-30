@@ -45,6 +45,71 @@ material = ExtResource("front")
 layout_mode = 0
 mouse_filter = 2
 
+[node name="Dim" type="ColorRect" parent="Screen/Back"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.047, 0.035, 0.09, 0.74)
+
+[node name="Heroes" type="HBoxContainer" parent="Screen/Back"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 112.0
+offset_right = -20.0
+offset_bottom = -20.0
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Leader" type="PanelContainer" parent="Screen/Back"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+offset_left = 30.0
+offset_top = 122.0
+offset_right = 250.0
+offset_bottom = 206.0
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Screen/Back/Leader"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Face" type="TextureRect" parent="Screen/Back/Leader/Row"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Names" type="VBoxContainer" parent="Screen/Back/Leader/Row"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = -4
+
+[node name="LeaderName" type="Label" parent="Screen/Back/Leader/Row/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+
+[node name="LeaderOf" type="Label" parent="Screen/Back/Leader/Row/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.722, 0.302, 1)
+theme_override_font_sizes/font_size = 18
+
 [node name="Head" type="VBoxContainer" parent="Screen/Back"]
 layout_mode = 1
 offset_left = 30.0

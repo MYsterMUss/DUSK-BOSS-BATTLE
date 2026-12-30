@@ -13,7 +13,7 @@ if (!existsSync(`${gergasi}/js/palettes.js`)) {
   process.exit(1);
 }
 for (const f of ["math", "palettes", "sprites"]) require(`${gergasi}/js/${f}.js`);
-const G = globalThis.Gergasi, { MAT } = G, W = 512, H = 256, CELL = 20;
+const G = globalThis.Gergasi, { MAT } = G, W = 512, H = 512, CELL = 20;
 
 const png = (name, w, h, pixels) => {
   const rows = Buffer.alloc(h * (w * 4 + 1));
@@ -32,14 +32,14 @@ const put = (x, y, mat, step) => sheet.set([Math.max(0, Math.min(7, Math.round(s
 
 // ---- soldiers: one row for each kind, 9 pictures from the front, then 9 from the back ----
 const FRAMES = ["stand", "walk1", "walk2", "walk3", "walk4", "ready", "strike", "after", "fall"];
-const KINDS = ["spear", "sword", "archer", "crew", "standard", "rider"]; // the order is `sprite_row` in a RegimentDef
+const KINDS = ["spear", "sword", "archer", "crew", "standard", "rider", "hammer", "warden", ...Array(5).fill(null), "bowrider", "caller"]; // rows 8 to 12 hold the plants // the order is `sprite_row` in a RegimentDef
 // step 1 of ink is the outline: the shader recolours it when the regiment is selected
 const outline = (mat, dot) => {
   const has = (i, j) => i >= 0 && j >= 0 && i < CELL && j < CELL && mat[j * CELL + i] !== 255, edge = [];
   for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) if (!has(i, j) && (has(i - 1, j) || has(i + 1, j) || has(i, j - 1) || has(i, j + 1))) edge.push([i, j]);
   for (const [i, j] of edge) dot(i, j, "ink", 1);
 };
-const rider = (dot, box, line, frame, back) => { // a horse from the side, whichever way it goes, and a man with a lance
+const rider = (dot, box, line, frame, back, bow) => { // a horse from the side, whichever way it goes, and a man with a lance
   const cloth = "amber";
   if (frame === "fall") {
     box(3, 13, 11, 4, "wood", 4); box(3, 13, 11, 1, "wood", 6); line(13, 14, 17, 12, "wood", 5); line(5, 12, 3, 9, "wood", 3); line(11, 12, 13, 9, "wood", 3);
@@ -54,7 +54,12 @@ const rider = (dot, box, line, frame, back) => { // a horse from the side, which
   box(7, b - 5, 4, 5, cloth, 5); box(7, b - 5, 1, 4, cloth, 7); box(10, b - 4, 1, 4, cloth, 3); box(8, b, 2, 3, "ink", 4);
   box(7, b - 8, 4, 3, "skin", 5); box(7, b - 9, 4, 2, "metal", 6); box(10, b - 9, 1, 2, "metal", 4); dot(8, b - 10, "metal", 7);
   if (back) { box(7, b - 7, 4, 2, "metal", 4); box(6, b - 5, 4, 5, cloth, 4); } else dot(10, b - 6, "ink", 0);
-  if (strike) { line(8, b - 2, 18, b - 1, "wood", 6); dot(19, b - 1, "metal", 7); }
+  if (bow) { // a short bow instead of the lance
+    const at = ready || strike ? 0 : 2;
+    for (let i = -4; i <= 4; i++) dot(14 - Math.abs(i) * 0.5, b - 4 + i + at, "gold", 5);
+    line(10, b - 4, 13, b - 4 + at, cloth, 6); if (ready) line(8, b - 4, 15, b - 4, "bone", 7);
+  }
+  else if (strike) { line(8, b - 2, 18, b - 1, "wood", 6); dot(19, b - 1, "metal", 7); }
   else if (ready) { line(6, b - 1, 16, b - 6, "wood", 6); dot(17, b - 7, "metal", 7); }
   else { line(12, b - 9, 11, b + 1, "wood", 6); dot(12, b - 10, "metal", 7); }
 };
@@ -63,7 +68,7 @@ const soldier = (kind, frame, back) => {
   const dot = (x, y, m, s) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < CELL && y < CELL) { mat[y * CELL + x] = MAT[m]; step[y * CELL + x] = s; } };
   const box = (x, y, w, h, m, s) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j, m, s); };
   const line = (x0, y0, x1, y1, m, s) => { const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) dot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, m, s); };
-  if (kind === "rider") { rider(dot, box, line, frame, back); outline(mat, dot); return { mat, step }; }
+  if (kind === "rider" || kind === "bowrider") { rider(dot, box, line, frame, back, kind === "bowrider"); outline(mat, dot); return { mat, step }; }
   const walk = { walk1: [2, -1], walk2: [1, 0], walk3: [-1, 2], walk4: [0, 1] }[frame] || [0, 0], fall = frame === "fall", ready = frame === "ready", strike = frame === "strike";
   const bob = frame === "walk2" || frame === "walk4" ? 1 : 0, x = 8 + (strike ? 1 : ready ? -1 : 0), y = 7 - bob, cloth = "amber"; // "amber" stands for the colour of the regiment
   const weapon = () => {
@@ -79,6 +84,17 @@ const soldier = (kind, frame, back) => {
       const up = ready || strike ? -3 : 0;
       for (let i = -4; i <= 4; i++) dot(x + 7 - Math.abs(i) * 0.6, y + 4 + up + i, "wood", 6);
       if (ready) { line(x + 2, y + 2, x + 8, y - 1, "bone", 6); line(x + 3, y - 2, x + 2, y + 4, "bone", 4); }
+    } else if (kind === "hammer") {
+      if (strike) { line(x + 4, y + 5, x + 9, y + 7, "wood", 5); box(x + 8, y + 5, 4, 5, "metal", 6); box(x + 8, y + 5, 1, 5, "metal", 7); }
+      else if (ready) { line(x + 5, y + 4, x + 3, y - 4, "wood", 5); box(x + 1, y - 7, 6, 4, "metal", 6); box(x + 1, y - 7, 6, 1, "metal", 7); }
+      else { line(x + 6, y - 2, x + 6, y + 10, "wood", 5); box(x + 4, y - 5, 5, 4, "metal", 6); box(x + 4, y - 5, 5, 1, "metal", 7); }
+    } else if (kind === "warden") { // a long spear of living wood
+      if (strike || frame === "after") { line(x - 2, y + 5, x + 10, y + 3, "wood", 6); dot(x + 11, y + 3, "bone", 7); dot(x + 10, y + 2, "bone", 7); }
+      else if (ready) { line(x - 5, y + 6, x + 8, y + 1, "wood", 6); dot(x + 9, y, "bone", 7); }
+      else { line(x + 6, y - 5, x + 5, y + 10, "wood", 6); line(x + 6, y - 7, x + 6, y - 5, "bone", 7); dot(x + 7, y - 4, "leaf", 6); }
+    } else if (kind === "caller") { // a staff with a small star
+      const up = ready || strike ? -3 : 0;
+      line(x + 7, y - 2 + up, x + 6, y + 10, "wood", 5); box(x + 6, y - 5 + up, 3, 3, "magic", ready || strike ? 7 : 5); if (ready || strike) { dot(x + 7, y - 6 + up, "magic", 6); dot(x + 5, y - 4 + up, "magic", 6); dot(x + 9, y - 4 + up, "magic", 6); }
     } else if (kind === "standard") { // a tall pole with the colours of the army
       const lean = strike ? 1 : 0;
       line(x + 6 + lean, y - 6, x + 5, y + 11, "wood", 5); dot(x + 6 + lean, y - 6, "gold", 7);
@@ -97,6 +113,9 @@ const soldier = (kind, frame, back) => {
     box(x - 1, y + 3, 7, 2, "metal", 5); box(x - 2, y + 3, 2, 2, "metal", 7);
     if (back) box(x - 1, y + 4, 7, 6, cloth, 4); else if (!fall) { box(x - 4, y + 4, 4, 4, cloth, 5); box(x - 3, y + 3, 2, 6, cloth, 6); dot(x - 3, y + 5, "gold", 7); dot(x - 2, y + 6, "gold", 5); }
   }
+  if (kind === "hammer") { box(x - 2, y + 3, 9, 5, "metal", 4); box(x - 2, y + 3, 2, 5, "metal", 6); box(x + 1, y + 4, 3, 6, cloth, 5); box(x - 3, y + 2, 3, 3, "metal", 6); box(x + 5, y + 2, 3, 3, "metal", 5); if (back) box(x, y + 4, 5, 5, cloth, 4); }
+  if (kind === "warden") { box(x - 2, y + 3, 8, 7, cloth, 4); box(x - 2, y + 3, 2, 7, cloth, 6); box(x + 4, y + 5, 2, 5, cloth, 3); box(x + 1, y + 4, 2, 6, "wood", 5); if (back) box(x - 1, y + 3, 7, 8, cloth, 3); }
+  if (kind === "caller") { box(x - 2, y + 3, 8, 8, cloth, 4); box(x - 2, y + 3, 2, 8, cloth, 6); box(x + 4, y + 5, 2, 6, cloth, 3); if (!back) box(x + 1, y + 4, 2, 7, "bone", 6); box(x - 1, y + 3, 7, 1, "gold", 5); }
   if (kind === "archer") { box(x - 1, y + 4, 7, 5, "wood", 4); box(x - 1, y + 4, 2, 4, "wood", 6); box(x + 4, y + 5, 2, 3, "wood", 3); box(x - 1, y + 3, 7, 1, cloth, 4); } // a leather coat, so a block of archers is no wall
   if (kind === "archer" && back) { line(x, y + 3, x + 3, y + 8, "wood", 3); box(x - 1, y + 1, 2, 3, "bone", 5); }
   if (kind === "crew") box(x, y + 4, 4, 5, "wood", 4); // a leather apron
@@ -107,12 +126,15 @@ const soldier = (kind, frame, back) => {
   if (kind === "standard") { box(x, y - 2, 5, 2, "gold", 6); box(x + 3, y - 2, 2, 2, "gold", 4); if (back) box(x, y - 1, 5, 3, "gold", 4); }
   if (kind === "sword") { box(x, y - 2, 5, 2, "metal", 6); box(x + 3, y - 2, 2, 2, "metal", 4); box(x + 1, y - 5, 3, 3, cloth, 6); box(x, y - 4, 1, 3, cloth, 5); if (back) box(x, y - 1, 5, 3, "metal", 4); }
   if (kind === "archer") { box(x - 1, y - 2, 6, 2, cloth, 5); box(x - 1, y, 1, 3, cloth, 4); if (back) box(x - 1, y - 1, 6, 4, cloth, 4); }
+  if (kind === "hammer") { box(x, y - 3, 5, 3, "metal", 5); box(x, y - 3, 2, 3, "metal", 7); box(x + 2, y - 4, 1, 4, "gold", 6); if (back) box(x, y - 1, 5, 3, "metal", 4); else box(x, y + 1, 5, 2, "wood", 6); }
+  if (kind === "warden") { box(x - 1, y - 2, 7, 2, cloth, 5); box(x - 1, y, 1, 3, cloth, 5); box(x + 5, y, 1, 3, cloth, 3); if (back) box(x - 1, y - 1, 7, 4, cloth, 4); dot(x - 1, y - 3, "bone", 6); dot(x - 2, y - 4, "bone", 6); dot(x + 5, y - 3, "bone", 5); dot(x + 6, y - 4, "bone", 5); }
+  if (kind === "caller") { box(x - 1, y - 2, 7, 2, cloth, 5); box(x + 1, y - 3, 3, 1, cloth, 6); box(x - 1, y, 1, 3, cloth, 5); if (back) box(x - 1, y - 1, 7, 4, cloth, 4); else box(x, y, 5, 3, "gold", 6); if (!back) { dot(x + 1, y + 1, "ink", 0); dot(x + 3, y + 1, "ink", 0); } }
   if (kind === "crew") { box(x, y - 2, 5, 1, cloth, 6); if (back) box(x, y - 1, 5, 2, "wood", 2); }
   if (!back && !fall) weapon();
   outline(mat, dot);
   return { mat, step };
 };
-KINDS.forEach((kind, row) => [false, true].forEach((back, side) => FRAMES.forEach((frame, n) => {
+KINDS.forEach((kind, row) => kind && [false, true].forEach((back, side) => FRAMES.forEach((frame, n) => {
   const { mat, step } = soldier(kind, frame, back);
   for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) if (mat[j * CELL + i] !== 255) put((side * 9 + n) * CELL + i, row * CELL + j, mat[j * CELL + i], step[j * CELL + i]);
 })));
@@ -124,5 +146,11 @@ const copy = ([sx, sy, w, h], x, y, cw, ch) => { for (let j = 0; j < h; j++) for
 [...place.tuft, ...place.flower.slice(0, 2)].forEach((at, i) => copy(at, i * 16, 240, 16, 8));
 png("sheet.png", W, H, sheet);
 png("noise.png", G.NOISE_SIZE, G.NOISE_SIZE, G.noisePicture());
-for (const land in G.LANDS) png(`ramps_${land}.png`, 8, 32, G.palettePicture(land));
+// three dyes that no land has: jade, saffron and night. They follow the materials of Gergasi, see Ramp in art/ramp.gd
+const DYES = ["18403f 26655a 3f9471 6dc08a 9ee3a6 c9f5c3 e8ffdf ffffff", "4a1d1c 853a1d bd661f e8951f fbbb34 ffd964 fff0a6 fffbe0", "10143c 1c2766 2c4099 4263c9 6a8fe8 9cbcf8 cfe2ff ffffff"];
+for (const land in G.LANDS) {
+  const ramps = G.palettePicture(land);
+  DYES.forEach((dye, k) => dye.split(" ").forEach((c, i) => ramps.set([parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16), 255], ((29 + k) * 8 + i) * 4)));
+  png(`ramps_${land}.png`, 8, 32, ramps);
+}
 console.log("materials:", G.MATERIALS.join(" "));

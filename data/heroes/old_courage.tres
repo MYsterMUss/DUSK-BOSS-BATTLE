@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"old_courage"
+title = "Old courage"
+text = "Everybody has 5 more leadership, and one in ten more of the fallen comes back after each level."
+add = Dictionary[StringName, float]({&"base_leadership": 5.0})
+heal = 0.1
+most = 1

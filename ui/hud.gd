@@ -85,8 +85,14 @@ func _make_forms() -> void:
 		_forms[id] = b
 
 
-## One button for each command of the standard.
+## One button for each command, and above them whoever gives them.
 func _make_powers() -> void:
+	var hero := battle.def.hero
+	(%Hero as Control).visible = hero != null
+	if hero:
+		(%Face as TextureRect).texture = hero.face_picture()
+		(%HeroName as Label).text = hero.title
+		(%HeroBar as SegmentBar).fill = Ramp.colour(hero.colour, 5, battle.def.land)
 	for k in battle.powers.known.size():
 		var p := battle.powers.known[k]
 		var b := Button.new()
@@ -133,7 +139,7 @@ func _process(_delta: float) -> void:
 		if p.def.vital:
 			core_bar.share = p.share()
 			core_bar.fill = Color(1.0, 0.36, 0.66) if p.is_open() else Color(0.52, 0.42, 0.50)
-			condition.text = _march_text() if battle.boss.def.marches and not p.is_broken() else "Core broken" if p.is_broken() else "Down" if battle.boss.is_down() else "Core open" if p.is_open() else "Core covered"
+			condition.text = _march_text() if battle.boss.def.marches and not p.is_broken() else "Core broken" if p.is_broken() else battle.boss.plight() if battle.boss.plight() else "Down" if battle.boss.is_down() else "Core open" if p.is_open() else "Core covered"
 			continue
 		var b := _part_signs[p]
 		(b.get_node("%Bar") as SegmentBar).share = p.share()
@@ -150,7 +156,7 @@ func _process(_delta: float) -> void:
 		(b.get_node("%Number") as Label).text = str(r.count())
 		var status := b.get_node("%Status") as Label
 		status.text = r.doing() if r.is_alive() else "Gone"
-		status.add_theme_color_override("font_color", Color(0.37, 0.9, 0.88) if r.power() else Color(1.0, 0.45, 0.4) if r.is_blocked or not r.obeys() else Color(0.68, 0.6, 0.72))
+		status.add_theme_color_override("font_color", Color(0.37, 0.9, 0.88) if r.is_inspired() else Color(1.0, 0.45, 0.4) if r.is_blocked or not r.obeys() else Color(0.68, 0.6, 0.72))
 		b.set_pressed_no_signal(r.selected)
 		b.disabled = not r.obeys()
 	forms.visible = not commander.selected.is_empty() and not battle.over
@@ -169,9 +175,19 @@ func _go_on() -> void:
 func _show_powers() -> void:
 	var powers := battle.powers
 	command.visible = not battle.over and not powers.known.is_empty()
-	(%Resolve as Label).text = str(int(powers.resolve)) if powers.bearer() else "no standard"
+	(%Resolve as Label).text = str(int(powers.resolve)) if powers.bearer() else "no leader" if battle.def.hero else "no standard"
+	if battle.def.hero: _show_hero()
 	(%ResolveBar as SegmentBar).share = powers.resolve / Powers.MOST
 	for p in _powers: _powers[p].disabled = not powers.can(p, commander.selected)
+
+
+func _show_hero() -> void:
+	for r in battle.regiments:
+		if r.def.leader_health <= 0.0: continue
+		var left := maxf(0.0, r.soldiers.hp[0]) / r.def.leader_health
+		(%HeroBar as SegmentBar).share = left
+		(%HeroState as Label).text = "Fallen" if left <= 0.0 else "The guard runs" if not r.obeys() and r.is_alive() else "Leads %d" % maxi(0, r.count() - 1) if r.is_alive() else "Gone"
+		(%Face as TextureRect).modulate = Color.WHITE if left > 0.0 and r.obeys() else Color(0.42, 0.36, 0.48)
 
 
 func _advice() -> String:
@@ -187,7 +203,7 @@ func _advice() -> String:
 ## How far it still has to go is what counts against a boss that marches.
 func _march_text() -> String:
 	var far := maxf(0.0, battle.boss.flat.distance_to(battle.def.camp) - battle.boss.def.keep_distance)
-	return "%s%d m to your camp" % ["Down, " if battle.boss.is_down() else "Pinned, " if battle.boss.is_pinned else "", roundi(far)]
+	return "%s%d m to your camp" % [battle.boss.plight() + ", " if battle.boss.plight() else "Down, " if battle.boss.is_down() else "Pinned, " if battle.boss.is_pinned else "", roundi(far)]
 
 
 func _show_speed() -> void:

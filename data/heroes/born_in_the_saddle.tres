@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"born_in_the_saddle"
+title = "Born in the saddle"
+text = "Everybody tires a quarter more slowly."
+multiply = Dictionary[StringName, float]({&"fatigue_drain": 0.75})
+most = 1

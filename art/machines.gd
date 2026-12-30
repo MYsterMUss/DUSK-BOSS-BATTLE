@@ -4,6 +4,9 @@ class_name Machines
 static var _ballista: ArrayMesh
 static var _trebuchet: ArrayMesh
 static var _tent: ArrayMesh
+static var _chain: ArrayMesh
+
+const CHAIN := 14.0 ## length of the chain, along +z
 
 
 static func ballista() -> ArrayMesh:
@@ -66,6 +69,22 @@ static func tent() -> ArrayMesh:
 	plank.call(Vector3(0, 3.45, -3.0), Vector3(0, 3.45, 3.0), 0.24, Ramp.WOOD, 0.8)
 	_tent = tool.commit()
 	return _tent
+
+
+## Heavy links, each turned a quarter against the one before.
+static func chain() -> ArrayMesh:
+	if _chain: return _chain
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var plank := _plank.bind(tool)
+	const LINKS := 14
+	for k in LINKS:
+		var z := k * CHAIN / LINKS
+		var out := Vector3(0.34, 0, 0) if k % 2 else Vector3(0, 0.34, 0)
+		for s: float in [-1.0, 1.0]: plank.call(out * s + Vector3(0, 0, z - 0.1), out * s + Vector3(0, 0, z + 1.1), 0.24, Ramp.METAL, 0.4 + 0.3 * s)
+		for e: float in [-0.05, 1.05]: plank.call(-out + Vector3(0, 0, z + e), out + Vector3(0, 0, z + e), 0.24, Ramp.METAL, 0.5)
+	_chain = tool.commit()
+	return _chain
 
 
 static func _plank(a: Vector3, b: Vector3, thick: float, row: int, seed_: float, tool: SurfaceTool) -> void:

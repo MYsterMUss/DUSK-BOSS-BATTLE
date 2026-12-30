@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="HeroDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/hero_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="s_power"]
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="s_boon"]
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="s_regiment"]
+[ext_resource type="Resource" path="res://data/regiments/guard_maelis.tres" id="guard"]
+[ext_resource type="Resource" path="res://data/powers/song.tres" id="song"]
+[ext_resource type="Resource" path="res://data/powers/regrowth.tres" id="regrowth"]
+[ext_resource type="Resource" path="res://data/powers/thorns.tres" id="thorns"]
+[ext_resource type="Resource" path="res://data/powers/mist.tres" id="mist"]
+[ext_resource type="Resource" path="res://data/heroes/old_courage.tres" id="old_courage"]
+[ext_resource type="Resource" path="res://data/heroes/heartwood.tres" id="heartwood"]
+[ext_resource type="Resource" path="res://data/heroes/evergreen.tres" id="evergreen"]
+[ext_resource type="Resource" path="res://data/regiments/thorn_wardens.tres" id="thorn_wardens"]
+[ext_resource type="Resource" path="res://data/regiments/swordsmen.tres" id="swordsmen"]
+[ext_resource type="Resource" path="res://data/regiments/skirmishers.tres" id="skirmishers"]
+[ext_resource type="Resource" path="res://data/regiments/ballista_battery.tres" id="ballista_battery"]
+[ext_resource type="Resource" path="res://data/regiments/lancers.tres" id="lancers"]
+[ext_resource type="Resource" path="res://data/regiments/trebuchet_battery.tres" id="trebuchet_battery"]
+
+[resource]
+script = ExtResource("def")
+id = &"maelis"
+title = "Maelis"
+epithet = "The Grovekeeper"
+faction = "The Rootbound"
+text = "Courage and patience. The fallen get up again, and blows come back to whoever gave them."
+picture = 2
+face = Rect2(29, 10, 38, 38)
+colour = 29
+guard = ExtResource("guard")
+powers = Array[ExtResource("s_power")]([ExtResource("song"), ExtResource("regrowth"), ExtResource("thorns"), ExtResource("mist")])
+gift = ExtResource("old_courage")
+boons = Array[ExtResource("s_boon")]([ExtResource("heartwood"), ExtResource("evergreen")])
+start = Array[ExtResource("s_regiment")]([ExtResource("thorn_wardens"), ExtResource("swordsmen"), ExtResource("skirmishers"), ExtResource("ballista_battery")])
+recruits = Array[ExtResource("s_regiment")]([ExtResource("thorn_wardens"), ExtResource("thorn_wardens"), ExtResource("swordsmen"), ExtResource("skirmishers"), ExtResource("lancers"), ExtResource("trebuchet_battery")])

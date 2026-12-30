@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"long_night"
+title = "The long night"
+text = "Resolve grows 40% faster."
+rules_multiply = Dictionary[StringName, float]({&"resolve_grows": 1.4})
+most = 1

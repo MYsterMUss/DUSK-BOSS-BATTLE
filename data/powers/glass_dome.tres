@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"glass_dome"
+title = "Glass dome"
+text = "For three and a half seconds almost nothing gets through to those near Caelum."
+cost = 50.0
+reach = 0
+wide = 1.0
+seconds = 3.5
+harm = 0.12

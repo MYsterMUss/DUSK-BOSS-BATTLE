@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
+[ext_resource type="Resource" path="res://data/formations/line_riders.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/loose_riders.tres" id="loose_riders"]
+
+[resource]
+script = ExtResource("def")
+id = &"bow_riders"
+title = "Bow riders"
+formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("loose_riders")])
+role = 2
+unit_count = 50
+hp_per_soldier = 115.0
+armor = 14.0
+mass = 2.0
+move_speed = 9.0
+melee_attack = 8.0
+melee_reach = 2.4
+melee_defense = 12.0
+arc_type = 2
+missile_damage = 21.0
+attack_range = 44.0
+reload_seconds = 3.2
+armor_piercing = 0.25
+friendly_fire_radius = 0.6
+scatter = 0.08
+wind_share = 0.8
+shoots_moving = true
+base_leadership = 76.0
+fatigue_drain = 0.9
+sprite_row = 13
+cloth = 30

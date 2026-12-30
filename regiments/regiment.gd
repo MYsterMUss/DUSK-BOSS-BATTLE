@@ -7,6 +7,7 @@ signal wiped
 signal routed
 signal rallied
 signal fled
+signal leader_fell
 
 enum Order { HOLD, MOVE, ATTACK, ROUT }
 
@@ -49,9 +50,8 @@ var _climbed := 0.0
 var _hit_at := -99.0
 var _run_from := Vector2.ZERO
 var _charge := 0.0
-## A command of the standard that still works, and until when.
-var _power: PowerDef
-var _power_until := -99.0
+## Commands that still work on it, and until when. Different ones add up.
+var _powers: Dictionary[PowerDef, float] = {}
 
 
 func setup(d: RegimentDef, where: Placement, b: Battle) -> void:
@@ -61,7 +61,9 @@ func setup(d: RegimentDef, where: Placement, b: Battle) -> void:
 	form = where.form
 	spirit = Spirit.new(battle.def.rules, def.base_leadership, def.fatigue_drain)
 	soldiers = Soldiers.new(def.unit_count, def.hp_per_soldier, battle.random)
-	var places := placement.places(soldiers.count)
+	if def.leader_health > 0.0: soldiers.hp[0] = def.leader_health
+	_leader_to_the_front()
+	var places := _places()
 	for k in soldiers.count: soldiers.stand(soldiers.ranks[k], places[k], placement.facing(places[k]))
 	_think = battle.random.randf() * THINK
 	_reload = battle.random.randf() * def.reload_seconds
@@ -88,6 +90,11 @@ func is_alive() -> bool:
 ## Alive and not running away.
 func obeys() -> bool:
 	return is_alive() and order != Order.ROUT
+
+
+## Its hero stands, or it has none and needs none.
+func has_leader() -> bool:
+	return is_alive() and (def.leader_health <= 0.0 or soldiers.hp[0] > 0.0)
 
 
 ## Still on the way to its place.
@@ -167,6 +174,7 @@ func tick(dt: float, now: float) -> void:
 	if order == Order.ROUT:
 		if now >= _arrive and not _gaps and not soldiers.is_anybody_in_the_air(): _leave()
 		return
+	if not _powers.is_empty(): _end_powers(now)
 	_charge = maxf(0.0, _charge - dt / battle.def.rules.charge_seconds)
 	_shoot(dt, now)
 	_melee(dt, now)
@@ -190,9 +198,13 @@ func suffer(area: StrikeArea, damage: float, knockback: float, now: float, attac
 		if side > 0.5 or form.all_round: armor *= form.front_armor
 		elif flank: armor *= rules.flank_armor
 	if not beam: armor += def.melee_defense * spirit.defense()
-	var hard := damage * (form.beam_harm if beam else form.blow_harm) * (power().harm if power() else 1.0) * 100.0 / (100.0 + armor)
+	var hard := damage * (form.beam_harm if beam else form.blow_harm) * _inspired(&"harm") * 100.0 / (100.0 + armor)
 	var braced := is_braced()
-	var firm := lerpf(1.0, def.brace_multiplier, form.brace)
+	var back := _inspired(&"reflect")
+	var thorns := back > 1.0 # they hold as if they were braced
+	var share := maxf(form.brace, 0.6) if thorns else form.brace
+	var firm := lerpf(1.0, maxf(def.brace_multiplier, 1.5 if thorns else 1.0), share)
+	var led := def.leader_health > 0.0 and soldiers.hp[0] > 0.0
 	var before := count()
 	var dead := 0
 	var struck := 0
@@ -207,17 +219,18 @@ func suffer(area: StrikeArea, damage: float, knockback: float, now: float, attac
 		var dies := soldiers.hp[i] <= 0.0
 		if dies: dead += 1
 		elif knockback <= 0.0: continue
-		var stands := braced and soldiers.is_standing(i, now)
+		var stands := thorns or braced and soldiers.is_standing(i, now)
 		var away := at - (area.a if area.a == area.b else Geometry2D.get_closest_point_to_segment(at, area.a, area.b))
 		if away.length() < 0.1: away = Vector2.from_angle(battle.random.randf() * TAU)
-		var far := knockback * (0.4 + depth) * battle.random.randf_range(0.7, 1.3) / (def.mass * (firm if stands else 1.0))
+		var far := knockback * (0.4 + depth) * battle.random.randf_range(0.7, 1.3) / (def.mass * (firm if stands else 1.0) * (3.0 if i == 0 and led else 1.0))
 		if stands and not dies:
 			held += 1
 			if far < rules.brace_holds: continue
 		soldiers.throw(i, battle.field.inside(at + away.normalized() * far), now, clampf(0.45 + far * 0.07, 0.5, 1.5), battle.random.randf_range(-9.0, 9.0))
-	if held and part and not beam: part.jolt(held * def.anti_large_bonus * form.brace * rules.brace_reflect, def.armor_piercing)
+	if held and part and not beam: part.jolt(held * maxf(def.anti_large_bonus, 8.0 if thorns else 0.0) * share * rules.brace_reflect * back, def.armor_piercing)
 	if struck: spirit.shock(float(dead) / def.unit_count * rules.loss_shock * (rules.flank_shock if flank else 1.0) + (attack_def.shock * struck / before if attack_def else 0.0))
 	if dead: _gaps = true
+	if led and soldiers.hp[0] <= 0.0: leader_fell.emit()
 	if dead and _all_dead():
 		soldiers.close_ranks()
 		view.show_banner(Vector3.ZERO, false)
@@ -301,18 +314,50 @@ func feel_power(p: PowerDef) -> void:
 		spirit.leadership = maxf(spirit.leadership, battle.def.rules.rally_at + 5.0)
 		rally()
 	if p.reloads: _reload = 0.0
+	if p.heals > 0.0: for i in soldiers.ranks: if soldiers.hp[i] > 0.0: soldiers.hp[i] = lerpf(soldiers.hp[i], def.leader_health if i == 0 and def.leader_health > 0.0 else def.hp_per_soldier, p.heals)
+	if p.revives > 0.0:
+		var fallen := def.unit_count - count() - ran_off
+		if soldiers.raise(ceili(fallen * p.revives), def.hp_per_soldier * 0.7, battle.clock.now, 1 if def.leader_health > 0.0 else 0) > 0: _gaps = true
 	if p.seconds > 0.0:
-		_power = p
-		_power_until = battle.clock.now + p.seconds
+		_powers[p] = battle.clock.now + p.seconds
+		if p.speed != 1.0: _change_pace()
 
 
-## The command that works on it now, or null.
-func power() -> PowerDef:
-	return _power if battle.clock.now < _power_until else null
+## Some command works on it now.
+func is_inspired() -> bool:
+	for p in _powers: if _powers[p] > battle.clock.now: return true
+	return false
+
+
+## All commands that work on it now, multiplied: harm, strength, speed, charge or reflect.
+func _inspired(what: StringName) -> float:
+	var out := 1.0
+	for p in _powers: if _powers[p] > battle.clock.now: out *= p.get(what)
+	return out
+
+
+func _end_powers(now: float) -> void:
+	for p: PowerDef in _powers.keys():
+		if _powers[p] > now: continue
+		_powers.erase(p)
+		if p.speed != 1.0: _change_pace()
+
+
+## Everybody goes on to the same place, faster or slower.
+func _change_pace() -> void:
+	if not is_marching(): return
+	var now := battle.clock.now
+	var pace := _pace()
+	_arrive = now
+	view.show_pace(pace)
+	for i in soldiers.ranks:
+		if not soldiers.is_up(i) or soldiers.is_standing(i, now): continue
+		var o := i * Soldiers.STRIDE
+		_arrive = maxf(_arrive, soldiers.march(i, soldiers.goal(i), now, pace, Vector2(soldiers.data[o + 8], soldiers.data[o + 9])))
 
 
 func _strength() -> float:
-	return power().strength if power() else 1.0
+	return _inspired(&"strength")
 
 
 ## Two words for its card.
@@ -326,14 +371,33 @@ func doing() -> String:
 
 # ---- places ----
 
+## A hero stands in the middle of the front, two steps ahead.
+func _leader_to_the_front() -> void:
+	if def.leader_health <= 0.0 or soldiers.hp[0] <= 0.0: return
+	var now := soldiers.ranks.find(0)
+	var first := form.rank_sizes(placement.files, count())[0] / 2
+	if now < 0: return
+	soldiers.ranks[now] = soldiers.ranks[first]
+	soldiers.ranks[first] = 0
+
+
+func _places() -> PackedVector2Array:
+	var out := placement.places(count())
+	if def.leader_health > 0.0 and placement.ring <= 0.0:
+		var k := soldiers.ranks.find(0)
+		if k >= 0: out[k] += placement.forward * 2.4
+	return out
+
+
 func _pace() -> float:
-	return def.move_speed * spirit.speed() * (1.0 if order == Order.ROUT else form.speed)
+	return def.move_speed * spirit.speed() * _inspired(&"speed") * (1.0 if order == Order.ROUT else form.speed)
 
 
 ## Before the battle a regiment stands where it is put at once.
 func _deploy() -> void:
 	soldiers.sort_ranks(battle.clock.now, placement.forward, form.rank_sizes(placement.files, count()))
-	var places := placement.places(count())
+	_leader_to_the_front()
+	var places := _places()
 	for k in places.size(): soldiers.stand(soldiers.ranks[k], battle.field.inside(places[k]), placement.facing(places[k]))
 	order = Order.HOLD
 	_look_around()
@@ -344,9 +408,10 @@ func _deploy() -> void:
 ## marches: the regiment as a whole is on its way until the last one arrives. Filling gaps does not count.
 func _send(sort: bool, marches := sort) -> void:
 	var now := battle.clock.now
-	var places := placement.places(count())
 	var pace := _pace()
 	if sort: soldiers.sort_ranks(now, (placement.middle - middle).normalized() if placement.ring > 0.0 else placement.forward, form.rank_sizes(placement.files, count()))
+	if sort: _leader_to_the_front()
+	var places := _places()
 	if marches: _arrive = now
 	view.show_pace(pace)
 	for k in places.size():
@@ -420,7 +485,7 @@ func _close_in(foot: Vector2, fresh: bool) -> Placement:
 func _shoot(dt: float, now: float) -> void:
 	if not def.is_ranged(): return
 	_reload -= dt
-	if _reload > 0.0 or is_marching(): return
+	if _reload > 0.0 or is_marching() and not def.shoots_moving: return
 	var part := target if order == Order.ATTACK else battle.boss.default_part()
 	if part == null: return
 	if not part.is_open(): part = battle.boss.guard_of(part)
@@ -460,11 +525,12 @@ func _melee(dt: float, now: float) -> void:
 	for i in soldiers.ranks:
 		if soldiers.is_up(i) and soldiers.at(i, now).distance_squared_to(foot) < reach * reach: hands += 1
 	if hands == 0: return
+	if def.leader_health > 0.0 and soldiers.is_up(0) and soldiers.at(0, now).distance_to(foot) < reach + 2.5: hands += int(def.leader_might)
 	if not is_fighting() and is_marching() and middle.distance_to(_run_from) > battle.def.rules.charge_run and spirit.fatigue() < Spirit.Fatigue.TIRED:
 		_charge = 1.0
 		battle.charge_hit(self, foot)
 	_hit_at = now
-	var each := (def.melee_attack + def.anti_large_bonus) * form.attack + def.charge_bonus * form.charge * _charge
+	var each := (def.melee_attack + def.anti_large_bonus) * form.attack + def.charge_bonus * form.charge * _charge * _inspired(&"charge")
 	part.hurt(hands * each * spirit.attack() * _strength() * STRIKE_EVERY, def.armor_piercing, part.side(middle))
 
 

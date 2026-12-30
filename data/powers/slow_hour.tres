@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"slow_hour"
+title = "Slow the hour"
+text = "For 7 seconds time runs at half its pace for the giant."
+cost = 45.0
+reach = 4
+distance = 60.0
+seconds = 7.0
+slows = 0.5

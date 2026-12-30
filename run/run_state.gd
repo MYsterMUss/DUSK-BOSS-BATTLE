@@ -39,6 +39,8 @@ class Reward:
 		return "More than half of the fallen are replaced, in every regiment."
 
 var def: RunDef
+## Who leads this climb. Null: plain standard bearers.
+var hero: HeroDef
 var seed_ := 1
 var level := 0
 var stage := Stage.ROUTE
@@ -55,11 +57,15 @@ var kills := 0
 var fallen := 0
 
 
-static func begin(d: RunDef, s: int) -> RunState:
+static func begin(d: RunDef, s: int, h: HeroDef = null) -> RunState:
 	var r := RunState.new()
 	r.def = d
 	r.seed_ = s
-	for def_ in d.start: r._join(def_)
+	r.hero = h
+	for def_ in h.start if h else d.start: r._join(def_)
+	if h:
+		r._join(h.guard)
+		r.boons.append(h.gift)
 	return r
 
 
@@ -117,6 +123,9 @@ func battle_def(route: Route) -> BattleDef:
 	b.boss_at = b.boss.starts_at
 	b.rules = def.rules.duplicate()
 	for boon in boons: for key in boon.rules_multiply: b.rules.set(key, b.rules.get(key) * boon.rules_multiply[key])
+	if hero:
+		b.hero = hero
+		b.rules.powers = hero.powers
 	b.army = _line_up()
 	return b
 
@@ -162,6 +171,7 @@ func fighter(t: Troop) -> RegimentDef:
 	d.melee_attack *= 1.0 + def.veteran_attack * t.experience
 	d.missile_damage *= 1.0 + def.veteran_attack * t.experience
 	d.melee_defense += def.veteran_defense * t.experience
+	d.leader_health *= 1.0 + def.veteran_attack * t.experience
 	d.base_leadership = minf(100.0, d.base_leadership + def.veteran_leadership * t.experience)
 	return d
 
@@ -220,9 +230,10 @@ func after_battle(battle: Battle, route: Route) -> void:
 		var men := battle.regiments[i].survivors()
 		if t.def.crew == 0: fallen += t.men - men
 		t.men = men
-		if men > 0: left.append(t)
+		if men == 0 and hero and t.def == hero.guard: t.men = ceili(full(t) * def.hero_returns) # heroes are hard to kill
+		if t.men > 0: left.append(t)
 	troops = left
-	if not battle.won or troops.is_empty():
+	if not battle.won:
 		stage = Stage.LOST
 		return
 	kills += 1
@@ -246,16 +257,17 @@ func after_battle(battle: Battle, route: Route) -> void:
 func rewards() -> Array[Reward]:
 	var dice := _dice("rewards %d" % picks_left)
 	var out: Array[Reward] = []
-	if troops.size() < def.most_regiments and not def.recruits.is_empty():
+	var recruits := hero.recruits if hero else def.recruits
+	if troops.size() < def.most_regiments and not recruits.is_empty():
 		var r := Reward.new()
-		r.recruit = def.recruits[dice.randi() % def.recruits.size()]
+		r.recruit = recruits[dice.randi() % recruits.size()]
 		out.append(r)
 	if strength() < def.refill_below: out.append(Reward.new())
 	if trophy and not trophy in boons:
 		var r := Reward.new()
 		r.boon = trophy
 		out.append(r)
-	var open := def.boons.filter(func(b: BoonDef) -> bool: return boons.count(b) < b.most and troops.any(func(t: Troop) -> bool: return b.suits(t.def)))
+	var open := (def.boons + hero.boons if hero else def.boons).filter(func(b: BoonDef) -> bool: return boons.count(b) < b.most and troops.any(func(t: Troop) -> bool: return b.suits(t.def)))
 	for b: BoonDef in _shuffled(open, dice):
 		if out.size() >= 3: break
 		var r := Reward.new()
@@ -331,7 +343,7 @@ func _shuffled(from: Array, dice: RandomNumberGenerator) -> Array:
 
 func to_dict() -> Dictionary:
 	return {
-		seed = seed_, level = level, stage = stage, picks = picks_left, kills = kills, fallen = fallen,
+		seed = seed_, hero = String(hero.id) if hero else "", level = level, stage = stage, picks = picks_left, kills = kills, fallen = fallen,
 		boons = boons.map(func(b: BoonDef) -> String: return b.id), met = met.map(func(id: StringName) -> String: return id), path = path.map(func(id: StringName) -> String: return id), trophy = String(trophy.id) if trophy else "",
 		troops = troops.map(func(t: Troop) -> Dictionary: return { id = String(t.def.id), men = t.men, experience = t.experience }),
 	}
@@ -342,6 +354,7 @@ static func from_dict(d: RunDef, from: Dictionary) -> RunState:
 	var r := RunState.new()
 	r.def = d
 	r.seed_ = int(from.get("seed", 0))
+	r.hero = d.hero(StringName(str(from.get("hero", ""))))
 	r.level = int(from.get("level", -1))
 	r.stage = int(from.get("stage", 0)) as Stage
 	r.picks_left = int(from.get("picks", 0))
@@ -353,12 +366,12 @@ static func from_dict(d: RunDef, from: Dictionary) -> RunState:
 		if from.get("met") is Array and String(f.id) in from.met: r.met.append(f.id)
 		if f.relic and String(f.relic.id) == str(from.get("trophy", "")): r.trophy = f.relic
 	for id: Variant in from.boons:
-		var found := (d.boons + d.relics()).filter(func(b: BoonDef) -> bool: return String(b.id) == str(id))
+		var found := d.all_boons().filter(func(b: BoonDef) -> bool: return String(b.id) == str(id))
 		if found.is_empty(): return null
 		r.boons.append(found[0])
 	for one: Variant in from.troops:
 		if not one is Dictionary: return null
-		var found := (d.start + d.recruits).filter(func(x: RegimentDef) -> bool: return String(x.id) == str(one.get("id")))
+		var found := d.all_regiments().filter(func(x: RegimentDef) -> bool: return String(x.id) == str(one.get("id")))
 		if found.is_empty(): return null
 		var t := Troop.new()
 		t.def = found[0]

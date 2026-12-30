@@ -9,7 +9,7 @@ uniform sampler2D land_map : filter_linear, repeat_disable; // red: distance to 
 uniform float ripples = 0.0;
 const int MARKS = 8;
 uniform vec4 mark_area[MARKS]; // a.x a.z b.x b.z
-uniform vec4 mark_look[MARKS]; // radius, progress, kind (0 none, 1 circle, 2 lane), beam position along the lane
+uniform vec4 mark_look[MARKS]; // radius, progress, kind (0 none, 1 circle, 2 lane, 3 the ring of a command), beam position along the lane
 const vec3 WARN = vec3(1.0, 0.13, 0.07);
 
 void vertex() {
@@ -53,6 +53,13 @@ void fragment() {
 	for (int i = 0; i < MARKS; i++) { // where the boss will strike: the fill shows how much time is left
 		vec4 a = mark_area[i], k = mark_look[i];
 		if (k.z < 0.5) continue;
+		if (k.z > 2.5) { // it runs outwards and fades
+			float far = distance(q, a.xy) - k.x * k.y, left = 1.0 - k.y;
+			float band = abs(far) < 0.55 ? 0.95 : far < 0.0 && far > -5.0 ? 0.35 * (1.0 + far / 5.0) : 0.0;
+			ALBEDO *= 1.0 - band * left;
+			EMISSION += vec3(0.30, 0.95, 0.92) * band * left;
+			continue;
+		}
 		vec2 ab = a.zw - a.xy;
 		float t = k.z > 1.5 ? clamp(dot(q - a.xy, ab) / max(dot(ab, ab), 0.001), 0.0, 1.0) : 0.0, d = distance(q, a.xy + ab * t);
 		if (d > k.x + 0.35) continue;

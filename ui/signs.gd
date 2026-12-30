@@ -58,6 +58,13 @@ func limb_at(screen: Vector2) -> int:
 	return ring.limb if ring else -1
 
 
+## An arrow in the colour of the hero, so nobody has to look for one head among a hundred.
+func _mark_hero(r: Regiment, ink: Color) -> void:
+	var at := rig.camera.unproject_position(battle.field.on_ground(r.soldiers.at(0, battle.clock.now), 5.4)).round()
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-11, -17), at + Vector2(11, -17), at + Vector2(11, -9), at + Vector2(0, 3), at + Vector2(-11, -9)]), ink)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-8, -14), at + Vector2(8, -14), at + Vector2(8, -10), at + Vector2(0, -1), at + Vector2(-8, -10)]), Ramp.colour(r.def.cloth, 5))
+
+
 ## How much of a blow from the chosen regiments counts, when the side matters.
 func _how_well(p: BossPart) -> String:
 	if p.def.front_harm == 1.0 and p.def.rear_harm == 1.0: return ""
@@ -75,11 +82,12 @@ func _draw() -> void:
 			if not r.is_alive(): continue
 			var top := battle.field.on_ground(r.middle, 11.0 if r.def.aura_radius > 0.0 else 7.6)
 			if rig.camera.is_position_behind(top): continue
+			if r.def.leader_health > 0.0 and r.has_leader(): _mark_hero(r, INK)
 			var flag := rig.camera.unproject_position(top).round() - Vector2(20, 9)
 			draw_rect(Rect2(flag, Vector2(40, 11)), INK)
 			draw_rect(Rect2(flag + Vector2(2, 2), Vector2(roundf(36.0 * r.spirit.leadership / 100.0), 4)), COURAGE[r.spirit.courage()])
 			draw_rect(Rect2(flag + Vector2(2, 7), Vector2(roundf(36.0 * r.spirit.stamina / 100.0), 2)), STAMINA)
-			if r.power(): draw_rect(Rect2(flag - Vector2(3, 3), Vector2(46, 17)), Color(0.37, 0.9, 0.88), false, 2.0)
+			if r.is_inspired(): draw_rect(Rect2(flag - Vector2(3, 3), Vector2(46, 17)), Color(0.37, 0.9, 0.88), false, 2.0)
 			if r.is_braced(): draw_rect(Rect2(flag - Vector2(1, 1), Vector2(42, 13)), Color(0.35, 0.68, 1.0), false, 2.0)
 	for ring in _rings:
 		var p := ring.part
