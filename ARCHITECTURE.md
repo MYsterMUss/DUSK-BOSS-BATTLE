@@ -158,7 +158,7 @@ Both use `needs_part` to disable the ranged attack when the guard breaks. The st
 - **Front to front**: `Regiment._face_up()` places an attacker before the side of the foe that he came from. The distance between both middles is half of each
   regiment along that way (`half_size_along()`, from the ranks that are really there) and `melee_gap`. Two that come at each other meet halfway. Whoever stands
   there and still reaches nobody steps closer, because men who are few or squeezed at the edge do not stand where full ranks would
-- **Blows**: every man strikes the soldier nearest to him, also without an order. Only numbers of the group "Men against men" in `RulesDef` differ from giants
+- **Blows**: every man strikes the soldier nearest to him, also without an order (`Regiment._fight_men()`). Its numbers are in the group "Men against men" of `RulesDef`
 - **Courage**: a regiment that breaks frightens its own side and gives the other side heart. The battle ends when one side has nobody left who obeys
 - **`EnemyCommander`** thinks once in `enemy_thinks` seconds and gives orders through `Commander.order_*`, like the player. The line goes forward together, spears
   turn to riders, riders go around to whoever shoots. The last bows close in after `enemy_patience`, so every battle ends. It uses no chance
