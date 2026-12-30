@@ -8,6 +8,14 @@ func test_playing_the_way_the_boss_asks_for_wins(t) -> void:
 	t.check(b.soldiers_left() > 100, "only %d are left" % b.soldiers_left())
 
 
+func test_formations_are_worth_the_trouble(t) -> void:
+	var with: Battle = t.battle(5)
+	var quick := Captain.new(with, Captain.Style.STEADY).play()
+	var without: Battle = t.battle(5)
+	var slow := Captain.new(without, Captain.Style.LINES).play()
+	t.check(with.won and quick < slow, "with them %.0f s, without them %.0f s" % [quick, slow])
+
+
 func test_rushing_in_loses(t) -> void:
 	var b: Battle = t.battle(1)
 	Captain.new(b, Captain.Style.RUSH).play()

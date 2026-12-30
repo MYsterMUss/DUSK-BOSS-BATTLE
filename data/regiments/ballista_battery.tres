@@ -1,7 +1,9 @@
 [gd_resource type="Resource" script_class="RegimentDef" format=3]
 
 [ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
 [ext_resource type="Resource" path="res://data/formations/battery.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/firing_line_battery.tres" id="firing_line_battery"]
 
 [resource]
 script = ExtResource("def")
@@ -9,7 +11,8 @@ id = &"ballista_battery"
 title = "Ballistas"
 role = 4
 formation = ExtResource("form")
-unit_count = 4
+formations = Array[ExtResource("form_def")]([ExtResource("firing_line_battery")])
+unit_count = 6
 hp_per_soldier = 220.0
 armor = 20.0
 mass = 5.0
@@ -21,7 +24,7 @@ attack_range = 78.0
 reload_seconds = 6.5
 armor_piercing = 0.85
 friendly_fire_radius = 1.6
-base_leadership = 55.0
+base_leadership = 75.0
 fatigue_drain = 1.6
 sprite_row = 3
 cloth = 19

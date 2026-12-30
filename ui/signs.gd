@@ -1,11 +1,13 @@
 class_name Signs
 extends Control
-## Drawn over the world: a ring on every part of the boss that can be aimed at, and the selection box.
+## Drawn over the world: a ring on every part of the boss that can be aimed at, the spirit of each regiment, and the selection box.
 
 @export var battle: Battle
 @export var rig: CameraRig
 
 const RING := 17.0
+const COURAGE: Array[Color] = [Color(0.56, 0.86, 0.35), Color(1.0, 0.86, 0.32), Color(1.0, 0.5, 0.15), Color(1.0, 1.0, 1.0)]
+const STAMINA := Color(0.45, 0.78, 1.0)
 
 ## Set by the commander while the player drags.
 var box := Rect2(): set = set_box
@@ -60,6 +62,16 @@ func _draw() -> void:
 	const INK := Color(0.10, 0.06, 0.09)
 	const PALE := Color(1.0, 0.97, 0.82)
 	var font := get_theme_default_font()
+	if battle.started and not battle.over:
+		for r in battle.regiments:
+			if not r.is_alive(): continue
+			var top := battle.field.on_ground(r.middle, 11.0 if r.def.aura_radius > 0.0 else 7.6)
+			if rig.camera.is_position_behind(top): continue
+			var flag := rig.camera.unproject_position(top).round() - Vector2(20, 9)
+			draw_rect(Rect2(flag, Vector2(40, 11)), INK)
+			draw_rect(Rect2(flag + Vector2(2, 2), Vector2(roundf(36.0 * r.spirit.leadership / 100.0), 4)), COURAGE[r.spirit.courage()])
+			draw_rect(Rect2(flag + Vector2(2, 7), Vector2(roundf(36.0 * r.spirit.stamina / 100.0), 2)), STAMINA)
+			if r.is_braced(): draw_rect(Rect2(flag - Vector2(1, 1), Vector2(42, 13)), Color(0.35, 0.68, 1.0), false, 2.0)
 	for ring in _rings:
 		var p := ring.part
 		var at := ring.at
@@ -70,6 +82,7 @@ func _draw() -> void:
 		draw_arc(at, r, 0, TAU, 40, INK, 9.0)
 		draw_arc(at, r, 0, TAU, 40, Color(0.32, 0.26, 0.30), 4.0)
 		draw_arc(at, r, -PI / 2, -PI / 2 + TAU * maxf(p.share(), 0.02), 40, PALE if hot else colour, 4.0)
+		if p.def.posture > 0.0 and p.posture < p.def.posture * 0.98: draw_arc(at, r + 7.0, -PI / 2, -PI / 2 + TAU * maxf(0.0, 1.0 - p.posture / p.def.posture), 40, Color(0.35, 0.68, 1.0), 3.0)
 		draw_circle(at, 3.5, INK)
 		draw_circle(at, 2.0, PALE if hot or aimed else colour)
 		if aimed: for k in 4: draw_line(at + Vector2.from_angle(k * PI / 2) * (r + 4), at + Vector2.from_angle(k * PI / 2) * (r + 10), PALE, 3.0)

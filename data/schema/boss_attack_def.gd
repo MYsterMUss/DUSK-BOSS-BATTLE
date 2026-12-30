@@ -31,5 +31,7 @@ enum Aim { SELF, TARGET }
 ## In the middle of the area. At its edge a third of it.
 @export var damage := 150.0
 @export var knockback := 7.0
+## Leadership a regiment loses when all of it is hit.
+@export var shock := 6.0
 ## Soldiers that must be in the area before the boss bothers.
 @export var worth := 12

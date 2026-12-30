@@ -10,4 +10,5 @@ extends Resource
 @export var boss_at := Vector2(0, -46)
 ## Before the battle starts, regiments may stand anywhere south of this line.
 @export var deploy_from := -4.0
+@export var rules: RulesDef
 @export var army: Array[RegimentPlacement]

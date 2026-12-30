@@ -1,7 +1,11 @@
 [gd_resource type="Resource" script_class="RegimentDef" format=3]
 
 [ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
 [ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/shieldwall.tres" id="shieldwall"]
+[ext_resource type="Resource" path="res://data/formations/square.tres" id="square"]
+[ext_resource type="Resource" path="res://data/formations/loose.tres" id="loose"]
 
 [resource]
 script = ExtResource("def")
@@ -9,6 +13,7 @@ id = &"spear_guard"
 title = "Spear guard"
 role = 1
 formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("shieldwall"), ExtResource("square"), ExtResource("loose")])
 unit_count = 120
 hp_per_soldier = 100.0
 armor = 30.0
@@ -21,7 +26,7 @@ melee_defense = 24.0
 charge_bonus = 4.0
 brace_multiplier = 2.5
 armor_piercing = 0.3
-base_leadership = 65.0
+base_leadership = 80.0
 fatigue_drain = 1.0
 sprite_row = 0
 cloth = 16

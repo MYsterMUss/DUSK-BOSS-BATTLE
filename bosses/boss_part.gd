@@ -13,6 +13,7 @@ var def: BossPartDef
 var boss: Boss
 var hp := 0.0
 var condition := Condition.INTACT
+var posture := 0.0
 var blocks: Array[StoneBlock] = []
 
 var _limbs: Array[Node3D] = []
@@ -22,6 +23,7 @@ func setup(d: BossPartDef, b: Boss) -> void:
 	def = d
 	boss = b
 	hp = def.hp
+	posture = def.posture
 	for node in find_children("*", "MeshInstance3D", true, false): if node is StoneBlock: blocks.append(node)
 	for child in get_children(): if child is Node3D and not child is StoneBlock and not child is Light3D: _limbs.append(child)
 	if _limbs.is_empty(): _limbs.append(self)
@@ -101,6 +103,20 @@ func hurt(power: float, piercing: float) -> void:
 	elif condition == Condition.INTACT and share() < def.cracked_at:
 		condition = Condition.CRACKED
 		cracked.emit()
+
+
+## It struck braced soldiers, and the blow comes back.
+func jolt(power: float, piercing: float) -> void:
+	if is_broken() or not boss.is_fighting() or boss.is_down(): return
+	posture -= power
+	hurt(power, piercing)
+	if def.posture <= 0.0 or posture > 0.0 or is_broken(): return
+	posture = def.posture
+	boss.lose_balance(self)
+
+
+func recover(dt: float) -> void:
+	posture = minf(def.posture, posture + def.posture_recover * dt)
 
 
 ## Called by the boss each frame.

@@ -27,10 +27,16 @@ var to_sun := Vector3.UP
 var started := false
 var over := false
 var won := false
+## Soldiers who ran off the field, and soldiers our own missiles killed.
+var fled := 0
+var killed_by_friends := 0
 ## The part under the pointer. It lights up.
 var pointed_part: BossPart
 
+const HEAD := 2.2 ## a missile higher than this passes over soldiers
+
 var _mute := 0.0
+var _complain_at := -99.0
 
 
 func _ready() -> void:
@@ -42,6 +48,7 @@ func _ready() -> void:
 	add_child(boss)
 	boss.setup(def.boss, self, def.boss_at)
 	boss.part_broke.connect(_on_part_broke)
+	boss.lost_balance.connect(func(p: BossPart) -> void: said.emit("The spears hold! It stumbles over its %s." % p.def.title.to_lower()))
 	boss.died.connect(_finish.bind(true))
 	for p in boss.parts: p.cracked.connect(func() -> void: said.emit("%s: cracked. Its armour is weaker now." % p.def.title))
 	for place in def.army:
@@ -50,8 +57,11 @@ func _ready() -> void:
 		var f := place.def.formation
 		var n := place.def.unit_count
 		var files := f.clamp_files(place.files, n) if place.files else f.default_files(n)
-		r.setup(place.def, Placement.new(place.at + Vector2(0, f.depth(files, n) * 0.5), Vector2(0, -1), files), self)
-		r.wiped.connect(_on_wiped.bind(r))
+		r.setup(place.def, Placement.new(f, place.at + Vector2(0, f.depth(files, n) * 0.5), Vector2(0, -1), files), self)
+		r.wiped.connect(_on_lost.bind(r, "wiped out."))
+		r.fled.connect(_on_lost.bind(r, "they have left the field."))
+		r.routed.connect(_on_routed.bind(r))
+		r.rallied.connect(func() -> void: if not over: said.emit("%s: rallied. They await your orders." % r.def.title))
 		regiments.append(r)
 	boss.tick(0.0)
 
@@ -90,12 +100,12 @@ func tick(dt: float) -> void:
 
 # ---- what the boss does to the army ----
 
-func _hurt_all(area: StrikeArea, damage: float, knockback: float) -> void:
-	for r in regiments: r.suffer(area, damage, knockback, clock.now)
+func _hurt_all(area: StrikeArea, damage: float, knockback: float, attack: BossAttackDef, part: BossPart) -> void:
+	for r in regiments: r.suffer(area, damage, knockback, clock.now, attack, part)
 
 
 func land_blow(area: StrikeArea, attack: BossAttackDef) -> void:
-	_hurt_all(area, attack.damage, attack.knockback)
+	_hurt_all(area, attack.damage, attack.knockback, attack, boss.part(attack.needs_part))
 	field.fell(area.centre(), area.radius, effects)
 	effects.shake = maxf(effects.shake, 1.0)
 	effects.burst(area.centre(), area.radius * 0.75)
@@ -104,18 +114,58 @@ func land_blow(area: StrikeArea, attack: BossAttackDef) -> void:
 
 
 func burn(area: StrikeArea, attack: BossAttackDef) -> void:
-	_hurt_all(area, attack.damage, attack.knockback)
+	_hurt_all(area, attack.damage, attack.knockback, attack, null)
 	field.fell(area.centre(), area.radius + 0.5, effects)
 	effects.shake = maxf(effects.shake, 0.3)
 	effects.burst(area.centre(), 1.4)
 	effects.sparks(field.on_ground(area.centre(), 0.6), 6, 16.0)
 
 
-func foot_down(at: Vector2, radius: float, damage: float) -> void:
-	_hurt_all(StrikeArea.circle(at, radius), damage, 4.0)
+func foot_down(at: Vector2, radius: float, damage: float, part: BossPart) -> void:
+	_hurt_all(StrikeArea.circle(at, radius), damage, 4.0, null, part)
 	field.fell(at, radius + 1.5, effects)
 	effects.shake = maxf(effects.shake, 0.28)
 	effects.dust(at, radius, 12)
+
+
+# ---- what the army does to itself ----
+
+## The ground a flat shot crosses so low that it would hit a man, or null.
+func line_of_fire(from: Vector3, goal: Vector3, half_width: float) -> StrikeArea:
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(goal.x, goal.z)
+	var starts := from.y - field.height(a)
+	var ends := goal.y - field.height(b)
+	var low := 1.0 if ends <= HEAD else clampf((HEAD - starts) / (ends - starts), 0.0, 1.0)
+	return StrikeArea.lane(a, a.lerp(b, low), half_width * 2.0) if low > 0.0 else null
+
+
+func is_line_shut(from: Vector3, goal: Vector3, shooter: Regiment) -> bool:
+	var line := line_of_fire(from, goal, shooter.def.friendly_fire_radius)
+	if line == null: return false
+	for r in regiments:
+		if r == shooter or not r.is_alive() or not line.reaches(r.middle, r.spread + 1.0): continue
+		for i in r.soldiers.ranks: if r.soldiers.is_up(i) and line.depth(r.soldiers.at(i, clock.now)) > 0.0: return true
+	return false
+
+
+func friendly_fire(area: StrikeArea, by: RegimentDef) -> void:
+	for r in regiments:
+		if r.def == by and by.crew > 0: continue # a crew keeps clear of its own machines
+		var dead := r.suffer(area, by.missile_damage, 5.0 if by.crew > 0 else 0.0, clock.now)
+		killed_by_friends += dead
+		if dead and by.crew > 0 and clock.now > _complain_at and not over:
+			_complain_at = clock.now + 8.0
+			said.emit("%s: our own %s hit us!" % [r.def.title, by.title.to_lower()])
+
+
+func is_near_commander(at: Vector2) -> bool:
+	return regiments.any(func(r: Regiment) -> bool: return r.def.aura_radius > 0.0 and r.obeys() and r.middle.distance_to(at) < r.def.aura_radius)
+
+
+func charge_hit(r: Regiment, at: Vector2) -> void:
+	effects.dust(at + (r.middle - at).normalized() * 4.0, 3.0, 10)
+	effects.shake = maxf(effects.shake, 0.15 * r.form.charge)
 
 
 # ---- what the boss sees ----
@@ -137,7 +187,10 @@ func soldiers_left() -> int:
 
 func nearest_regiment(from: Vector2) -> Regiment:
 	var best: Regiment = null
-	for r in regiments: if r.is_alive() and (best == null or r.middle.distance_to(from) < best.middle.distance_to(from)): best = r
+	for r in regiments:
+		if not r.is_alive(): continue
+		if best == null or r.obeys() and not best.obeys(): best = r # those who run are not worth the way
+		elif r.obeys() == best.obeys() and r.middle.distance_to(from) < best.middle.distance_to(from): best = r
 	return best
 
 
@@ -163,6 +216,7 @@ func windup_began(attack: BossAttackDef) -> void:
 
 
 func _on_part_broke(part: BossPart) -> void:
+	for r in regiments: if r.is_alive(): r.spirit.shock(-def.rules.cheer)
 	var middle := boss.global_position + Vector3(0, 8, 0)
 	for b in part.blocks: if b.visible and not b.core_piece: effects.shed(b, middle, 9.0)
 	effects.shake = maxf(effects.shake, 1.0)
@@ -174,9 +228,21 @@ func _on_part_broke(part: BossPart) -> void:
 	said.emit("%s broken! The %s is open. Charge while it is down!" % [part.def.title, behind.def.title.to_lower()] if behind else "%s broken! It goes down." % part.def.title)
 
 
-func _on_wiped(r: Regiment) -> void:
-	said.emit("%s: wiped out." % r.def.title)
-	if regiments.all(func(x: Regiment) -> bool: return not x.is_alive()): _finish(false)
+func _on_lost(r: Regiment, how: String) -> void:
+	said.emit("%s: %s" % [r.def.title, how])
+	if r.def.aura_radius > 0.0: for other in regiments: if other.obeys(): other.spirit.shock(def.rules.commander_shock)
+	_look_for_the_end()
+
+
+func _on_routed(r: Regiment) -> void:
+	said.emit("%s: they run! Bring the standard to rally them." % r.def.title if r.def.aura_radius <= 0.0 else "The standard bearers run!")
+	for other in regiments: if other != r and other.obeys() and other.middle.distance_to(r.middle) < def.rules.rout_radius: other.spirit.shock(def.rules.rout_shock)
+	_look_for_the_end()
+
+
+## Lost when nobody obeys any more.
+func _look_for_the_end() -> void:
+	if regiments.all(func(r: Regiment) -> bool: return not r.obeys()): _finish(false)
 
 
 func _finish(victory: bool) -> void:
@@ -189,7 +255,9 @@ func _finish(victory: bool) -> void:
 		effects.shake = 1.6
 		effects.lamp(middle, 45.0, 1.4)
 		effects.burst(boss.flat, 11.0)
-		for r in regiments: if r.is_alive(): r.halt()
+		for r in regiments:
+			if r.obeys(): r.halt()
+			elif r.is_alive(): r.rally()
 	ended.emit(won)
 
 

@@ -5,6 +5,8 @@ extends Node3D
 
 signal part_broke(part: BossPart)
 signal went_down
+## A braced regiment has worn this part down.
+signal lost_balance(part: BossPart)
 signal died
 
 enum State { WAIT, ADVANCE, WINDUP, STRIKE, RECOVER, STAGGER, DEAD }
@@ -103,6 +105,18 @@ func stagger() -> void:
 	went_down.emit()
 
 
+func lose_balance(p: BossPart) -> void:
+	if is_down() or state == State.DEAD: return
+	stagger()
+	lost_balance.emit(p)
+
+
+## Leadership a second that a regiment here loses.
+func terror_at(p: Vector2) -> float:
+	if is_down() or not is_fighting(): return 0.0
+	return def.terror * maxf(0.0, 1.0 - p.distance_to(flat) / def.terror_radius)
+
+
 func tick(dt: float) -> void:
 	state_time += dt
 	speed = move_toward(speed, 0.0, dt * 6.0)
@@ -126,6 +140,7 @@ func tick(dt: float) -> void:
 	rotation.y = yaw
 	rig.pose(dt)
 	var hot := 1.0 if state == State.STAGGER or state == State.STRIKE else progress() if state == State.WINDUP else 0.0
+	for p in parts: p.recover(dt)
 	for p in parts: p.show_state(dt, hot, battle.pointed_part == p)
 
 
@@ -135,7 +150,8 @@ func telegraph() -> Array:
 
 
 func footfall(at: Vector2) -> void:
-	battle.foot_down(at, def.footfall_radius, def.footfall_damage)
+	var walks_on := parts.filter(func(p: BossPart) -> bool: return p.def.carries)
+	battle.foot_down(at, def.footfall_radius, def.footfall_damage, walks_on[0] if walks_on else null)
 
 
 func _go(next: State) -> void:

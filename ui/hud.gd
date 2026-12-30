@@ -14,11 +14,13 @@ extends CanvasLayer
 @onready var news: Label = %News
 @onready var hint: Label = %Hint
 @onready var cards: HBoxContainer = %Cards
+@onready var forms: HBoxContainer = %Forms
 @onready var start: Button = %Start
 @onready var end: Control = %End
 
 var _part_signs: Dictionary[BossPart, Button] = {}
 var _cards: Dictionary[Regiment, Button] = {}
+var _forms: Dictionary[StringName, Button] = {}
 var _news_until := 0
 
 
@@ -38,9 +40,13 @@ func _ready() -> void:
 	for n in battle.regiments.size():
 		var r := battle.regiments[n]
 		var b := _sign(cards, r.def.title, Ramp.colour(r.def.cloth, 5, battle.def.land))
-		b.tooltip_text = "Key %d" % (n + 1)
+		b.custom_minimum_size.x = minf(134.0, floorf((1264.0 - 5.0 * battle.regiments.size()) / battle.regiments.size()))
+		if b.custom_minimum_size.x < 134.0: for text: String in ["%Text", "%Number"]: (b.get_node(text) as Label).add_theme_font_size_override("font_size", 17)
+		b.tooltip_text = "Key %d" % ((n + 1) % 10)
 		b.pressed.connect(func() -> void: commander.select([r], Input.is_key_pressed(KEY_SHIFT)))
+		(b.get_node("%Spirit") as SegmentBar).show()
 		_cards[r] = b
+	_make_forms()
 	(%Pause as Button).pressed.connect(func() -> void: if battle.started and not battle.over: battle.clock.paused = not battle.clock.paused)
 	for i in BattleClock.SPEEDS.size():
 		var b := speeds.get_child(i + 1) as Button
@@ -52,6 +58,23 @@ func _ready() -> void:
 	battle.ended.connect(_on_ended)
 	battle.clock.changed.connect(_show_speed)
 	_show_speed()
+
+
+## One button for each battle formation that somebody in this army knows.
+func _make_forms() -> void:
+	for key in Commander.FORMATIONS:
+		var id := Commander.FORMATIONS[key]
+		var known: Array = battle.regiments.map(func(r: Regiment) -> FormationDef: return r.def.knows(id)).filter(func(f: FormationDef) -> bool: return f != null)
+		if known.is_empty(): continue
+		var b := Button.new()
+		b.text = "%s  %s" % [OS.get_keycode_string(key), known[0].title]
+		b.tooltip_text = known[0].advice
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 20)
+		b.pressed.connect(func() -> void: commander.order_formation(commander.selected, id))
+		forms.add_child(b)
+		_forms[id] = b
 
 
 func say(text: String, seconds := 4.0) -> void:
@@ -87,15 +110,27 @@ func _process(_delta: float) -> void:
 	for r in _cards:
 		var b := _cards[r]
 		(b.get_node("%Bar") as SegmentBar).share = float(r.count()) / r.def.unit_count
+		var spirit := b.get_node("%Spirit") as SegmentBar
+		spirit.share = r.spirit.leadership / 100.0
+		spirit.fill = Signs.COURAGE[r.spirit.courage()]
 		(b.get_node("%Number") as Label).text = str(r.count())
 		b.set_pressed_no_signal(r.selected)
-		b.disabled = not r.is_alive()
+		b.disabled = not r.obeys()
+	forms.visible = not commander.selected.is_empty() and not battle.over
+	for id in _forms:
+		var able := commander.selected.filter(func(r: Regiment) -> bool: return r.def.knows(id) != null)
+		_forms[id].disabled = able.is_empty()
+		_forms[id].set_pressed_no_signal(not able.is_empty() and able.all(func(r: Regiment) -> bool: return r.form.id == id))
 	hint.text = _advice()
 
 
 func _advice() -> String:
 	if battle.pointed_part and not battle.over: return battle.pointed_part.def.advice
 	if commander.selected.is_empty(): return "Click a regiment, or drag a box around several."
+	if commander.selected.size() == 1 and battle.started:
+		var r := commander.selected[0]
+		var state := "%s: %s, %s. %s" % [r.def.title, Spirit.COURAGE[r.spirit.courage()], Spirit.FATIGUE[r.spirit.fatigue()].to_lower(), r.form.title]
+		return state + (", braced" if r.is_braced() else ", friends in the line of fire" if r.is_blocked else "")
 	return "Right-drag draws the front line. Click a ring on the boss to attack that part."
 
 
@@ -108,6 +143,6 @@ func _show_speed() -> void:
 
 func _on_ended(won: bool) -> void:
 	await get_tree().create_timer(3.0, true, false, true).timeout
-	(%Result as Label).text = "%s has fallen" % battle.def.boss.title if won else "The army is gone"
+	(%Result as Label).text = "%s has fallen" % battle.def.boss.title if won else "The army is broken"
 	(%Tally as Label).text = "%d soldiers walk home. It took %d:%02d." % [battle.soldiers_left(), int(battle.clock.now) / 60, int(battle.clock.now) % 60] if won else "%d percent of the core was left." % roundi(battle.boss.part(&"CORE").share() * 100.0)
 	end.show()

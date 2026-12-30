@@ -5,12 +5,15 @@ extends Node3D
 @onready var people: MultiMeshInstance3D = $People
 @onready var machines: MultiMeshInstance3D = $Machines
 @onready var banner: Node3D = $Banner
+@onready var _cloth: StandardMaterial3D = $Banner/Cloth.material_override
 
 var _def: RegimentDef
 var _soldiers: Soldiers
 var _image: Image
 var _picture: ImageTexture
 var _materials: Array[ShaderMaterial] = []
+var _pace := 0.0
+var _routs := false
 
 
 func setup(def: RegimentDef, soldiers: Soldiers, field: Battlefield, land: String, to_sun: Vector3) -> void:
@@ -22,7 +25,7 @@ func setup(def: RegimentDef, soldiers: Soldiers, field: Battlefield, land: Strin
 	_materials.append(_own_material(people))
 	machines.visible = def.crew > 0
 	if def.crew > 0:
-		machines.multimesh = _copies(Machines.ballista(), soldiers.count)
+		machines.multimesh = _copies(Machines.trebuchet() if def.role == RegimentDef.Role.ARC_ARTILLERY else Machines.ballista(), soldiers.count)
 		_materials.append(_own_material(machines))
 	for m in _materials:
 		m.set_shader_parameter("ramps", load("res://art/ramps_%s.png" % land))
@@ -31,11 +34,11 @@ func setup(def: RegimentDef, soldiers: Soldiers, field: Battlefield, land: Strin
 	_tell("row", float(def.sprite_row))
 	_tell("cloth", float(def.cloth))
 	_tell("crew", def.crew)
-	_tell("speed", def.move_speed)
 	_tell("reload", def.reload_seconds)
 	_tell("to_sun", to_sun)
-	var cloth := ($Banner/Cloth.material_override as StandardMaterial3D)
-	cloth.albedo_color = Ramp.colour(def.cloth, 4)
+	show_pace(def.move_speed)
+	_cloth.albedo_color = Ramp.colour(def.cloth, 4)
+	if def.aura_radius > 0.0: banner.scale = Vector3.ONE * 1.5 # the standard of the army
 
 
 ## Each regiment has its own numbers, so it needs a material of its own.
@@ -58,6 +61,7 @@ func _tell(name_: String, value: Variant) -> void:
 
 
 func refresh() -> void:
+	if _routs: _cloth.albedo_color = Color.WHITE if fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.3 else Ramp.colour(_def.cloth, 4)
 	if not _soldiers.changed: return
 	_soldiers.changed = false
 	_image.set_data(3, _soldiers.count, false, Image.FORMAT_RGBAF, _soldiers.data.to_byte_array())
@@ -71,6 +75,19 @@ func show_banner(at: Vector3, on: bool) -> void:
 
 func show_fight(at: Vector2, reach: float, on: bool) -> void:
 	_tell("fight", Vector4(at.x, at.y, reach, 1.0 if on else 0.0))
+
+
+## How fast their legs go.
+func show_pace(pace: float) -> void:
+	if is_equal_approx(pace, _pace): return
+	_pace = pace
+	_tell("speed", pace)
+
+
+## A white flag flashes while the regiment runs.
+func show_rout(on: bool) -> void:
+	_routs = on
+	_cloth.albedo_color = Ramp.colour(_def.cloth, 4)
 
 
 func show_volley(now: float) -> void:

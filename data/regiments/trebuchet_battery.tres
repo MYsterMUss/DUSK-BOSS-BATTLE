@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
+[ext_resource type="Resource" path="res://data/formations/battery.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/firing_line_battery.tres" id="firing_line_battery"]
+
+[resource]
+script = ExtResource("def")
+id = &"trebuchet_battery"
+title = "Trebuchets"
+role = 5
+formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("firing_line_battery")])
+unit_count = 3
+hp_per_soldier = 260.0
+armor = 20.0
+mass = 8.0
+move_speed = 1.7
+melee_attack = 0.0
+arc_type = 2
+missile_damage = 1500.0
+attack_range = 100.0
+reload_seconds = 11.0
+armor_piercing = 0.55
+friendly_fire_radius = 3.2
+base_leadership = 75.0
+fatigue_drain = 1.6
+sprite_row = 3
+cloth = 28
+crew = 3
+min_range = 34.0
+scatter = 0.25

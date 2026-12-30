@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="RulesDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/rules_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+courage_steps = PackedFloat32Array(70.0, 40.0, 15.0)
+courage_attack = PackedFloat32Array(1.0, 0.9, 0.8, 0.0)
+courage_reload = PackedFloat32Array(1.0, 1.1, 1.25, 1.25)
+rally_at = 40.0
+recover = 1.5
+recover_running = 1.5
+aura_recover = 1.2
+aura_rally = 4.5
+aura_terror = 0.5
+loss_shock = 90.0
+loss_memory = 40.0
+flank_shock = 1.5
+flank_armor = 0.5
+rout_shock = 8.0
+rout_radius = 24.0
+commander_shock = 18.0
+cheer = 14.0
+run_speed = 1.25
+fatigue_steps = PackedFloat32Array(80.0, 55.0, 35.0, 15.0)
+fatigue_speed = PackedFloat32Array(1.0, 1.0, 0.92, 0.82, 0.7)
+fatigue_reload = PackedFloat32Array(1.0, 1.0, 1.08, 1.2, 1.4)
+fatigue_defense = PackedFloat32Array(1.0, 1.0, 0.85, 0.7, 0.5)
+march_drain = 0.8
+fight_drain = 1.1
+climb_drain = 2.0
+rest = 2.2
+charge_run = 9.0
+charge_seconds = 4.0
+brace_seconds = 1.2
+brace_holds = 2.0
+brace_reflect = 5.0

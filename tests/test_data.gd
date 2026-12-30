@@ -12,7 +12,13 @@ func test_every_regiment_file_is_complete(t) -> void:
 		t.check(def.problems().is_empty(), "%s: %s" % [def.resource_path, ", ".join(def.problems())])
 		t.check(not seen.has(def.id), "%s exists twice" % def.id)
 		seen[def.id] = true
-	t.check(seen.size() >= 4, "only %d regiments" % seen.size())
+	t.check(seen.size() >= 6, "only %d regiments" % seen.size())
+
+
+func test_the_rules_are_complete(t) -> void:
+	var rules: RulesDef = load("res://data/rules.tres")
+	t.check(rules.problems().is_empty(), ", ".join(rules.problems()))
+	t.check((load("res://data/battles/meadow_trilith.tres") as BattleDef).rules == rules, "the battle has other rules")
 
 
 func test_the_boss_file_fits_its_scene(t) -> void:

@@ -85,7 +85,7 @@ func test_right_drag_draws_the_line_the_regiment_then_takes(t) -> void:
 	_move(t, left.lerp(right, 0.5), MOUSE_BUTTON_MASK_RIGHT)
 	_move(t, right, MOUSE_BUTTON_MASK_RIGHT)
 	t.check(c.preview.multimesh.instance_count == 120, "the preview shows %d places" % c.preview.multimesh.instance_count)
-	var shown := c._plan[r].places(r.def, 120)
+	var shown := c._plan[r].places(120)
 	_mouse(t, MOUSE_BUTTON_RIGHT, false, right)
 	t.check(c.preview.multimesh.instance_count == 0, "the preview stays")
 	var worst := 0.0
@@ -144,3 +144,36 @@ func test_a_click_on_the_chest_and_on_the_core_orders_an_attack(t) -> void:
 	c.select([b.regiments[0]])
 	_click(t, c.rig.camera.unproject_position(core.heart(0)))
 	t.check(b.regiments[0].target == core, "the open core cannot be clicked")
+
+
+func test_keys_and_buttons_change_the_formation(t) -> void:
+	var b: Battle = t.battle()
+	var c: Commander = b.get_node("Commander")
+	var hud: Hud = b.get_node("Hud")
+	await t.process_frame
+	t.check(not hud.forms.visible, "buttons without a choice")
+	c.select([b.regiments[1]])
+	await t.process_frame
+	t.check(hud.forms.visible and hud.forms.get_child_count() == 5, "%d buttons" % hud.forms.get_child_count())
+	_key(t, KEY_X)
+	t.check(b.regiments[1].form.id == &"square", "X gives %s" % b.regiments[1].form.id)
+	await t.process_frame
+	t.check(hud._forms[&"square"].button_pressed and hud._forms[&"wedge"].disabled, "the buttons do not show it")
+	hud._forms[&"loose"].pressed.emit()
+	t.check(b.regiments[1].form.id == &"loose", "the button gives %s" % b.regiments[1].form.id)
+	_key(t, KEY_C)
+	t.check(b.regiments[1].form == b.regiments[1].def.formation, "C does not end it")
+	_key(t, KEY_0)
+	t.check(c.selected == ([b.regiments[9]] as Array[Regiment]), "0 does not choose the tenth regiment")
+
+
+func test_formations_change_during_the_tactical_pause(t) -> void:
+	var b: Battle = t.battle()
+	var c: Commander = b.get_node("Commander")
+	await t.process_frame
+	b.begin()
+	t.run(b, 1.0)
+	b.clock.paused = true
+	c.select([b.regiments[3]])
+	_key(t, KEY_V)
+	t.check(b.regiments[3].form.id == &"wedge" and b.regiments[3].is_marching(), "the order was not taken")

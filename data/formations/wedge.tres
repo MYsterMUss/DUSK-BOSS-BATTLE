@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FormationDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"wedge"
+title = "Wedge"
+advice = "Fast, and a heavy first blow. For an open core while the giant is down. It tires."
+shape = 2
+file_spacing = 1.15
+rank_spacing = 1.1
+front_armor = 0.8
+speed = 1.4
+charge = 4.0
+attack = 0.9
+wraps = false
+wait_distance = 9.0

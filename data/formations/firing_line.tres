@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FormationDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"firing_line"
+title = "Firing line"
+advice = "A curved line that turns to its target. Everybody shoots faster, but it is thin and slow to move."
+bend = 0.14
+default_ratio = 14.0
+file_spacing = 1.25
+rank_spacing = 1.4
+min_files = 8
+min_ranks = 2
+speed = 0.85
+reload = 0.82
+beam_harm = 0.9

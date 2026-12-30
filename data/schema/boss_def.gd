@@ -22,6 +22,11 @@ extends Resource
 @export var footfall_radius := 3.0
 @export var footfall_damage := 90.0
 
+@export_group("Terror")
+## Leadership a second that regiments lose right beside it. Falls to nothing at the radius. None while it is down.
+@export var terror := 1.2
+@export var terror_radius := 40.0
+
 @export_group("Stagger")
 @export var stagger_seconds := 4.5
 @export var stagger_damage := 2.0

@@ -12,7 +12,7 @@ func test_a_drawn_line_becomes_the_front_rank(t) -> void:
 	var c := Vector2(12, 14)
 	var plan := Placement.along_line(_some(b, [0]), a, c)
 	var p := plan[b.regiments[0]]
-	var places := p.places(b.regiments[0].def, 120)
+	var places := p.places(120)
 	t.check(places[0].distance_to(a) < 1.2, "the left end is %.1f away" % places[0].distance_to(a))
 	t.check(places[p.files - 1].distance_to(c) < 1.2, "the right end is %.1f away" % places[p.files - 1].distance_to(c))
 	t.check(p.forward.y < 0.0, "drawn from left to right, they must look away from the player")
@@ -27,7 +27,7 @@ func test_nobody_gets_the_place_of_somebody_else(t) -> void:
 			var near := INF
 			for i in count: for j in i: near = minf(near, slots[i].distance_to(slots[j]))
 			t.check(slots.size() == count and (count == 1 or near > 1.0), "%d soldiers in %d files: %.2f apart" % [count, files, near])
-	var ring := Placement.around(Vector2.ZERO, Vector2(0, -1), 4.0, 2.0, 12).places(load("res://data/regiments/spear_guard.tres"), 120)
+	var ring := Placement.around(f, Vector2.ZERO, Vector2(0, -1), 4.0, 2.0, 12).places(120)
 	var least := INF
 	for i in 120: for j in i: least = minf(least, ring[i].distance_to(ring[j]))
 	t.check(least > 0.9, "in a crescent they stand %.2f apart" % least)
@@ -38,7 +38,7 @@ func test_several_regiments_share_a_line_without_overlap(t) -> void:
 	var plan := Placement.along_line(_some(b, [0, 1, 2]), Vector2(-45, 10), Vector2(45, 10))
 	var ends: Array[Vector2] = []
 	for r in plan:
-		var xs := Array(plan[r].places(r.def, r.count())).map(func(p: Vector2) -> float: return p.x)
+		var xs := Array(plan[r].places(r.count())).map(func(p: Vector2) -> float: return p.x)
 		ends.append(Vector2(xs.min(), xs.max()))
 	ends.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.x < q.x)
 	t.check(ends[0].y < ends[1].x and ends[1].y < ends[2].x, "they overlap: %s" % [ends])
@@ -54,7 +54,7 @@ func test_marching_ends_on_the_places_that_were_shown(t) -> void:
 	r.move_to(plan[r])
 	t.check(r.is_marching(), "it does not march")
 	t.run(b, 14.0)
-	var places := plan[r].places(r.def, r.count())
+	var places := plan[r].places(r.count())
 	var worst := 0.0
 	for k in places.size(): worst = maxf(worst, r.soldiers.at(r.soldiers.ranks[k], b.clock.now).distance_to(places[k]))
 	t.check(worst < 0.05 and not r.is_marching(), "the last soldier is %.2f away" % worst)
@@ -84,7 +84,7 @@ func test_gaps_are_filled_from_the_rear(t) -> void:
 	r._gaps = true
 	t.run(b, 6.0)
 	t.check(r.count() == 110, "%d are left" % r.count())
-	var places := r.placement.places(r.def, 110)
+	var places := r.placement.places(110)
 	var worst := 0.0
 	for k in 110: worst = maxf(worst, r.soldiers.at(r.soldiers.ranks[k], b.clock.now).distance_to(places[k]))
 	t.check(worst < 0.2, "a place is empty: %.2f" % worst)

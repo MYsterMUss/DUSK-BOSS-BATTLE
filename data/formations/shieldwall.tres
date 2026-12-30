@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FormationDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"shieldwall"
+title = "Shieldwall"
+advice = "Shields to the front: strong against blows and beams from there. Slow."
+file_spacing = 0.95
+rank_spacing = 1.05
+default_ratio = 5.0
+min_files = 8
+min_ranks = 3
+front_armor = 2.5
+blow_harm = 0.8
+beam_harm = 0.8
+brace = 0.4
+speed = 0.6
+attack = 0.75
+charge = 0.0

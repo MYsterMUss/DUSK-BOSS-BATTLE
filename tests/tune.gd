@@ -16,8 +16,11 @@ func _initialize() -> void:
 		var began := Time.get_ticks_msec()
 		var broken: Array[String] = []
 		battle.boss.part_broke.connect(func(p: BossPart) -> void: broken.append("%s %.0f" % [p.def.id, battle.clock.now]))
+		var runs := [0]
+		for r in battle.regiments: r.routed.connect(func() -> void: runs[0] += 1)
+		battle.boss.lost_balance.connect(func(p: BossPart) -> void: broken.append("(%s %.0f)" % [p.def.id, battle.clock.now]))
 		var seconds := captain.play()
-		print("%s seed %d: %s after %.0f s, %d soldiers left, core %.0f%%, broke [%s], %.2f ms a step" % [args[0] if args else "STEADY", battle.def.field_seed, "won" if battle.won else "lost" if battle.over else "no end",
-			seconds, battle.soldiers_left(), battle.boss.part(&"CORE").share() * 100.0, ", ".join(broken), (Time.get_ticks_msec() - began) / (seconds * 30.0)])
+		print("%s seed %d: %s after %.0f s, %d soldiers left, %d fled, %d killed by friends, ran %d times, core %.0f%%, broke [%s], %.2f ms a step" % [args[0] if args else "STEADY", battle.def.field_seed, "won" if battle.won else "lost" if battle.over else "no end",
+			seconds, battle.soldiers_left(), battle.fled, battle.killed_by_friends, runs[0], battle.boss.part(&"CORE").share() * 100.0, ", ".join(broken), (Time.get_ticks_msec() - began) / (seconds * 30.0)])
 		battle.free()
 	quit()

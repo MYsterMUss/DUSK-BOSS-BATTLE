@@ -1,0 +1,46 @@
+# Notes for coding agents
+
+Read by Codex and other agents that look for `AGENTS.md`. For people, start with `README.md`.
+
+## The project
+
+A Total War style battle against one boss with many parts, in Godot 4.7. It was exported from the repository `asset-naker`, folder `boss_rts`, after milestone 1.
+**Milestones 1 and 2 of 5 are done. The next one is milestone 3**: the Strider (light walls), the Worm (segments, coils, burrows), high ground, woods, fords
+and boulders. Finish a milestone, with tests, before starting the next. Read `ARCHITECTURE.md` first. Its last table says where each milestone attaches.
+
+Push unfinished work to a branch, too: work that stays on one computer cannot be continued by anybody else.
+
+Setup: Godot 4.7.2 (`https://github.com/godotengine/godot/releases/tag/4.7.2-stable`). In a fresh clone run this once, or class names are unknown:
+
+```sh
+godot --headless --path . --import
+```
+
+This command also compiles all scripts and shaders. Look for `SCRIPT ERROR` and `SHADER ERROR` in its output: it ends without an error code.
+
+Rules that keep it working:
+
+- Numbers belong in `data/*.tres`, never in code. After changing one, run `tests/tune.gd` (see the README) for STEADY, LINES, RUSH and PASSIVE.
+  STEADY should win most battles in 3 to 5 minutes, RUSH and PASSIVE should lose. LINES is STEADY without formations and should need longer
+- Only `Battle.tick()` moves the battle. Do not add timers, tweens or `_process` to rules, or tests and pause break
+- The place of a soldier is worked out twice, in `regiments/soldiers.gd` and `shaders/regiment.gdshaderinc`. Change both or none
+- Ask `Regiment.obeys()`, not `is_alive()`, before a player may command it: regiments that run are alive
+- Orders go through `Commander.order_*`, so mouse, tests and later an AI use the same path
+- `StrikeArea` draws the warning and does the harm. Never let the two differ
+- Colours come from the ramps (`art/ramp.gd`). A regiment must not wear a colour of the land
+- Do not edit `art/*.png`. Change `tools/make_art.mjs` and run it with Node (see the README)
+- Commit the `.uid` and `.import` files that Godot writes. `.godot/` stays out
+
+Traps already met:
+
+- `"" in text` is false in GDScript. The test runner without a name ran nothing because of it
+- `elif a: if b: x()` on one line makes GDScript attach the following `elif` to the inner `if`. Give the inner `if` its own line
+- The headless renderer does not store MultiMesh transforms, and its window is not 1280 x 720. Tests must not depend on either
+- Without a graphics card, Forward+ still runs on Mesa's software driver: `xvfb-run godot --path . --rendering-driver vulkan`
+
+## Everywhere
+
+- Plain English in text that people read. No idioms
+- Say what was tested and what was not. The speed on a real graphics card is still unknown
+- The game follows the style of the game Torea. Copy no names, art or text from it. The boss names are placeholders for that reason
+- Work on a branch and open a pull request. Do not push to `main`

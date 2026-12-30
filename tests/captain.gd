@@ -2,9 +2,11 @@ class_name Captain
 extends RefCounted
 ## A simulated player, for tests and for tuning the numbers. Uses the same orders as the mouse.
 ## PASSIVE never gives an order. RUSH sends everybody at once and never looks back.
-## STEADY plays the way the boss asks for: pin the legs, crack the chest from afar, leave the marks, charge while it is down.
+## STEADY plays the way the boss asks for: braced squares pin the legs, machines crack the chest from afar, everybody leaves the
+## marks, wedges charge while it is down. The standard stays close behind, and whoever wavers or is exhausted rests there.
 
-enum Style { PASSIVE, RUSH, STEADY }
+## LINES plays like STEADY, but never changes a formation: it shows what the formations are worth.
+enum Style { PASSIVE, RUSH, STEADY, LINES }
 
 var battle: Battle
 var commander: Commander
@@ -12,6 +14,8 @@ var style := Style.STEADY
 
 var _next := 0.0
 var _away: Dictionary[Regiment, bool] = {}
+var _rests: Dictionary[Regiment, bool] = {}
+var _formed := false
 
 
 func _init(b: Battle, s: Style) -> void:
@@ -32,11 +36,12 @@ func think() -> void:
 		_next = INF
 		return commander.order_attack(battle.regiments, boss.part(&"CHEST"))
 	_next = now + 0.4 # nobody reacts faster
+	if style == Style.STEADY and not _formed: _form_up()
 	var danger := boss.area if boss.state in [Boss.State.WINDUP, Boss.State.STRIKE] else null
 	for r in battle.regiments:
-		if not r.is_alive(): continue
+		if not r.obeys(): continue
 		if danger and danger.reaches(r.middle, r.spread * 0.6):
-			if _away.has(r): continue
+			if _away.has(r) or danger.shape == BossAttackDef.Shape.CIRCLE and r.is_braced() and r.form.all_round and r.spirit.leadership > 45.0: continue # the square holds
 			_away[r] = true
 			var near := danger.a if danger.a == danger.b else Geometry2D.get_closest_point_to_segment(r.middle, danger.a, danger.b)
 			var way := r.middle - near
@@ -44,18 +49,40 @@ func think() -> void:
 			var goal := near + way.normalized() * (danger.radius + r.spread + 2.0)
 			commander.order_point([r] as Array[Regiment], goal)
 		elif danger == null: _away.erase(r)
-	var free: Array[Regiment] = battle.regiments.filter(func(r: Regiment) -> bool: return r.is_alive() and not _away.has(r))
+	var free: Array[Regiment] = battle.regiments.filter(func(r: Regiment) -> bool: return r.obeys() and not _away.has(r))
 	var core := boss.part(&"CORE")
 	var chest := boss.part(&"CHEST")
 	var legs := boss.part(&"LEGS")
 	for r in free:
+		if r.spirit.leadership < 32.0 or r.spirit.stamina < 18.0: _rests[r] = true
+		elif r.spirit.leadership > 55.0 and r.spirit.stamina > 60.0: _rests.erase(r)
+		if r.def.aura_radius > 0.0:
+			_hold_off(r, 21.0, 26.0)
+			continue
+		if _rests.has(r) and not r.def.is_ranged() and not boss.is_down():
+			_hold_off(r, 34.0, 44.0)
+			continue
 		var want: BossPart
 		if r.def.is_ranged(): want = core if core.is_open() else chest
 		elif boss.is_down(): want = core if core.is_open() else chest
 		elif r.def.role == RegimentDef.Role.SPEAR: want = legs if not legs.is_broken() else boss.part(&"ARMS") if not boss.part(&"ARMS").is_broken() else null
 		if want == null: # swords wait out of reach for the next time it goes down
-			if r.order == Regiment.Order.ATTACK or r.middle.distance_to(boss.flat) > 30.0: commander.order_point([r] as Array[Regiment], boss.flat + (r.middle - boss.flat).normalized() * 22.0)
+			_hold_off(r, 14.0, 30.0)
 		elif r.target != want or r.order != Regiment.Order.ATTACK: commander.order_attack([r] as Array[Regiment], want)
+
+
+func _form_up() -> void:
+	_formed = true
+	commander.order_formation(_some([RegimentDef.Role.SPEAR]), &"square")
+	commander.order_formation(_some([RegimentDef.Role.INFANTRY]), &"wedge")
+	commander.order_formation(_some([RegimentDef.Role.SKIRMISHER, RegimentDef.Role.DIRECT_ARTILLERY, RegimentDef.Role.ARC_ARTILLERY]), &"firing_line")
+
+
+## Stand between these distances from the boss, on the side where it is already.
+func _hold_off(r: Regiment, near: float, far: float) -> void:
+	var gap := r.placement.middle.distance_to(battle.boss.flat)
+	if r.order != Regiment.Order.ATTACK and gap >= near and gap <= far: return
+	commander.order_point([r] as Array[Regiment], battle.boss.flat + (r.middle - battle.boss.flat).normalized() * (minf(near, far) + far) * 0.5)
 
 
 ## Plays until somebody wins. Returns the seconds it took.
