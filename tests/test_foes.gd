@@ -20,7 +20,9 @@ func test_every_lesser_foe_can_be_beaten_by_the_first_army(t) -> void:
 
 
 func test_every_foe_uses_all_it_can_do(t) -> void:
-	for id: String in ["cairn", "dolmen", "menhir", "orrery", "bastion"]:
+	var climb: RunDef = load("res://data/run/climb.tres")
+	for foe in climb.foes:
+		var id := String(foe.id)
 		var b := _meet(t, id)
 		b.begin()
 		for p in b.boss.parts: p.hp = 1e9

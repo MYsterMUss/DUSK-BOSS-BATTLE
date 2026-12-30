@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
+[ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/shieldwall.tres" id="shieldwall"]
+[ext_resource type="Resource" path="res://data/formations/wedge.tres" id="wedge"]
+
+[resource]
+script = ExtResource("def")
+id = &"sun_blades"
+title = "Sun Blades"
+formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("shieldwall"), ExtResource("wedge")])
+role = 0
+unit_count = 80
+hp_per_soldier = 165.0
+armor = 50
+mass = 1.7
+move_speed = 5.4
+melee_attack = 32
+melee_reach = 2.1
+melee_defense = 26.0
+charge_bonus = 18.0
+brace_multiplier = 1.5
+armor_piercing = 0.6
+base_leadership = 84.0
+fatigue_drain = 1.2
+sprite_row = 1
+cloth = 16

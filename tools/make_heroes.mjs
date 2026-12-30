@@ -1,4 +1,4 @@
-// Draws the four heroes: node tools/make_heroes.mjs
+// Draws the heroes: node tools/make_heroes.mjs
 // art/hero_portraits.png: large pictures for the choice, 96 x 112 each, in plain colours.
 // art/hero_sprites.png:   small ones for the field, 32 x 32 each, 9 pictures from the front and 9 from the back in each row.
 //                         Like art/sheet.png they hold materials and steps, so light, land and cloth colour them later.
@@ -264,7 +264,72 @@ const caelum = pic => {
   for (let i = 0; i < 60; i++) { const a = rnd() * Math.PI * 2, d = 20 + rnd() * 16; pic.set(48 + Math.cos(a) * d, 106 + Math.sin(a) * d * 0.12, R.star[2 + Math.floor(rnd() * 3)]); }
 };
 
-const PEOPLE = [brannoc, sarnai, maelis, caelum]; // the order is `picture` in a HeroDef
+// Iora's halo and Vesk's crown frame the same close crop used by the battle HUD.
+const masked = (pic, sun) => {
+  const trim = sun ? "gold" : "mint", plate = sun ? "white" : "bark";
+  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+    const r = Math.hypot(x - 48, y - 33);
+    const ray = Math.cos(Math.atan2(y - 33, x - 48) * 20);
+    pic.tone(x, y, sun ? "dark" : "moss", 3.7 - r / 20 + (sun ? ray * 0.45 : Math.sin(x / 3 + y / 18) * 0.7));
+    if (sun && (Math.abs(r - 24) < 1 || Math.abs(r - 28) < 0.6 || (r > 25 && r < 34 && ray > 0.96))) pic.tone(x, y, trim, 5);
+    if (hash(x, y) > 0.989) pic.set(x, y, R[trim][5]);
+  }
+  const cloak = new Layer();
+  cloak.poly([[33,41],[62,41],[88,106],[47,97],[10,108]], sun ? "crimson" : "mint", {base:2, folds:1});
+  for (const side of [-1,1]) {
+    const at = (x,y) => [48 + side*x,y];
+    for (let i=0; i<5; i++) {
+      if (sun) cloak.poly([at(14,48+i*4),at(46-i,12+i*11),at(40-i,35+i*9),at(17,65)], plate, {base:4-i*0.5});
+      else {
+        const x = 16 + i*4;
+        cloak.limb(...at(x-6,44-i*6),5,...at(x,36-i*6),3,plate);
+        cloak.limb(...at(x,36-i*6),3,...at(x-2,26-i*6),1,plate);
+        cloak.limb(...at(x,36-i*6),3,...at(x+8,31-i*6),1,plate);
+        cloak.ball(...at(x+8,30-i*6),2,3,trim);
+      }
+    }
+  }
+  cloak.onto(pic);
+  const body = new Layer();
+  for (const side of [-1,1]) {
+    const at = (x,y) => [48+side*x,y];
+    body.limb(...at(7,69),12,...at(13,102),8,plate);
+    body.limb(...at(13,103),9,...at(20,104),6,"dark");
+    body.limb(...at(20,48),12,...at(28,73),8,plate);
+    for (let j=2;j>=0;j--) body.poly([at(10,39+j*5),at(24,35+j*6),at(34,48+j*6),at(14,53+j*4)],j===1?trim:plate,{base:3+j*.4});
+  }
+  body.poly([[29,43],[67,43],[60,69],[69,89],[48,99],[27,89],[36,69]],plate,{folds:0.7});
+  for (let j=0;j<4;j++) body.line([[34,48+j*7],[48,59+j*7],[62,48+j*7]],trim,5);
+  body.poly([[48,43],[55,55],[48,68],[41,55]],trim,{base:4});
+  body.ball(48,55,3,6,sun?"white":"mint",{base:5});
+  body.onto(pic);
+  const helm = new Layer();
+  helm.ball(48,30,13,14,sun?"gold":"bark");
+  helm.poly([[35,26],[48,31],[61,26],[57,40],[48,46],[39,40]],"dark",{base:0.6});
+  for (const side of [-1,1]) {
+    const at = (x,y) => [48+side*x,y];
+    helm.poly([at(2,30),at(15,23),at(11,39),at(5,44),at(9,32)],plate,{base:4});
+    helm.line([at(3,33),at(8,31)],trim,6);
+    helm.poly([at(7,26),at(16,10),at(13,25)],trim);
+  }
+  helm.poly([[48,9],[54,23],[48,39],[42,23]],trim,{base:4});
+  helm.line([[48,15],[48,29]],"white",6);
+  helm.onto(pic);
+  const weapon = new Layer();
+  if (sun) {
+    weapon.poly([[75,29],[81,42],[77,90],[71,90],[69,42]],"white",{base:4});
+    weapon.line([[75,33],[74,88]],"gold",4);
+    weapon.limb(64,67,4,85,67,4,"gold");
+  } else {
+    weapon.line([[73,34],[88,64],[74,93],[73,34]],"mint",5);
+    weapon.limb(73,34,3,82,48,4,"bark").limb(82,48,4,88,64,3,"bark");
+    weapon.limb(88,64,3,80,82,4,"bark").limb(80,82,4,74,93,3,"bark");
+  }
+  weapon.ball(75,73,5,5,trim);
+  weapon.onto(pic);
+  glow(pic,48,55,13,sun?[255,210,100]:[90,255,165],0.7);
+};
+const PEOPLE = [brannoc, sarnai, maelis, caelum, pic => masked(pic,true), pic => masked(pic,false)]; // the order is `picture` in a HeroDef
 {
   const all = new Uint8Array(PW * PEOPLE.length * PH * 4);
   PEOPLE.forEach((paint, n) => {
@@ -288,7 +353,39 @@ const figure = (who, frame, back) => {
   const walk = { walk1: 1, walk2: 0, walk3: -1, walk4: 0 }[frame] ?? 0, bob = frame === "walk2" || frame === "walk4" ? 1 : 0;
   const fall = frame === "fall", ready = frame === "ready", strike = frame === "strike" || frame === "after", cloth = "amber"; // "amber" stands for the colour of the hero
   const y = 30 - bob; // the ground
-  if (who === 0) { // Brannoc: wide, with chimneys and a great hammer
+  if (who >= 4) {
+    const sun = who === 4, plate = sun ? "bone" : "wood", trim = sun ? "gold" : "teal";
+    if (fall) {
+      block(4,22,19,7,cloth,4); block(20,19,8,8,plate,4); box(22,22,6,2,trim,6);
+      line(2,28,24,20,trim,5,2);
+      return end();
+    }
+    const x = 13 + (strike ? 2 : 0);
+    for (const side of [-1,1]) {
+      block(x + side*(3+walk)-2,y-8,5,8,plate,3);
+      for (let j=0;j<3;j++) line(x+side*5,y-16+j*2,x+side*11,y-23+j*4,plate,5-j,2);
+      if (!sun) {
+        line(x+side*3,y-21,x+side*9,y-29,plate,5,2);
+        line(x+side*6,y-24,x+side*5,y-29,trim,5);
+      }
+    }
+    if (sun) for (let i=0;i<40;i++) dot(x+8*Math.cos(i*.157),y-21+8*Math.sin(i*.157),trim,6);
+    block(x-6,y-17,13,12,back?cloth:plate,4);
+    box(x-1,y-16,3,10,trim,5);
+    block(x-4,y-25,9,9,plate,4);
+    if (!back) { box(x-3,y-22,7,3,"ink",1); box(x-2,y-21,5,1,trim,7); }
+    line(x,y-28,x,y-20,trim,6);
+    const tip = ready ? x+3 : strike ? 30 : x+10;
+    if (sun) {
+      line(x+8,y-9,tip,strike?y-7:y-25,"bone",6,2);
+      line(x+5,y-12,x+11,y-12,"gold",5);
+    } else {
+      line(tip,y-22,x+12,y-13,trim,5,2);
+      line(x+12,y-13,x+8,y-3,trim,5,2);
+      line(tip,y-22,x+8,y-3,"bone",4);
+    }
+    block(x+6,y-12,4,4,trim,4);
+  } else if (who === 0) { // Brannoc: wide, with chimneys and a great hammer
     if (fall) { block(5, 21, 18, 8, "metal", 4); block(20, 19, 8, 8, "metal", 5); box(22, 21, 4, 3, "skin", 5); box(20, 24, 7, 4, "wood", 5); block(1, 24, 6, 5, "metal", 5); line(6, 26, 14, 20, "wood", 5); return end(); }
     const x = 9 + (strike ? 1 : 0);
     const hammer = () => { if (strike) { line(x + 13, y - 11, x + 19, y - 4, "wood", 5, 2); block(x + 15, y - 6, 7, 6, "metal", 5); box(x + 16, y - 4, 4, 1, "flesh", 6); } else if (ready) { line(x + 13, y - 14, x + 8, y - 25, "wood", 5, 2); block(x + 3, y - 30, 9, 6, "metal", 5); box(x + 5, y - 28, 5, 1, "flesh", 6); } else { line(x + 15, y - 20, x + 15, y - 3, "wood", 5, 2); block(x + 12, y - 25, 8, 6, "metal", 5); box(x + 14, y - 23, 4, 1, "flesh", 6); } };

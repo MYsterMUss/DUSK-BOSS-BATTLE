@@ -42,9 +42,9 @@ func _put(r: Regiment, at: Vector2) -> void:
 	r._look_around()
 
 
-func test_four_complete_heroes_with_nothing_in_common(t) -> void:
+func test_six_complete_heroes_with_nothing_in_common(t) -> void:
 	var heroes := _def().heroes
-	t.check(heroes.size() == 4, "%d heroes" % heroes.size())
+	t.check(heroes.size() == 6, "%d heroes" % heroes.size())
 	var seen := {}
 	for h in heroes:
 		t.check(h.problems().is_empty(), "%s: %s" % [h.id, ", ".join(h.problems())])
@@ -58,7 +58,7 @@ func test_four_complete_heroes_with_nothing_in_common(t) -> void:
 func test_the_pictures_of_the_heroes_are_drawn(t) -> void:
 	var small := (load("res://art/hero_sprites.png") as Texture2D).get_image()
 	var large := (load("res://art/hero_portraits.png") as Texture2D).get_size()
-	t.check(large == Vector2(96 * 4, 112), "the portraits are %s" % large)
+	t.check(large == Vector2(96 * _def().heroes.size(), 112), "the portraits are %s" % large)
 	for h in _def().heroes:
 		for n in 18:
 			var pixels := 0
@@ -298,7 +298,12 @@ func test_the_player_chooses_a_hero_with_a_click_or_a_key(t) -> void:
 		e.pressed = true
 		t.root.push_input(e, true)
 	(run.choices.get_child(0) as Button).pressed.emit()
-	t.check(run.heroes.visible and run.heroes.get_child_count() == 4 and run.choices.get_child_count() == 0, "%d heroes to choose from" % run.heroes.get_child_count())
+	t.check(run.heroes.visible and run.heroes.get_child_count() == _def().heroes.size() and run.choices.get_child_count() == 0, "%d heroes to choose from" % run.heroes.get_child_count())
+	await t.process_frame
+	for card: Button in run.heroes.get_children():
+		t.check(card.position.x >= 0 and card.position.x + card.size.x <= run.heroes.get_parent().size.x, "hero outside the frame")
+		var lines := card.get_child(0) as VBoxContainer
+		t.check(lines.get_combined_minimum_size().y <= card.size.y - 12, "hero details are clipped")
 	key.call(KEY_ESCAPE)
 	t.check(not run.heroes.visible and run.choices.get_child_count() == 3, "Escape does not lead back")
 	key.call(KEY_1)
@@ -306,6 +311,13 @@ func test_the_player_chooses_a_hero_with_a_click_or_a_key(t) -> void:
 	t.check(run.state != null and run.state.hero.id == &"maelis" and not run.heroes.visible, "3 does not choose Maelis")
 	t.check((run.get_node("%LeaderName") as Label).text == "Maelis" and (run.get_node("%Leader") as Control).visible, "nobody says who leads")
 	run.show_title()
+	run.show_heroes(run.fight_alone)
+	key.call(KEY_6)
+	t.check(run.battle != null and run.battle.def.hero.id == &"vesk", "6 does not choose Vesk")
+	run.free()
+	run = load("res://run/run.tscn").instantiate()
+	run.save_path = SAVE
+	t.root.add_child(run)
 	run.show_heroes(run.fight_alone)
 	(run.heroes.get_child(0) as Button).pressed.emit()
 	t.check(run.battle != null and run.battle.def.hero.id == &"brannoc" and _guard(run.battle).def.id == &"guard_brannoc", "the single battle has another leader")
@@ -315,3 +327,33 @@ func test_the_player_chooses_a_hero_with_a_click_or_a_key(t) -> void:
 	t.check((hud.get_node("%Hero") as Control).visible and (hud.get_node("%HeroName") as Label).text == "Brannoc", "the hero is not on the screen")
 	run.free()
 	DirAccess.remove_absolute(SAVE)
+
+
+func test_iora_shields_nearby_troops_and_blesses_the_whole_army(t) -> void:
+	var b := _fight(t, &"iora")
+	var shield := _power(b, &"aegis")
+	var far := b.regiments[0]
+	var guard := _guard(b)
+	_put(far, guard.middle - Vector2(0, shield.wide * guard.def.aura_radius + 5.0))
+	t.check(b.powers.use(shield, []), "Iora cannot raise her shield")
+	t.check(guard._inspired(&"harm") == shield.harm and not far.is_inspired(), "the shield has the wrong reach")
+	var blessing := _power(b, &"consecrate")
+	t.check(b.powers.use(blessing, []) and far._strength() == blessing.strength, "the blessing misses distant troops")
+	t.run(b, blessing.seconds + shield.seconds)
+	t.check(not guard.is_inspired() and not far.is_inspired(), "the blessing or shield never ended")
+	b.free()
+
+
+func test_vesk_binds_a_giant_and_reloads_shooters(t) -> void:
+	var b := _fight(t, &"vesk", "maw")
+	b.boss.state = Boss.State.ADVANCE
+	_put(_guard(b), b.boss.flat + Vector2(0, 30))
+	var snare := _power(b, &"root_snare")
+	t.check(b.powers.use(snare, []) and b.boss.is_held() and b.boss.exposure() == snare.exposes, "roots do not bind and expose")
+	for r in b.regiments: r._reload = 12.0
+	t.check(b.powers.use(_power(b, &"thorn_rain"), []), "Vesk cannot order a volley")
+	for r in b.regiments:
+		t.check((r._reload == 0.0) == r.def.is_ranged(), "wrong reload for %s" % r.def.id)
+	t.run(b, snare.seconds + 0.1)
+	t.check(not b.boss.is_held() and b.boss.exposure() == 1.0, "the snare never ended")
+	b.free()

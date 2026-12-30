@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="HeroDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/hero_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="s_power"]
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="s_boon"]
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="s_regiment"]
+[ext_resource type="Resource" path="res://data/regiments/guard_iora.tres" id="guard_iora"]
+[ext_resource type="Resource" path="res://data/regiments/sun_blades.tres" id="sun_blades"]
+[ext_resource type="Resource" path="res://data/regiments/spear_guard.tres" id="spear_guard"]
+[ext_resource type="Resource" path="res://data/regiments/skirmishers.tres" id="skirmishers"]
+[ext_resource type="Resource" path="res://data/regiments/ballista_battery.tres" id="ballista_battery"]
+[ext_resource type="Resource" path="res://data/regiments/trebuchet_battery.tres" id="trebuchet_battery"]
+[ext_resource type="Resource" path="res://data/powers/dawn_bell.tres" id="dawn_bell"]
+[ext_resource type="Resource" path="res://data/powers/aegis.tres" id="aegis"]
+[ext_resource type="Resource" path="res://data/powers/sun_lance.tres" id="sun_lance"]
+[ext_resource type="Resource" path="res://data/powers/consecrate.tres" id="consecrate"]
+[ext_resource type="Resource" path="res://data/heroes/dawn_mail.tres" id="dawn_mail"]
+[ext_resource type="Resource" path="res://data/heroes/oathsteel.tres" id="oathsteel"]
+[ext_resource type="Resource" path="res://data/heroes/bell_tower.tres" id="bell_tower"]
+
+[resource]
+script = ExtResource("def")
+id = &"iora"
+title = "Iora"
+epithet = "The Sun Knight"
+faction = "Dawn Choir"
+text = "Shield nearby troops, then strike the exposed core with sunlight."
+picture = 4
+colour = 16
+guard = ExtResource("guard_iora")
+powers = Array[ExtResource("s_power")]([ExtResource("dawn_bell"), ExtResource("aegis"), ExtResource("sun_lance"), ExtResource("consecrate")])
+gift = ExtResource("dawn_mail")
+boons = Array[ExtResource("s_boon")]([ExtResource("oathsteel"), ExtResource("bell_tower")])
+start = Array[ExtResource("s_regiment")]([ExtResource("sun_blades"), ExtResource("spear_guard"), ExtResource("skirmishers"), ExtResource("ballista_battery")])
+recruits = Array[ExtResource("s_regiment")]([ExtResource("sun_blades"), ExtResource("sun_blades"), ExtResource("spear_guard"), ExtResource("skirmishers"), ExtResource("ballista_battery"), ExtResource("trebuchet_battery")])

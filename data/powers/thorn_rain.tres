@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"thorn_rain"
+title = "Thorn Rain"
+text = "Reload all shooters and boost their attacks by 20% for five seconds."
+reach = 2
+reloads = true
+strength = 1.2
+seconds = 5
+cost = 30

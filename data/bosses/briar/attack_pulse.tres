@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossAttackDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"pulse"
+shape = 0
+aim = 0
+radius = 15
+max_range = 15
+windup = 2.0
+active = 0.15
+recover = 1.0
+cooldown = 8
+damage = 80.0
+knockback = 14
+shock = 16.0
+worth = 15
+warning = "Roots rising! Move outside the ring."

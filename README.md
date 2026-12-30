@@ -12,9 +12,9 @@ The inside is explained in [ARCHITECTURE.md](ARCHITECTURE.md).
 Import `project.godot` in Godot 4.7 or newer and press F5. It uses the Forward+ renderer, so it needs a computer with Vulkan,
 Direct3D 12 or Metal. It does not run in a browser or on a phone.
 
-## Four heroes
+## Six heroes
 
-![Choosing who leads](docs/heroes.jpg)
+![Choosing who leads](docs/factions.jpg)
 
 Every climb and every single battle begins with this choice. The hero stands on the field with a guard, and only the hero gives commands.
 
@@ -24,6 +24,8 @@ Every climb and every single battle begins with this choice. The hero stands on 
 | **Sarnai**, the Sunchaser | The Long Riders: speed and the first blow | The army moves half as fast again. Rally. Fresh horses. Stronger charges | Bow riders shoot on the move | Everybody tires more slowly |
 | **Maelis**, the Grovekeeper | The Rootbound: courage and patience | Rally from afar. **The fallen get up.** Blows come back threefold. Mist that blinds the giant | Thorn wardens hold the line | More leadership, more of the fallen return |
 | **Caelum**, the Nightreader | The Star Wardens: precision and time | **A falling star.** A dome of glass. Time slows for the giant. Its weakness shows | Star callers burn through armour | Longer reach, fewer strays |
+| **Iora**, the Sun Knight | Dawn Choir | Rally nearby troops. Shield them. Call down a sun lance. Strengthen attacks and charges | Sun Blades cut through armour | More armour for all |
+| **Vesk**, the Thorn King | Briar Court | Move faster. Bind and expose the giant. Reload shooters. Rally and heal nearby troops | Briar Bows shoot from farther away | Faster movement and reloading |
 
 If the hero falls there are no more commands in that battle, and everybody loses heart. After a victory the hero is back, even if the whole guard fell.
 Each hero also has two boons that nobody else is offered.
@@ -47,9 +49,15 @@ New kinds of foes come first, so a climb seldom shows the same one twice.
 | Cairn | 1 | Hops, jumps on you, throws stones | Everybody can reach its stones |
 | Dolmen | 1 | Charges down a lane, rears up, shakes the ground | A braced spear square, machines against the capstone |
 | Menhir | 1 | Beams from afar, pushes everybody away | Loose ranks, break both wards first |
+| **Riftmaw** | 2 | Leaps and spits embers at up to two groups | Spread out and break the jaw to stop the spit |
+| **Ashroot** | 2 | Lashes an entire lane with roots and pushes nearby troops away | Break the seed pods to stop the lash |
 | **Orrery** | 3 | **Flies.** Drops shards in many places, and its wind scatters arrows | Ballistas break the wings. It crashes, and then swords reach it |
 | **Bastion** | 3 | **Marches on your camp.** You lose when it arrives | A tenth of the harm from the front, **three times from behind**. Squares in its way slow it down, lancers ride around it |
 | **Trilith** | 6 | Stomp, slam and beam. The final boss | See below |
+
+| ![Riftmaw with its jaw intact](docs/maw.jpg) | ![Ashroot with both seed pods](docs/briar.jpg) |
+|---|---|
+| Riftmaw opens its jaw before it attacks | Ashroot opens its pods before the roots strike |
 
 The Orrery and the Bastion fight in three phases and leave a trophy that no other foe has.
 

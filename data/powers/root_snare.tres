@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"root_snare"
+title = "Root Snare"
+text = "Hold the giant and increase damage to it by 15% for six seconds."
+reach = 4
+holds = true
+exposes = 1.15
+seconds = 6
+cost = 35

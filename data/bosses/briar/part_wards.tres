@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BossPartDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"WARDS"
+title = "Seed pods"
+kind = 1
+hp = 45000
+armor = 50.0
+melee = 0
+foot_radius = 2.4
+posture = 9000.0
+advice = "Break the pods to stop the root lash."

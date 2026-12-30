@@ -45,6 +45,10 @@
 [ext_resource type="Resource" path="res://data/heroes/sarnai.tres" id="sarnai"]
 [ext_resource type="Resource" path="res://data/heroes/maelis.tres" id="maelis"]
 [ext_resource type="Resource" path="res://data/heroes/caelum.tres" id="caelum"]
+[ext_resource type="Resource" path="res://data/heroes/iora.tres" id="iora"]
+[ext_resource type="Resource" path="res://data/heroes/vesk.tres" id="vesk"]
+[ext_resource type="Resource" path="res://data/bosses/maw/maw.tres" id="maw"]
+[ext_resource type="Resource" path="res://data/bosses/briar/briar.tres" id="briar"]
 
 [resource]
 script = ExtResource("def")
@@ -52,7 +56,7 @@ health = PackedFloat32Array(0.75, 0.9, 1.08, 1.24, 1.42, 1.24)
 damage = PackedFloat32Array(1.15, 1.55, 1.95, 2.35, 2.85, 2.25)
 lands = Array[String](["meadow", "meadow", "dunes", "dunes", "snow", "snow"])
 names = Array[String](["River ford", "High pastures", "Red shelf", "Dune gate", "Snow line", "The summit"])
-foes = Array[ExtResource("s_boss_def")]([ExtResource("cairn"), ExtResource("dolmen"), ExtResource("menhir"), ExtResource("orrery"), ExtResource("bastion")])
+foes = Array[ExtResource("s_boss_def")]([ExtResource("cairn"), ExtResource("dolmen"), ExtResource("menhir"), ExtResource("orrery"), ExtResource("bastion"), ExtResource("maw"), ExtResource("briar")])
 final_boss = ExtResource("trilith")
 affixes = Array[ExtResource("s_affix_def")]([ExtResource("furious"), ExtResource("towering"), ExtResource("crushing"), ExtResource("dreadful"), ExtResource("armoured"), ExtResource("swift")])
 affix_from = 3
@@ -73,5 +77,5 @@ veteran_defense = 3.0
 veteran_leadership = 1.5
 most_experience = 9
 refill_heal = 0.6
-heroes = Array[ExtResource("s_hero")]([ExtResource("brannoc"), ExtResource("sarnai"), ExtResource("maelis"), ExtResource("caelum")])
+heroes = Array[ExtResource("s_hero")]([ExtResource("brannoc"), ExtResource("sarnai"), ExtResource("maelis"), ExtResource("caelum"), ExtResource("iora"), ExtResource("vesk")])
 hero_returns = 0.35

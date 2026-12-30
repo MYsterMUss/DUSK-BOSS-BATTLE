@@ -10,7 +10,7 @@ How the project is built, and where the next milestones attach. State: milestone
   run/        run.tscn is the main scene: run.gd (screens, save), run_state.gd (army, levels, rewards), way_up.gd (the picture of the climb with its signs),
               painting.gd (the picture and the places on it), backdrop.gd (the night behind the screens), glyphs.gd (signs of the foes)
   regiments/  regiment.gd (orders, fighting), spirit.gd (courage, stamina), soldiers.gd (the numbers), placement.gd (where a formation stands), regiment_view.gd (drawing)
-  bosses/     boss.gd (state machine), boss_part.gd, boss_rig.gd (base for movement), stone_block.gd, trilith/, cairn/, dolmen/, menhir/, orrery/, bastion/ (scene and rig of each)
+  bosses/     boss.gd (state machine), boss_part.gd, boss_rig.gd (base for movement), stone_block.gd, trilith/, cairn/, dolmen/, menhir/, orrery/, bastion/, maw/, briar/ (scene and rig of each)
   command/    commander.gd (mouse, keys, orders), powers.gd (the commands of the standard), camera_rig.gd
   field/      battlefield.gd (height, river, paths, trees, all from a seed)
   effects/    gpu_ring.gd (many short-lived things), shots.gd, effects.gd (dust, lamps, beam, rubble)
@@ -141,6 +141,9 @@ Each of these is a switch in `BossDef`, `BossPartDef` or `BossAttackDef`, so ano
 - **March**: `marches`. It walks to `BattleDef.camp`, and `Battle.lose_camp()` ends the battle. Braced regiments in front of it (`is_in_the_way()`) slow it down
 - **Phases**: `phase_at` and `from_phase`. They never go back
 - **Attacks**: `copies` land together, `at_once` hits a whole lane, `lands` brings a flyer down, `Aim.BEHIND` strikes at its own back
+
+Riftmaw uses the hop of the Cairn and opens its jaw during windup. Ashroot uses the floating wards of the Menhir and opens the seed pods before a root lash.
+Both use `needs_part` to disable the ranged attack when the guard breaks. The stone shader reads `surface_row` and `core_row` from the material, so detached blocks keep their colours.
 
 ## Missiles
 

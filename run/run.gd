@@ -71,7 +71,7 @@ func _toggle_help() -> void:
 	show_title()
 
 
-## Four people, one choice. `then` gets the hero.
+## Choose a leader. `then` gets the hero.
 func show_heroes(then: Callable) -> void:
 	_then = then
 	_clear()
@@ -245,7 +245,7 @@ func _hero_card(h: HeroDef) -> void:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size.x = 240
+	b.custom_minimum_size.x = 180
 	b.clip_contents = true
 	b.pressed.connect(func() -> void: _then.call(h))
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -259,7 +259,7 @@ func _hero_card(h: HeroDef) -> void:
 	image.texture = h.portrait()
 	image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	image.custom_minimum_size.y = 200
 	image.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -278,12 +278,13 @@ func _hero_card(h: HeroDef) -> void:
 	var name_ := _text(lines, h.title, 34, UI.PAPER)
 	name_.custom_minimum_size.y = 34
 	var won := int(wins_by.get(String(h.id), 0))
-	_text(lines, "%s, %s%s" % [h.epithet.replace("The ", "the "), h.faction, ". Won %d" % won if won else ""], 18, colour.lightened(0.25))
-	_wrapped(lines, h.text, 18, UI.FAINT, 3)
+	_text(lines, h.faction + ("  ·  %d wins" % won if won else ""), 18, colour.lightened(0.25))
+	_text(lines, h.epithet, 17, UI.FAINT)
+	_wrapped(lines, h.text, 17, UI.FAINT, 4)
 	for k in h.powers.size(): _text(lines, "%s  %s" % [OS.get_keycode_string(Commander.POWERS[k]), h.powers[k].title], 18, UI.ICE)
 	var men: Array[String] = []
 	for r in h.start: men.append(r.title)
-	_wrapped(lines, ", ".join(men), 17, UI.PAPER, 2)
+	_wrapped(lines, ", ".join(men), 16, UI.PAPER, 3)
 	b.tooltip_text = "%s: %s\n%s" % [h.gift.title, h.gift.text, "\n".join(h.powers.map(func(p: PowerDef) -> String: return "%s: %s" % [p.title, p.text]))]
 	_key_plate(b, heroes.get_child_count(), Vector2(12, 12))
 
