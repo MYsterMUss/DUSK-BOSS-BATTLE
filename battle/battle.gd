@@ -290,6 +290,23 @@ func place_around(me: Regiment) -> Vector2:
 	return Vector2(centre + (here.find(me) - (here.size() - 1) * 0.5) * sector, sector)
 
 
+## Regiments that attack the same enemy from the same side stand beside each other. Returns how far along that side
+## this one stands from the middle of the enemy. face: what face_towards() of the enemy says.
+func beside(me: Regiment, face: Vector2) -> float:
+	var foe := me.target as Regiment
+	var along := face.orthogonal()
+	var here: Array[Regiment] = friends_of(me).filter(func(r: Regiment) -> bool: return r == me or r.obeys() and not r.def.is_ranged() and r.order == Regiment.Order.ATTACK and r.target == foe and foe.face_towards(r.middle).dot(face) > 0.9)
+	if here.size() < 2: return 0.0
+	here.sort_custom(func(a: Regiment, b: Regiment) -> bool: return along.dot(a.middle) < along.dot(b.middle))
+	var ends := 0.0
+	var mine := 0.0
+	for r in here:
+		var wide := r.form.width(r.form.default_files(r.count())) + 2.5
+		if r == me: mine = ends + wide * 0.5
+		ends += wide
+	return mine - ends * 0.5
+
+
 # ---- turning points ----
 
 func windup_began(attack: BossAttackDef) -> void:

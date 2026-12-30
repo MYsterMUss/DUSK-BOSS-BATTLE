@@ -60,6 +60,13 @@ extends Resource
 ## Harm that braced soldiers give back: times their number, anti_large_bonus and brace.
 @export var brace_reflect := 5.0
 
+@export_group("Men against men")
+## What a blow is worth against another regiment instead of a giant.
+@export var melee_on_men := 1.0
+## Room between two front ranks that fight.
+@export var melee_gap := 1.4
+## Blows that each charging man gets back from a braced front.
+@export var brace_on_men := 6.0
 
 @export_group("Commands")
 ## Resolve at the start, for each second of battle, and for each part that breaks. The commands of the standard cost it.
@@ -74,5 +81,6 @@ func problems() -> PackedStringArray:
 	if courage_steps.size() != 3 or courage_attack.size() != 4 or courage_reload.size() != 4: out.append("courage needs 3 steps and 4 values")
 	if fatigue_steps.size() != 4 or fatigue_speed.size() != 5 or fatigue_reload.size() != 5 or fatigue_defense.size() != 5: out.append("fatigue needs 4 steps and 5 values")
 	if courage_steps.size() == 3 and rally_at <= courage_steps[2]: out.append("a regiment would run again at once after it rallies")
+	if melee_on_men <= 0.0 or melee_gap <= 0.0 or brace_on_men <= 0.0: out.append("men against men: every number must be above zero")
 	for p in powers: if p == null or not p.problems().is_empty(): out.append("a command is incomplete")
 	return out

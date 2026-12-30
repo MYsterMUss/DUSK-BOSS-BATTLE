@@ -52,6 +52,8 @@ var _climbed := 0.0
 var _hit_at := -99.0
 var _run_from := Vector2.ZERO
 var _charge := 0.0
+## Its soldiers strike at another regiment.
+var _in_melee := false
 ## Commands that still work on it, and until when. Different ones add up.
 var _powers: Dictionary[PowerDef, float] = {}
 
@@ -70,6 +72,7 @@ func setup(d: RegimentDef, where: Placement, b: Battle, is_hostile := false) -> 
 	for k in soldiers.count: soldiers.stand(soldiers.ranks[k], places[k], placement.facing(places[k]))
 	_think = battle.random.randf() * THINK
 	_reload = battle.random.randf() * def.reload_seconds
+	if battle.boss == null: _strike = STRIKE_EVERY * fmod((battle.regiments.size() + battle.enemies.size()) * 0.618, 1.0) # not everybody in the same step
 	view.setup(def, soldiers, battle.field, battle.def.land, battle.to_sun, Ramp.CRIMSON if hostile else def.cloth)
 	_look_around()
 	_climbed = 0.0
@@ -103,6 +106,11 @@ func has_leader() -> bool:
 ## Still on the way to its place.
 func is_marching() -> bool:
 	return battle.clock.now < _arrive
+
+
+## On its way or, against men, just there: riders cover five units between two blows, so the first one may land a moment after the last step.
+func _in_stride() -> bool:
+	return battle.clock.now < _arrive + (0.0 if battle.boss else STRIKE_EVERY)
 
 
 func is_fighting() -> bool:
@@ -148,6 +156,23 @@ func heart(_limb: int) -> Vector3:
 func aim(random: RandomNumberGenerator) -> Vector3:
 	if not is_alive(): return heart(0)
 	return battle.field.on_ground(soldiers.at(soldiers.ranks[random.randi() % count()], battle.clock.now), 0.9)
+
+
+## The way out of its front, rear or side, whichever this point lies before.
+func face_towards(from: Vector2) -> Vector2:
+	var ahead := placement.forward
+	var right := placement.right()
+	var way := from - middle
+	var x := way.dot(right)
+	var y := way.dot(ahead)
+	if absf(x) / half_size_along(right) > absf(y) / half_size_along(ahead): return right * signf(x)
+	return ahead if y >= 0.0 else -ahead
+
+
+## Half its depth or half its width, for a way that face_towards() returned.
+func half_size_along(way: Vector2) -> float:
+	var files := form.clamp_files(placement.files, count())
+	return maxf(0.5, (form.depth(files, count()) if absf(way.dot(placement.forward)) > 0.7 else form.width(files)) * 0.5)
 
 
 # ---- orders ----
@@ -229,14 +254,9 @@ func suffer(area: StrikeArea, damage: float, knockback: float, now: float, attac
 	if not is_alive() or not area.reaches(middle, spread + 2.0): return 0
 	var rules := battle.def.rules
 	var beam := attack_def != null and attack_def.is_beam()
-	var armor := def.armor
-	var flank := false
-	if attack_def or part:
-		var side := placement.forward.dot((battle.boss.flat - middle).normalized())
-		flank = side < 0.25 and not form.all_round
-		if side > 0.5 or form.all_round: armor *= form.front_armor
-		elif flank: armor *= rules.flank_armor
-	if not beam: armor += def.melee_defense * spirit.defense()
+	var aimed := attack_def != null or part != null # what falls on it by chance has no direction
+	var flank := aimed and is_flank(battle.boss.flat)
+	var armor := armor_from(battle.boss.flat, not beam) if aimed else def.armor + def.melee_defense * spirit.defense()
 	var hard := damage * (form.beam_harm if beam else form.blow_harm) * _inspired(&"harm") * 100.0 / (100.0 + armor)
 	var braced := is_braced()
 	var back := _inspired(&"reflect")
@@ -267,14 +287,55 @@ func suffer(area: StrikeArea, damage: float, knockback: float, now: float, attac
 			if far < rules.brace_holds: continue
 		soldiers.throw(i, battle.field.inside(at + away.normalized() * far), now, clampf(0.45 + far * 0.07, 0.5, 1.5), battle.random.randf_range(-9.0, 9.0))
 	if held and part and not beam: part.jolt(held * maxf(def.anti_large_bonus, 8.0 if thorns else 0.0) * share * rules.brace_reflect * back, def.armor_piercing)
-	if struck: spirit.shock(float(dead) / def.unit_count * rules.loss_shock * (rules.flank_shock if flank else 1.0) + (attack_def.shock * struck / before if attack_def else 0.0))
+	if struck: _bear(dead, flank, led, attack_def.shock * struck / before if attack_def else 0.0)
+	return dead
+
+
+## Blows of another regiment on these soldiers. A number may come twice, -1 is nobody. Returns how many died.
+func take_blows(who: PackedInt32Array, each: float, piercing: float, by: Regiment) -> int:
+	var now := battle.clock.now
+	var hard := each * _inspired(&"harm") * 100.0 / (100.0 + armor_from(by.middle, true, piercing))
+	var led := def.leader_health > 0.0 and soldiers.hp[0] > 0.0
+	var dead := 0
+	for i in who:
+		if i < 0 or soldiers.hp[i] <= 0.0: continue
+		soldiers.hp[i] -= hard * battle.random.randf_range(0.0, 2.0) # or a whole rank would fall in the same moment
+		if soldiers.hp[i] > 0.0: continue
+		dead += 1
+		var at := soldiers.at(i, now)
+		soldiers.throw(i, battle.field.inside(at + (at - by.middle).normalized() * battle.random.randf_range(0.3, 1.0)), now, battle.random.randf_range(0.35, 0.6), battle.random.randf_range(-9.0, 9.0))
+	if dead: _bear(dead, is_flank(by.middle), led)
+	return dead
+
+
+## What losses do to the regiment. led: its hero stood before. fright: courage it loses besides.
+func _bear(dead: int, flank: bool, led: bool, fright := 0.0) -> void:
+	var rules := battle.def.rules
+	spirit.shock(float(dead) / def.unit_count * rules.loss_shock * (rules.flank_shock if flank else 1.0) + fright)
 	if dead: _gaps = true
 	if led and soldiers.hp[0] <= 0.0: leader_fell.emit()
 	if dead and _all_dead():
 		soldiers.close_ranks()
 		view.show_banner(Vector3.ZERO, false)
 		wiped.emit()
-	return dead
+
+
+## Harm from there comes from the side or from behind.
+func is_flank(from: Vector2) -> bool:
+	return not form.all_round and _ahead(from) < 0.25
+
+
+## Armour against harm from there. melee: a man can ward it off with his hands.
+func armor_from(from: Vector2, melee: bool, piercing := 0.0) -> float:
+	var armor := def.armor
+	if form.all_round or _ahead(from) > 0.5: armor *= form.front_armor
+	elif is_flank(from): armor *= battle.def.rules.flank_armor
+	return armor * (1.0 - piercing) + (def.melee_defense * spirit.defense() if melee else 0.0)
+
+
+## 1 straight ahead, 0 at its side, -1 behind it.
+func _ahead(from: Vector2) -> float:
+	return placement.forward.dot((from - middle).normalized())
 
 
 func _all_dead() -> bool:
@@ -288,7 +349,7 @@ func _look_around() -> void:
 	spread = 0.0
 	for i in soldiers.ranks: spread = maxf(spread, middle.distance_squared_to(soldiers.at(i, now)))
 	spread = sqrt(spread)
-	if not is_marching(): _run_from = middle
+	if not _in_stride(): _run_from = middle
 	var ground := battle.field.height(middle)
 	_climbed += maxf(0.0, ground - _ground)
 	_ground = ground
@@ -470,6 +531,12 @@ func _chase(fresh: bool) -> void:
 		target = next
 		limb = 0
 		fresh = true
+	if target is Regiment and not def.is_ranged():
+		var stand := _face_up(target, fresh)
+		if stand:
+			placement = stand
+			_send(fresh, true)
+		return
 	var at := target.foot(limb)
 	var want: Placement
 	if def.is_ranged():
@@ -484,6 +551,19 @@ func _chase(fresh: bool) -> void:
 		placement = want
 		_send(fresh, true)
 	view.show_fight(at, target.foot_radius() + def.melee_reach, not def.is_ranged() and target.is_reachable() and target.is_open())
+
+
+## Its place before another regiment, front to front or at the side it came from. Null when it is there already.
+func _face_up(foe: Regiment, fresh: bool) -> Placement:
+	var files := form.default_files(count())
+	var deep := 0.0 if form.shape == FormationDef.Shape.WEDGE else form.depth(files, count()) * 0.5 # a wedge goes right in
+	var out := foe.face_towards(middle)
+	var stand := foe.half_size_along(out) + battle.def.rules.melee_gap + deep
+	var free := maxf(0.0, (middle - foe.middle).dot(out) - stand)
+	if foe.target == self and foe.is_marching(): stand += free * 0.5 # both come: they meet halfway instead of running through each other
+	var at := foe.middle + out * stand + out.orthogonal() * battle.beside(self, out)
+	if not fresh and placement.middle.distance_to(at) < 0.5 and absf(placement.forward.angle_to(-out)) < 0.25: return null # a sword reaches only 0.6 further than the gap
+	return Placement.new(form, at, -out, files)
 
 
 ## A part that is weak from behind: around the boss first, in a wide bow. Null when the regiment is behind it.
@@ -554,6 +634,7 @@ func _melee(dt: float, now: float) -> void:
 	_strike -= dt
 	if _strike > 0.0: return
 	_strike += STRIKE_EVERY
+	if battle.boss == null: return _fight_men(now)
 	if def.melee_attack <= 0.0 or def.is_ranged(): return
 	var part := target as BossPart if order == Order.ATTACK else null
 	if part == null or not part.is_reachable() or not part.is_open(): return
@@ -565,12 +646,66 @@ func _melee(dt: float, now: float) -> void:
 		if soldiers.is_up(i) and soldiers.at(i, now).distance_squared_to(goal) < reach * reach: hands += 1
 	if hands == 0: return
 	if def.leader_health > 0.0 and soldiers.is_up(0) and soldiers.at(0, now).distance_to(goal) < reach + 2.5: hands += int(def.leader_might)
-	if not is_fighting() and is_marching() and middle.distance_to(_run_from) > battle.def.rules.charge_run and spirit.fatigue() < Spirit.Fatigue.TIRED:
+	_begin_blows(goal, now)
+	part.hurt(hands * _blow(true), def.armor_piercing, part.side(middle))
+
+
+## Returns true when it charges: the first contact after a run.
+func _begin_blows(goal: Vector2, now: float) -> bool:
+	var charges := not is_fighting() and _in_stride() and middle.distance_to(_run_from) > battle.def.rules.charge_run and spirit.fatigue() < Spirit.Fatigue.TIRED
+	if charges:
 		_charge = 1.0
 		battle.charge_hit(self, goal)
 	_hit_at = now
-	var each := (def.melee_attack + def.anti_large_bonus) * form.attack + def.charge_bonus * form.charge * _charge * _inspired(&"charge")
-	part.hurt(hands * each * spirit.attack() * _strength() * STRIKE_EVERY, def.armor_piercing, part.side(middle))
+	return charges
+
+
+## What one man does each time the regiment strikes.
+func _blow(large: bool) -> float:
+	return ((def.melee_attack + (def.anti_large_bonus if large else 0.0)) * form.attack + def.charge_bonus * form.charge * _charge * _inspired(&"charge")) * spirit.attack() * _strength() * STRIKE_EVERY
+
+
+## Every man hits the soldier who is nearest to him. It strikes at its target, or else at the nearest foe within reach, so
+## it also strikes back without an order. Machines do not.
+func _fight_men(now: float) -> void:
+	if def.melee_attack > 0.0 and def.crew == 0:
+		var foes := battle.foes_of(self).filter(func(r: Regiment) -> bool: return r.is_alive() and r.middle.distance_to(middle) < spread + r.spread + def.melee_reach + 2.0)
+		foes.sort_custom(func(a: Regiment, b: Regiment) -> bool: return _worth(a) < _worth(b))
+		for foe: Regiment in foes: if _strike_at(foe, now): return
+	if _in_melee:
+		_in_melee = false
+		view.show_fight(Vector2.ZERO, 0.0, false)
+
+
+## The lower, the sooner it is struck: its target, then those who still fight, then those who run.
+func _worth(foe: Regiment) -> float:
+	return foe.middle.distance_to(middle) + (0.0 if foe == target else 200.0 if foe.obeys() else 400.0)
+
+
+## False when nobody can reach it.
+func _strike_at(foe: Regiment, now: float) -> bool:
+	var men := PackedInt32Array()
+	var spots := PackedVector2Array()
+	for i in soldiers.ranks:
+		if not soldiers.is_up(i): continue
+		var at := soldiers.at(i, now)
+		if at.distance_to(foe.middle) > foe.spread + def.melee_reach + 2.0: continue
+		men.append(i)
+		spots.append(at)
+	var struck := foe.soldiers.nearest_to(spots, def.melee_reach, now)
+	var hands := PackedInt32Array()
+	for k in men.size(): if struck[k] >= 0: hands.append(men[k])
+	if hands.is_empty(): return false
+	if def.leader_health > 0.0 and soldiers.is_up(0):
+		var near := foe.soldiers.around(soldiers.at(0, now), def.melee_reach + 2.5, now)
+		if not near.is_empty(): for k in int(def.leader_might): struck.append(near[k % near.size()])
+	var rules := battle.def.rules
+	if _begin_blows(foe.middle, now) and foe.is_braced() and not foe.is_flank(middle): # it runs into their spears
+		take_blows(hands, (foe.def.melee_attack + (foe.def.anti_large_bonus if def.mounted else 0.0)) * foe.form.brace * rules.brace_on_men, foe.def.armor_piercing, foe)
+	foe.take_blows(struck, _blow(foe.def.mounted) * rules.melee_on_men, def.armor_piercing, self)
+	_in_melee = true
+	view.show_fight(foe.middle, foe.spread + def.melee_reach, true)
+	return true
 
 
 func set_selected(on: bool) -> void:

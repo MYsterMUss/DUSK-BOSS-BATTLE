@@ -107,6 +107,46 @@ func raise(most: int, health: float, now: float, from := 0) -> int:
 	return n
 
 
+## For each point the nearest soldier on his feet within reach, or -1. Two plain loops over 120 men each cost too much,
+## so the soldiers are sorted into square cells as wide as the reach, and only nine cells are looked at.
+func nearest_to(points: PackedVector2Array, reach: float, now: float) -> PackedInt32Array:
+	var cells: Dictionary[Vector2i, Array] = {}
+	var spots := PackedVector2Array()
+	spots.resize(count)
+	for i in ranks:
+		if not is_up(i): continue
+		spots[i] = at(i, now)
+		var cell := Vector2i((spots[i] / reach).floor())
+		if not cells.has(cell): cells[cell] = []
+		cells[cell].append(i)
+	var out := PackedInt32Array()
+	for p in points:
+		var home := Vector2i((p / reach).floor())
+		var best := -1
+		var near := reach * reach
+		for x in range(home.x - 1, home.x + 2):
+			for y in range(home.y - 1, home.y + 2):
+				for i: int in cells.get(Vector2i(x, y), []):
+					var far := p.distance_squared_to(spots[i])
+					if far <= near:
+						near = far
+						best = i
+		out.append(best)
+	return out
+
+
+## Everybody on his feet this close to one point, the nearest first.
+func around(point: Vector2, reach: float, now: float) -> Array[int]:
+	var far: Dictionary[int, float] = {}
+	for i in ranks:
+		if not is_up(i): continue
+		var d := point.distance_to(at(i, now))
+		if d <= reach: far[i] = d
+	var out: Array[int] = far.keys()
+	out.sort_custom(func(a: int, b: int) -> bool: return far[a] < far[b])
+	return out
+
+
 ## Numbers of the soldiers who are back on their feet.
 func landed(now: float) -> PackedInt32Array:
 	var out := PackedInt32Array()
