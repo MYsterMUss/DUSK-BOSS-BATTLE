@@ -118,7 +118,7 @@ func test_orders_count_during_the_tactical_pause(t) -> void:
 	b.clock.set_speed(1.0)
 
 
-func test_a_click_on_the_chest_and_on_the_core_orders_an_attack(t) -> void:
+func test_a_click_on_the_dial_and_on_the_core_orders_an_attack(t) -> void:
 	var b: Battle = t.battle()
 	var c: Commander = b.get_node("Commander")
 	b.begin()
@@ -126,17 +126,17 @@ func test_a_click_on_the_chest_and_on_the_core_orders_an_attack(t) -> void:
 	(b.get_node("CameraRig") as CameraRig).look(0.0)
 	await t.process_frame
 	var signs: Signs = b.get_node("Hud/Signs")
-	var chest := b.boss.part(&"CHEST")
+	var dial := b.boss.part(&"DIAL")
 	c.select([b.regiments[7]])
-	var spot := c.rig.camera.unproject_position(chest.heart(0))
-	t.check(signs.part_at(spot) == chest, "no ring on the chest")
+	var spot := c.rig.camera.unproject_position(dial.heart(0))
+	t.check(signs.part_at(spot) == dial, "no ring on the dial")
 	_click(t, spot)
-	t.check(b.regiments[7].target == chest, "the click gave no order")
-	var plate: StoneBlock = chest.blocks[1]
+	t.check(b.regiments[7].target == dial, "the click gave no order")
+	var plate: StoneBlock = dial.blocks[1]
 	var hit := b.boss.pick(c.rig.camera.global_position, (plate.global_position - c.rig.camera.global_position).normalized())
-	t.check(hit == chest, "the stone itself cannot be clicked")
+	t.check(hit == dial, "the stone itself cannot be clicked")
 	t.check(signs.part_at(c.rig.camera.unproject_position(b.boss.part(&"CORE").heart(0))) != b.boss.part(&"CORE"), "the covered core has a ring")
-	chest.hurt(1e6, 1.0)
+	dial.hurt(1e6, 1.0)
 	t.run(b, 1.5)
 	await t.process_frame
 	await t.process_frame
@@ -203,10 +203,10 @@ func test_the_cards_say_what_each_regiment_does(t) -> void:
 	var status := func(n: int) -> String: return (hud._cards[b.regiments[n]].get_node("%Status") as Label).text
 	b.begin()
 	b.boss.state = Boss.State.WAIT
-	b.regiments[0].attack(b.boss.part(&"LEGS"))
+	b.regiments[0].attack(b.boss.part(&"FEET"))
 	b.regiments[1].move_to(Placement.new(b.regiments[1].form, Vector2(0, 50), Vector2(0, -1), 20))
 	b.regiments[2].spirit.leadership = 0.0
 	b.tick(1.0 / 30.0)
 	await t.process_frame
 	await t.process_frame
-	t.check([status.call(0), status.call(1), status.call(2), status.call(3)] == ["To legs", "Moving", "Running!", "Line"], "%s, %s, %s, %s" % [status.call(0), status.call(1), status.call(2), status.call(3)])
+	t.check([status.call(0), status.call(1), status.call(2), status.call(3)] == ["To feet", "Moving", "Running!", "Line"], "%s, %s, %s, %s" % [status.call(0), status.call(1), status.call(2), status.call(3)])

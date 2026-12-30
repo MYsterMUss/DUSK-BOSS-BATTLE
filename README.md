@@ -3,7 +3,7 @@
 A roguelike of regiments against stone giants, in Godot 4.7. You command formations, not single soldiers. Climb six levels with one army.
 The final boss waits at the top.
 
-![Choosing the way up, with the giant on the summit](docs/climb.jpg)
+![Choosing the way up, level by level](docs/climb.jpg)
 
 The inside is explained in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -38,7 +38,7 @@ Each hero also has two boons that nobody else is offered.
 2. After a victory you take one of three things: a new regiment, reinforcements, or a **boon** that lasts for the whole climb
 3. **The dead stay dead.** Three in ten are replaced after each level, and men who ran come back. A regiment without survivors is gone. The others gain experience
 4. From level 3 on every foe has a trait, for example Furious or Armoured. On level 4 you may rest in a camp instead
-5. On level 6 stands the Trilith. Win, and the climb is won. If the army breaks on any level, it is over and you start again with another way up
+5. On level 6 stands the Umberdial, a walking sundial. Win, and the climb is won. If the army breaks on any level, it is over and you start again with another way up
 
 The game saves after every step. If you close it during a fight, that fight starts again.
 
@@ -53,7 +53,7 @@ New kinds of foes come first, so a climb seldom shows the same one twice.
 | **Ashroot** | 2 | Lashes an entire lane with roots and pushes nearby troops away | Break the seed pods to stop the lash |
 | **Orrery** | 3 | **Flies.** Drops shards in many places, and its wind scatters arrows | Ballistas break the wings. It crashes, and then swords reach it |
 | **Bastion** | 3 | **Marches on your camp.** You lose when it arrives | A tenth of the harm from the front, **three times from behind**. Squares in its way slow it down, lancers ride around it |
-| **Trilith** | 6 | Stomp, slam and beam. The final boss | See below |
+| **Umberdial** | 6 | Stomp, slam and beam. The final boss | See below |
 
 | ![Riftmaw with its jaw intact](docs/maw.jpg) | ![Ashroot with both seed pods](docs/briar.jpg) |
 |---|---|
@@ -83,7 +83,9 @@ The Orrery and the Bastion fight in three phases and leave a trophy that no othe
 
 Before you start the battle, regiments stand at once where you put them.
 
-**How to win against the Trilith**: pin the legs with spear squares. Crack the chest with ballistas and trebuchets, because arrows bounce off. Leave the red
+![The Umberdial raises a foot over three spear squares](docs/umberdial.jpg)
+
+**How to win against the Umberdial**: pin the feet with spear squares. Crack the dial with ballistas and trebuchets, because arrows bounce off. Leave the red
 ground before the beam burns it. Whenever a part breaks or the core loses a third, the giant goes down for 5 seconds: send wedges of swords at the core.
 
 ![The formations: shieldwall, a braced square, loose ranks, a wedge, and a firing line of archers and ballistas](docs/formations.jpg)
@@ -114,7 +116,7 @@ is much longer when the giant is down. Trebuchets shoot over everybody, but a qu
 
 Every number is in `data/`. Open a `.tres` file in the inspector and press F5.
 
-- **A regiment**: copy a file in `data/regiments/`, then add it to `data/battles/meadow_trilith.tres`
+- **A regiment**: copy a file in `data/regiments/`, then add it to `data/battles/meadow_umberdial.tres`
 - **A formation**: `data/formations/`. **Courage, fatigue, charge and brace**: `data/rules.tres`
 - **A foe**: `data/bosses/`. The bodies are in `bosses/`, and blocks can be moved in the editor
 - **A hero**: `data/heroes/`. **The commands**: `data/powers/`
@@ -135,9 +137,9 @@ godot --headless --path . -s tests/climb.gd -- SLOW 1 3 brannoc
 A simulated player who looks only every two seconds and never pauses (SLOW) won 27 of 72 climbs: 6 of 18 with Brannoc, 7 with Sarnai, 6 with Maelis, 8 with
 Caelum. One who reacts within half a second (STEADY) won 16 of 16, four with each. `tests/duel.gd` tries one foe alone.
 
-In the single battle against the Trilith a simulated player who follows the advice above (STEADY) won 6 of 6 battles, in 3.2 to 3.9 minutes. The same player without
-formations (LINES) also won 6 of 6, but needed 4.1 to 5.1 minutes. Sending everybody at once (RUSH), or doing nothing (PASSIVE), lost 6 of 6 each. These are
-simulated players, not people.
+In the single battle against the Umberdial a simulated player who follows the advice above (STEADY) won 6 of 6 battles, in 2.9 to 3.8 minutes. The same player without
+formations (LINES) also won 6 of 6, but needed 3.8 to 4.3 minutes. Doing nothing (PASSIVE) lost 6 of 6. Sending everybody at once (RUSH) lost 5 of 6, and the
+sixth battle did not end (see Limits). These are simulated players, not people.
 
 ## Tests
 
@@ -152,11 +154,13 @@ The first line is needed once. Add `-- orders` to the second to run only `test_o
 
 - **Speed on a real graphics card was not measured.** The processor needs 0.5 ms a frame for 3,120 soldiers, the graphics card is unknown
 - No sound yet
-- Soldiers walk through the legs of the boss and through each other when regiments cross
+- Soldiers walk through the feet of the boss and through each other when regiments cross
 - Terrain has no effect on the fight yet, except that hills tire: milestone 3
+- A giant strikes only where enough soldiers stand. When a few men stand at its feet and the rest of the army is far away, it can follow them without a
+  blow, and the battle does not end until you give an order
 - Soldiers choose straight ways, so a formation is only in shape when it stands
-- **The names Trilith, Strider and Worm, and their lists of parts, come from the game [Torea](https://www.tiktok.com/@toreadev).** The look and code here
-  are original. Choose your own names before you publish: `title` in `data/bosses/trilith/trilith.tres`
+- The game follows the style of the game [Torea](https://www.tiktok.com/@toreadev), but the names, bodies and parts are our own. A web search in December 2026
+  found no other game with the name Umberdial. That was not a trademark check: have one made before you sell the game
 
 ## Pictures
 

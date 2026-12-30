@@ -4,13 +4,13 @@
 
 [resource]
 script = ExtResource("def")
-id = &"LEGS"
-title = "Legs"
+id = &"FEET"
+title = "Feet"
 kind = 3
 hp = 85000.0
 armor = 45.0
 melee = 0
 foot_radius = 3.4
 carries = true
-advice = "Pin them with spears. Broken legs leave it slow and end its stomp."
+advice = "Pin them with spears. Broken feet leave it slow and end its stomp."
 posture = 12000.0

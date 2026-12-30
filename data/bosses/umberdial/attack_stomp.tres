@@ -4,18 +4,19 @@
 
 [resource]
 script = ExtResource("def")
-id = &"slam"
+id = &"stomp"
 shape = 0
-aim = 1
-needs_part = &"ARMS"
-radius = 7.5
-min_range = 6.0
-max_range = 15.0
-windup = 1.4
+aim = 0
+needs_part = &"FEET"
+radius = 11.0
+min_range = 0.0
+max_range = 11.0
+windup = 1.7
 active = 0.15
 recover = 0.9
-cooldown = 7.0
-damage = 260.0
-knockback = 8.0
-worth = 14
-shock = 9.0
+cooldown = 9.0
+damage = 130.0
+knockback = 9.0
+worth = 25
+shock = 6.0
+warning = "It raises a foot. Get out of the ring."

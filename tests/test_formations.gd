@@ -61,8 +61,8 @@ func test_the_shapes_are_what_they_are_called(t) -> void:
 
 
 func test_loose_ranks_halve_the_harm_and_a_square_fears_the_beam(t) -> void:
-	var beam: BossAttackDef = load("res://data/bosses/trilith/attack_beam.tres")
-	var slam: BossAttackDef = load("res://data/bosses/trilith/attack_slam.tres")
+	var beam: BossAttackDef = load("res://data/bosses/umberdial/attack_beam.tres")
+	var slam: BossAttackDef = load("res://data/bosses/umberdial/attack_slam.tres")
 	var costs := {}
 	for id: StringName in [&"line", &"loose", &"square"]:
 		for a: BossAttackDef in [beam, slam]:
@@ -82,7 +82,7 @@ func test_loose_ranks_halve_the_harm_and_a_square_fears_the_beam(t) -> void:
 
 
 func test_a_shieldwall_protects_its_front_and_not_its_back(t) -> void:
-	var slam: BossAttackDef = load("res://data/bosses/trilith/attack_slam.tres")
+	var slam: BossAttackDef = load("res://data/bosses/umberdial/attack_slam.tres")
 	var costs: Array[float] = []
 	for turn: float in [0.0, PI]:
 		var b := _quiet(t)
@@ -96,7 +96,7 @@ func test_a_shieldwall_protects_its_front_and_not_its_back(t) -> void:
 
 
 func test_a_braced_square_keeps_its_feet_and_gives_the_blow_back(t) -> void:
-	var stomp: BossAttackDef = load("res://data/bosses/trilith/attack_stomp.tres")
+	var stomp: BossAttackDef = load("res://data/bosses/umberdial/attack_stomp.tres")
 	var thrown: Array[int] = []
 	for id: StringName in [&"loose", &"square"]:
 		var b := _quiet(t)
@@ -106,17 +106,17 @@ func test_a_braced_square_keeps_its_feet_and_gives_the_blow_back(t) -> void:
 		t.run(b, 8.0)
 		t.check(r.is_braced() == (id == &"square"), "%s: braced is %s" % [id, r.is_braced()])
 		b.boss.state = Boss.State.ADVANCE
-		var legs := b.boss.part(&"LEGS")
-		var before := legs.hp
-		r.suffer(StrikeArea.circle(r.middle, 9.0), 10.0, 5.0, b.clock.now, stomp, legs)
+		var feet := b.boss.part(&"FEET")
+		var before := feet.hp
+		r.suffer(StrikeArea.circle(r.middle, 9.0), 10.0, 5.0, b.clock.now, stomp, feet)
 		var n := 0
 		for i in r.soldiers.count: if r.soldiers.mode(i) == Soldiers.Mode.THROWN: n += 1
 		thrown.append(n)
-		t.check((legs.hp < before) == (id == &"square"), "%s: the legs lose %.0f" % [id, before - legs.hp])
+		t.check((feet.hp < before) == (id == &"square"), "%s: the feet lose %.0f" % [id, before - feet.hp])
 		if id == &"square":
-			t.check(legs.posture < legs.def.posture, "it does not lose its balance")
-			for i in 40: if not b.boss.is_down(): legs.jolt(1000.0, 0.0)
-			t.check(b.boss.is_down() and legs.posture == legs.def.posture, "it never stumbles")
+			t.check(feet.posture < feet.def.posture, "it does not lose its balance")
+			for i in 40: if not b.boss.is_down(): feet.jolt(1000.0, 0.0)
+			t.check(b.boss.is_down() and feet.posture == feet.def.posture, "it never stumbles")
 		b.free()
 	t.check(thrown[1] * 3 < thrown[0], "thrown: %d loose, %d in the square" % [thrown[0], thrown[1]])
 
@@ -129,7 +129,7 @@ func test_a_wedge_does_more_than_a_line_while_the_giant_is_down(t) -> void:
 		b.begin()
 		var r := b.regiments[4]
 		var core := b.boss.part(&"CORE")
-		b.boss.part(&"CHEST").hurt(1e6, 1.0)
+		b.boss.part(&"DIAL").hurt(1e6, 1.0)
 		b.boss.def = b.boss.def.duplicate()
 		b.boss.def.stagger_seconds = 60.0
 		r.move_to(Placement.new(r.form if id == &"line" else r.def.knows(id), b.boss.flat + Vector2(0, 26), Vector2(0, -1), 20))
@@ -168,7 +168,7 @@ func test_an_attack_goes_on_in_the_new_formation(t) -> void:
 	var b := _quiet(t)
 	var c: Commander = b.get_node("Commander")
 	var r := b.regiments[1]
-	c.order_attack(_one(r), b.boss.part(&"LEGS"))
+	c.order_attack(_one(r), b.boss.part(&"FEET"))
 	c.order_formation(_one(r), &"square")
 	t.check(r.order == Regiment.Order.ATTACK and r.form.id == &"square", "the attack ends")
 	b.boss.state = Boss.State.WAIT

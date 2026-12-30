@@ -13,4 +13,4 @@ func pose(dt: float) -> void:
 		for husk: StoneBlock in pod.get_children():
 			if husk.glows: continue
 			var away := Vector3(husk.position.x, 0, husk.position.z).normalized()
-			husk.quaternion = Quaternion(Vector3.UP.cross(away), _spread * 0.85 + (0.38 if away.x != 0.0 else 0.0))
+			husk.quaternion = Quaternion(Vector3.UP.cross(away), _spread * 0.95 - 0.14)

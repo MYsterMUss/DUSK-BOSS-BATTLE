@@ -34,7 +34,7 @@ func test_resolve_grows_with_time_and_with_every_broken_part(t) -> void:
 	var after := b.powers.resolve
 	t.check(absf(after - 10.0 - 5.0 * b.def.rules.resolve_grows) < 0.2, "after 5 seconds %.1f" % after)
 	b.boss.state = Boss.State.ADVANCE
-	b.boss.part(&"ARMS").hurt(1e9, 1.0)
+	b.boss.part(&"WEIGHTS").hurt(1e9, 1.0)
 	t.check(b.powers.resolve >= after + b.def.rules.resolve_for_part - 0.1, "a broken part gives nothing")
 	b.powers.gain(1000.0)
 	t.check(b.powers.resolve == Powers.MOST, "it grows beyond its limit")
@@ -57,7 +57,7 @@ func test_rally_brings_back_who_runs_but_only_near_the_standard(t) -> void:
 
 func test_hold_fast_protects_for_its_time_and_no_longer(t) -> void:
 	var b := _fight(t)
-	var stomp: BossAttackDef = load("res://data/bosses/trilith/attack_stomp.tres")
+	var stomp: BossAttackDef = load("res://data/bosses/umberdial/attack_stomp.tres")
 	var hold := _power(b, &"hold_fast")
 	var r := b.regiments[3]
 	var cost := func() -> float:

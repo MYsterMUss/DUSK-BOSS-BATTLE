@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://data/schema/battle_def.gd" id="def"]
 [ext_resource type="Script" path="res://data/schema/regiment_placement.gd" id="pl"]
-[ext_resource type="Resource" path="res://data/bosses/trilith/trilith.tres" id="boss"]
+[ext_resource type="Resource" path="res://data/bosses/umberdial/umberdial.tres" id="boss"]
 [ext_resource type="Resource" path="res://data/regiments/ballista_battery.tres" id="ballista_battery"]
 [ext_resource type="Resource" path="res://data/regiments/trebuchet_battery.tres" id="trebuchet_battery"]
 [ext_resource type="Resource" path="res://data/regiments/standard_bearers.tres" id="standard_bearers"]

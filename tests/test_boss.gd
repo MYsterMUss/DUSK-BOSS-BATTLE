@@ -4,17 +4,17 @@ func _part(b: Battle, id: String) -> BossPart:
 	return b.boss.part(StringName(id))
 
 
-func test_the_chest_covers_the_core(t) -> void:
+func test_the_dial_covers_the_core(t) -> void:
 	var b: Battle = t.battle()
 	b.begin()
 	var core := _part(b, "CORE")
-	var chest := _part(b, "CHEST")
+	var dial := _part(b, "DIAL")
 	core.hurt(1e6, 1.0)
-	t.check(core.share() == 1.0 and not core.is_open(), "the core was hurt through the chest")
+	t.check(core.share() == 1.0 and not core.is_open(), "the core was hurt through the dial")
 	(b.get_node("Commander") as Commander).order_attack(b.regiments, core)
-	t.check(b.regiments.all(func(r: Regiment) -> bool: return r.target == chest), "an order for the core must first go to the chest")
-	chest.hurt(1e6, 1.0)
-	t.check(chest.is_broken() and core.is_open(), "the core is not open")
+	t.check(b.regiments.all(func(r: Regiment) -> bool: return r.target == dial), "an order for the core must first go to the dial")
+	dial.hurt(1e6, 1.0)
+	t.check(dial.is_broken() and core.is_open(), "the core is not open")
 	t.check(b.boss.is_down(), "it does not go down")
 	t.run(b, 0.5)
 	t.check(b.regiments.all(func(r: Regiment) -> bool: return r.target == core), "the army does not go on to the core")
@@ -23,29 +23,29 @@ func test_the_chest_covers_the_core(t) -> void:
 func test_a_part_goes_from_intact_to_cracked_to_shattered(t) -> void:
 	var b: Battle = t.battle()
 	b.begin()
-	var arms := _part(b, "ARMS")
+	var weights := _part(b, "WEIGHTS")
 	var seen: Array[String] = []
-	arms.cracked.connect(func() -> void: seen.append("cracked"))
-	arms.broke.connect(func() -> void: seen.append("broke"))
-	var whole := arms.harm(100.0, 0.0)
-	arms.hurt(arms.def.hp * 1.2, 0.0) # half of it is swallowed by armour
-	t.check(arms.condition == BossPart.Condition.CRACKED, "it should be cracked at %.2f" % arms.share())
-	t.check(arms.harm(100.0, 0.0) > whole, "cracked armour must protect less")
-	arms.hurt(1e6, 1.0)
-	arms.hurt(1e6, 1.0)
+	weights.cracked.connect(func() -> void: seen.append("cracked"))
+	weights.broke.connect(func() -> void: seen.append("broke"))
+	var whole := weights.harm(100.0, 0.0)
+	weights.hurt(weights.def.hp * 1.2, 0.0) # half of it is swallowed by armour
+	t.check(weights.condition == BossPart.Condition.CRACKED, "it should be cracked at %.2f" % weights.share())
+	t.check(weights.harm(100.0, 0.0) > whole, "cracked armour must protect less")
+	weights.hurt(1e6, 1.0)
+	weights.hurt(1e6, 1.0)
 	t.check(seen == (["cracked", "broke"] as Array[String]), "events: %s" % [seen])
-	t.check(arms.blocks.all(func(s: StoneBlock) -> bool: return s.visible == s.core_piece), "its armour is still on")
+	t.check(weights.blocks.all(func(s: StoneBlock) -> bool: return s.visible == s.core_piece), "its armour is still on")
 
 
 func test_breaking_the_core_kills_it_and_the_signs_say_so(t) -> void:
 	var b: Battle = t.battle()
 	b.begin()
-	_part(b, "CHEST").hurt(1e6, 1.0)
+	_part(b, "DIAL").hurt(1e6, 1.0)
 	var said: Array[String] = []
 	b.said.connect(func(text: String) -> void: said.append(text))
 	_part(b, "CORE").hurt(1e6, 1.0)
 	t.check(b.over and b.won and b.boss.state == Boss.State.DEAD, "it lives")
-	t.check(said == (["The Trilith falls!"] as Array[String]), "the player reads %s" % [said])
+	t.check(said == (["The Umberdial falls!"] as Array[String]), "the player reads %s" % [said])
 	var hud: Hud = b.get_node("Hud")
 	await t.process_frame
 	await t.process_frame
@@ -56,16 +56,16 @@ func test_breaking_the_core_kills_it_and_the_signs_say_so(t) -> void:
 
 func test_piercing_beats_armour(t) -> void:
 	var b: Battle = t.battle()
-	var chest := _part(b, "CHEST")
-	t.check(chest.harm(100.0, 0.85) > 4.0 * chest.harm(100.0, 0.05), "ballistas must be the answer to the chest")
+	var dial := _part(b, "DIAL")
+	t.check(dial.harm(100.0, 0.85) > 4.0 * dial.harm(100.0, 0.05), "ballistas must be the answer to the dial")
 
 
 func test_a_broken_part_takes_its_attack_with_it(t) -> void:
 	var b: Battle = t.battle()
 	b.begin()
-	_part(b, "ARMS").hurt(1e6, 1.0)
-	_part(b, "LEGS").hurt(1e6, 1.0)
-	(b.get_node("Commander") as Commander).order_attack(b.regiments, _part(b, "CHEST"))
+	_part(b, "WEIGHTS").hurt(1e6, 1.0)
+	_part(b, "FEET").hurt(1e6, 1.0)
+	(b.get_node("Commander") as Commander).order_attack(b.regiments, _part(b, "DIAL"))
 	for i in 30 * 40:
 		b.tick(1.0 / 30.0)
 		if b.boss.state == Boss.State.WINDUP and b.boss.attack.id != &"beam":
@@ -76,7 +76,7 @@ func test_a_broken_part_takes_its_attack_with_it(t) -> void:
 func test_every_blow_is_shown_before_it_lands(t) -> void:
 	var b: Battle = t.battle()
 	b.begin()
-	(b.get_node("Commander") as Commander).order_attack(b.regiments, _part(b, "LEGS"))
+	(b.get_node("Commander") as Commander).order_attack(b.regiments, _part(b, "FEET"))
 	var landed := 0
 	for i in 5:
 		if not t.until(b, func() -> bool: return b.boss.state == Boss.State.WINDUP): break
@@ -112,16 +112,16 @@ func test_swords_reach_the_core_only_while_it_is_down(t) -> void:
 	b.begin()
 	var core := _part(b, "CORE")
 	t.check(not core.is_reachable(), "reachable while it stands")
-	_part(b, "CHEST").hurt(1e6, 1.0)
+	_part(b, "DIAL").hurt(1e6, 1.0)
 	t.check(core.is_reachable(), "not reachable while it is down")
 	t.until(b, func() -> bool: return not b.boss.is_down())
 	t.check(not core.is_reachable(), "still reachable after it got up")
 
 
-func test_the_legs_of_the_trilith_never_slide(t) -> void:
+func test_the_feet_of_the_umberdial_never_slide(t) -> void:
 	var b: Battle = t.battle()
 	b.begin()
-	var rig := b.boss.rig as TrilithRig
+	var rig := b.boss.rig as UmberdialRig
 	var steps := 0
 	for i in 30 * 14:
 		var feet := rig._feet.duplicate()
