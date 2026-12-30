@@ -32,6 +32,46 @@ func battle(field_seed := 1) -> Battle:
 	return b
 
 
+## The army of the player against the first regiments of an enemy army.
+func army_battle(army: String, size: int, field_seed := 1) -> Battle:
+	var def: BattleDef = load("res://data/battles/meadow_army.tres").duplicate()
+	def.enemy = load("res://data/armies/%s.tres" % army)
+	def.enemy_size = size
+	def.field_seed = field_seed
+	return _battle_of(def)
+
+
+## Regiments that stand side by side, whatever they are.
+class Row extends ArmyDef:
+	func line_up(_size: int, at: Vector2) -> Array[RegimentPlacement]:
+		var out: Array[RegimentPlacement] = []
+		_stand(regiments, at, out)
+		return out
+
+	static func of(files: Array) -> Row:
+		var row := Row.new()
+		row.title = "A row"
+		for f: String in files: row.regiments.append(load("res://data/regiments/%s.tres" % f))
+		return row
+
+
+## A few regiments on each side, their front ranks this far apart. No enemy commander thinks.
+func skirmish(mine: Array, theirs: Array, gap := 40.0) -> Battle:
+	var def: BattleDef = load("res://data/battles/meadow_army.tres").duplicate()
+	def.army = Row.of(mine).line_up(0, Vector2(0, gap * 0.5))
+	def.enemy = Row.of(theirs)
+	def.enemy_at = Vector2(0, -gap * 0.5)
+	return _battle_of(def)
+
+
+func _battle_of(def: BattleDef) -> Battle:
+	var b: Battle = load("res://battle/battle.tscn").instantiate()
+	b.def = def
+	root.add_child(b)
+	b.set_process(false)
+	return b
+
+
 func run(b: Battle, seconds: float) -> void:
 	for i in int(seconds * 30.0): b.tick(1.0 / 30.0)
 

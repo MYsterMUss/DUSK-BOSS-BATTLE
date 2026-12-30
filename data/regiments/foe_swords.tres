@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
+[ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/wedge.tres" id="wedge"]
+
+[resource]
+script = ExtResource("def")
+id = &"foe_swords"
+title = "Enemy swords"
+advice = "Hold them with spears and hit them from the side."
+role = 0
+formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("wedge")])
+unit_count = 120
+hp_per_soldier = 120.0
+armor = 45.0
+mass = 1.2
+move_speed = 5.4
+melee_attack = 22.0
+anti_large_bonus = 0.0
+melee_reach = 2.0
+melee_defense = 30.0
+charge_bonus = 16.0
+brace_multiplier = 1.6
+armor_piercing = 0.15
+base_leadership = 74.0
+fatigue_drain = 1.1
+sprite_row = 1
+cloth = 20

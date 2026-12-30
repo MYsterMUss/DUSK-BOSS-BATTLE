@@ -22,6 +22,8 @@ var battle: Battle
 var soldiers: Soldiers
 var spirit: Spirit
 var placement: Placement
+## It belongs to the enemy army.
+var hostile := false
 ## The formation it has now.
 var form: FormationDef
 var order := Order.HOLD
@@ -54,8 +56,9 @@ var _charge := 0.0
 var _powers: Dictionary[PowerDef, float] = {}
 
 
-func setup(d: RegimentDef, where: Placement, b: Battle) -> void:
+func setup(d: RegimentDef, where: Placement, b: Battle, is_hostile := false) -> void:
 	def = d
+	hostile = is_hostile
 	battle = b
 	placement = where
 	form = where.form
@@ -67,7 +70,7 @@ func setup(d: RegimentDef, where: Placement, b: Battle) -> void:
 	for k in soldiers.count: soldiers.stand(soldiers.ranks[k], places[k], placement.facing(places[k]))
 	_think = battle.random.randf() * THINK
 	_reload = battle.random.randf() * def.reload_seconds
-	view.setup(def, soldiers, battle.field, battle.def.land, battle.to_sun)
+	view.setup(def, soldiers, battle.field, battle.def.land, battle.to_sun, Ramp.CRIMSON if hostile else def.cloth)
 	_look_around()
 	_climbed = 0.0
 
@@ -115,6 +118,10 @@ func is_braced() -> bool:
 
 func title() -> String:
 	return def.title
+
+
+func advice() -> String:
+	return def.advice
 
 
 func share() -> float:
@@ -285,7 +292,7 @@ func _look_around() -> void:
 	var ground := battle.field.height(middle)
 	_climbed += maxf(0.0, ground - _ground)
 	_ground = ground
-	_near_commander = battle.is_near_commander(middle)
+	_near_commander = battle.is_near_commander(self)
 	view.show_banner(battle.field.on_ground(middle), is_alive())
 
 
@@ -294,7 +301,7 @@ func _look_around() -> void:
 func _feel(dt: float) -> void:
 	spirit.tire(dt, maxf(1.0, form.speed) if is_marching() else 0.0, is_fighting(), _climbed)
 	_climbed = 0.0
-	spirit.feel(dt, battle.boss.terror_at(middle), _near_commander, float(count()) / def.unit_count)
+	spirit.feel(dt, battle.boss.terror_at(middle) if battle.boss else 0.0, _near_commander, float(count()) / def.unit_count)
 	if spirit.breaks():
 		order = Order.ROUT
 		target = null
@@ -306,21 +313,22 @@ func _feel(dt: float) -> void:
 	elif spirit.rallies(): rally()
 
 
-## It stands where it is, looks at the boss and obeys again.
+## It stands where it is, looks at the foe and obeys again.
 func rally() -> void:
 	spirit.routing = false
 	order = Order.HOLD
 	form = def.formation
-	placement = Placement.new(form, middle, (battle.boss.flat - middle).normalized(), form.default_files(count()))
+	placement = Placement.new(form, middle, (battle.focus(middle, hostile) - middle).normalized(), form.default_files(count()))
 	view.show_rout(false)
 	_send(true)
 	rallied.emit()
 
 
-## Away from the boss to the edge of the field, each man for himself.
+## Away from the foe to the edge of the field, each man for himself.
 func _run() -> void:
 	var now := battle.clock.now
-	var way := (middle - battle.boss.flat).normalized() if middle.distance_to(battle.boss.flat) > 0.1 else Vector2(0, 1)
+	var foe := battle.focus(middle, hostile)
+	var way := (middle - foe).normalized() if middle.distance_to(foe) > 0.1 else Vector2(0, -1 if hostile else 1)
 	var far := INF
 	for axis in 2: if absf(way[axis]) > 0.01: far = minf(far, (Battlefield.PLAY * signf(way[axis]) - middle[axis]) / way[axis])
 	_arrive = now
@@ -331,7 +339,7 @@ func _run() -> void:
 
 func _leave() -> void:
 	ran_off += count()
-	battle.fled += count() if def.crew == 0 else 0
+	if def.crew == 0 and not hostile: battle.fled += count()
 	for i in soldiers.ranks: soldiers.vanish(i)
 	soldiers.ranks.clear()
 	view.show_banner(Vector3.ZERO, false)
@@ -518,9 +526,9 @@ func _shoot(dt: float, now: float) -> void:
 	if not def.is_ranged(): return
 	_reload -= dt
 	if _reload > 0.0 or is_marching() and not def.shoots_moving: return
-	var what: Target = target if order == Order.ATTACK else battle.boss.default_part()
+	var what: Target = target if order == Order.ATTACK else battle.boss.default_part() if battle.boss else null
 	if what is BossPart and not what.is_open(): what = battle.boss.guard_of(what)
-	if what == null: return
+	if what == null or not what.is_open(): return
 	var near := what.nearest_limb(middle)
 	var gap := what.foot(near).distance_to(middle)
 	if gap > def.attack_range or gap < def.min_range: return

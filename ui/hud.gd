@@ -38,17 +38,7 @@ var blueprint: Blueprint
 func _ready() -> void:
 	if not battle.is_node_ready(): await battle.ready
 	_dress()
-	var def := battle.def.boss
-	title.text = def.title
-	pips.text = "◆".repeat(def.pips) + "◇".repeat(3 - def.pips)
-	for p in battle.boss.parts:
-		if p.def.vital:
-			core_bar.notches = p.def.stagger_at
-			continue
-		var b := _sign(parts, p.def.title, UI.GOLD)
-		b.tooltip_text = p.def.advice
-		b.pressed.connect(func() -> void: aim(p))
-		_part_signs[p] = b
+	if battle.boss: _present_giant()
 	for n in battle.regiments.size():
 		var r := battle.regiments[n]
 		var b: Button = preload("res://ui/card.tscn").instantiate()
@@ -76,6 +66,20 @@ func _ready() -> void:
 	battle.ended.connect(_on_ended)
 	battle.clock.changed.connect(_show_speed)
 	_show_speed()
+
+
+func _present_giant() -> void:
+	var def := battle.def.boss
+	title.text = def.title
+	pips.text = "◆".repeat(def.pips) + "◇".repeat(3 - def.pips)
+	for p in battle.boss.parts:
+		if p.def.vital:
+			core_bar.notches = p.def.stagger_at
+			continue
+		var b := _sign(parts, p.def.title, UI.GOLD)
+		b.tooltip_text = p.def.advice
+		b.pressed.connect(func() -> void: aim(p))
+		_part_signs[p] = b
 
 
 ## What a scene file cannot take from the kit.
@@ -183,22 +187,7 @@ func _sign(into: Container, text: String, colour: Color) -> Button:
 func _process(_delta: float) -> void:
 	_show_news()
 	_show_powers()
-	for p in battle.boss.parts:
-		if p.def.vital:
-			core_bar.share = p.share()
-			core_bar.fill = Color("ff589c") if p.is_open() else Color("ac84ad")
-			vital.text = "%d%%" % ceili(p.share() * 100.0)
-			condition.add_theme_color_override("font_color", UI.ICE if battle.boss.is_down() else UI.GOLD)
-			condition.text = _march_text() if battle.boss.def.marches and not p.is_broken() else "Core broken" if p.is_broken() else battle.boss.plight() if battle.boss.plight() else "Down" if battle.boss.is_down() else "Core open" if p.is_open() else "Core covered"
-			continue
-		var b := _part_signs[p]
-		(b.get_node("%Bar") as SegmentBar).share = p.share()
-		var tint := UI.FAINT if p.is_broken() else UI.ALERT if p.condition == BossPart.Condition.CRACKED else UI.GOLD
-		(b.get_node("%Number") as Label).text = "broken" if p.is_broken() else "%d%%" % ceili(p.share() * 100.0)
-		(b.get_node("%Number") as Label).add_theme_color_override("font_color", tint)
-		(b.get_node("%Text") as Label).add_theme_color_override("font_color", UI.FAINT if p.is_broken() else UI.ICE if battle.pointed == p else UI.PAPER)
-		(b.get_node("%Bar") as SegmentBar).fill = tint
-		b.disabled = p.is_broken()
+	if battle.boss: _show_giant()
 	for r in _cards:
 		var b := _cards[r]
 		(b.get_node("%Bar") as SegmentBar).share = float(r.count()) / r.def.unit_count
@@ -222,10 +211,29 @@ func _process(_delta: float) -> void:
 	blueprint.refresh()
 
 
+func _show_giant() -> void:
+	for p in battle.boss.parts:
+		if p.def.vital:
+			core_bar.share = p.share()
+			core_bar.fill = Color("ff589c") if p.is_open() else Color("ac84ad")
+			vital.text = "%d%%" % ceili(p.share() * 100.0)
+			condition.add_theme_color_override("font_color", UI.ICE if battle.boss.is_down() else UI.GOLD)
+			condition.text = _march_text() if battle.boss.def.marches and not p.is_broken() else "Core broken" if p.is_broken() else battle.boss.plight() if battle.boss.plight() else "Down" if battle.boss.is_down() else "Core open" if p.is_open() else "Core covered"
+			continue
+		var b := _part_signs[p]
+		(b.get_node("%Bar") as SegmentBar).share = p.share()
+		var tint := UI.FAINT if p.is_broken() else UI.ALERT if p.condition == BossPart.Condition.CRACKED else UI.GOLD
+		(b.get_node("%Number") as Label).text = "broken" if p.is_broken() else "%d%%" % ceili(p.share() * 100.0)
+		(b.get_node("%Number") as Label).add_theme_color_override("font_color", tint)
+		(b.get_node("%Text") as Label).add_theme_color_override("font_color", UI.FAINT if p.is_broken() else UI.ICE if battle.pointed == p else UI.PAPER)
+		(b.get_node("%Bar") as SegmentBar).fill = tint
+		b.disabled = p.is_broken()
+
+
 ## While a blow is on its way, the seconds that are left come before everything else.
 func _show_news() -> void:
 	var boss := battle.boss
-	var danger := battle.fighting() and boss.state == Boss.State.WINDUP and boss.attack != null and not boss.attack.warning.is_empty()
+	var danger := boss != null and battle.fighting() and boss.state == Boss.State.WINDUP and boss.attack != null and not boss.attack.warning.is_empty()
 	(%NewsBox as Control).visible = danger or Time.get_ticks_msec() < _news_until
 	news.text = "%.1fs   /   %s" % [maxf(0.0, boss.attack.windup - boss.state_time), boss.attack.warning] if danger else _message
 	(%NewsBox as Control).add_theme_stylebox_override("panel", _warning if danger else _notice)

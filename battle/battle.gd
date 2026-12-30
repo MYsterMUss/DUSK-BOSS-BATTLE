@@ -1,6 +1,6 @@
 class_name Battle
 extends Node3D
-## One battle. Builds land, army and boss from a BattleDef, moves them in a fixed order, and decides who wins.
+## One battle. Builds land, armies and boss from a BattleDef, moves them in a fixed order, and decides who wins.
 ## tick() does everything, so tests can run a whole battle without a screen.
 
 signal began
@@ -23,7 +23,10 @@ const REGIMENT := preload("res://regiments/regiment.tscn")
 @onready var sun: DirectionalLight3D = $Sun
 
 var random := RandomNumberGenerator.new()
+## The army of the player.
 var regiments: Array[Regiment] = []
+## The other army, or nobody. Then there is a boss.
+var enemies: Array[Regiment] = []
 var boss: Boss
 var powers: Powers
 var to_sun := Vector3.UP
@@ -51,6 +54,14 @@ func _ready() -> void:
 	to_sun = sun.global_basis.z
 	field.build(def.field_seed, def.land)
 	for m: MultiMeshInstance3D in [field.trees, field.grass]: (m.material_override as ShaderMaterial).set_shader_parameter("to_sun", to_sun)
+	if def.boss: _bring_boss()
+	for place in def.army: _bring_regiment(place, false)
+	if def.enemy: for place in def.enemy.line_up(def.enemy_size, def.enemy_at): _bring_regiment(place, true)
+	powers = Powers.new(self, def.rules.powers)
+	if boss: boss.tick(0.0)
+
+
+func _bring_boss() -> void:
 	boss = def.boss.scene.instantiate()
 	add_child(boss)
 	boss.setup(def.boss, self, def.boss_at)
@@ -60,21 +71,23 @@ func _ready() -> void:
 	if def.boss.marches: _pitch_camp()
 	boss.died.connect(_finish.bind(true))
 	for p in boss.parts: p.cracked.connect(func() -> void: said.emit("%s: cracked. Its armour is weaker now." % p.def.title))
-	for place in def.army:
-		var r: Regiment = REGIMENT.instantiate()
-		army.add_child(r)
-		var f := place.def.formation
-		var n := place.def.unit_count
-		var files := f.clamp_files(place.files, n) if place.files else f.default_files(n)
-		r.setup(place.def, Placement.new(f, place.at + Vector2(0, f.depth(files, n) * 0.5), Vector2(0, -1), files), self)
-		r.wiped.connect(_on_lost.bind(r, "wiped out."))
-		r.fled.connect(_on_lost.bind(r, "they have left the field."))
-		r.routed.connect(_on_routed.bind(r))
-		r.leader_fell.connect(_on_leader_fell.bind(r))
-		r.rallied.connect(func() -> void: if not over: said.emit("%s: rallied. They await your orders." % r.def.title))
-		regiments.append(r)
-	powers = Powers.new(self, def.rules.powers)
-	boss.tick(0.0)
+
+
+## Our own look north, the others south.
+func _bring_regiment(place: RegimentPlacement, hostile: bool) -> void:
+	var r: Regiment = REGIMENT.instantiate()
+	army.add_child(r)
+	var f := place.def.formation
+	var n := place.def.unit_count
+	var files := f.clamp_files(place.files, n) if place.files else f.default_files(n)
+	var ahead := Vector2(0, 1 if hostile else -1)
+	r.setup(place.def, Placement.new(f, place.at - ahead * f.depth(files, n) * 0.5, ahead, files), self, hostile)
+	r.wiped.connect(_on_lost.bind(r, "wiped out."))
+	r.fled.connect(_on_lost.bind(r, "they have left the field."))
+	r.routed.connect(_on_routed.bind(r))
+	r.leader_fell.connect(_on_leader_fell.bind(r))
+	r.rallied.connect(func() -> void: if not over: said.emit(("%s: they come back." if hostile else "%s: rallied. They await your orders.") % r.def.title))
+	(enemies if hostile else regiments).append(r)
 
 
 func _process(delta: float) -> void:
@@ -91,7 +104,7 @@ func begin() -> void:
 	if started: return
 	started = true
 	clock.paused = false
-	boss.wake()
+	if boss: boss.wake()
 	began.emit()
 
 
@@ -102,12 +115,30 @@ func fighting() -> bool:
 func tick(dt: float) -> void:
 	clock.advance(dt)
 	powers.tick(dt)
-	boss.tick(dt)
+	if boss: boss.tick(dt)
 	for r in regiments: r.tick(dt, clock.now)
+	for r in enemies: r.tick(dt, clock.now)
 	shots.tick(clock.now)
 	effects.tick(dt)
-	effects.show_beam(boss.rig.emitter(), field.on_ground(boss.beam_tip), boss.state == Boss.State.STRIKE and boss.attack.is_beam())
+	if boss: effects.show_beam(boss.rig.emitter(), field.on_ground(boss.beam_tip), boss.state == Boss.State.STRIKE and boss.attack.is_beam())
 	_show_marks()
+
+
+# ---- who stands where ----
+
+func friends_of(r: Regiment) -> Array[Regiment]:
+	return enemies if r.hostile else regiments
+
+
+func foes_of(r: Regiment) -> Array[Regiment]:
+	return regiments if r.hostile else enemies
+
+
+## What a regiment of this side looks at, and runs away from: the boss, or the nearest foe.
+func focus(from: Vector2, hostile: bool) -> Vector2:
+	if boss: return boss.flat
+	var foe := _nearest(from, regiments if hostile else enemies)
+	return foe.middle if foe else from + Vector2(0, 10 if hostile else -10)
 
 
 # ---- what the boss does to the army ----
@@ -172,24 +203,26 @@ func line_of_fire(from: Vector3, goal: Vector3, half_width: float) -> StrikeArea
 func is_line_shut(from: Vector3, goal: Vector3, shooter: Regiment) -> bool:
 	var line := line_of_fire(from, goal, shooter.def.friendly_fire_radius)
 	if line == null: return false
-	for r in regiments:
+	for r in friends_of(shooter):
 		if r == shooter or not r.is_alive() or not line.reaches(r.middle, r.spread + 1.0): continue
 		for i in r.soldiers.ranks: if r.soldiers.is_up(i) and line.depth(r.soldiers.at(i, clock.now)) > 0.0: return true
 	return false
 
 
-func friendly_fire(area: StrikeArea, by: RegimentDef) -> void:
-	for r in regiments:
+## hostile: the enemy army hits its own.
+func friendly_fire(area: StrikeArea, by: RegimentDef, hostile := false) -> void:
+	for r in enemies if hostile else regiments:
 		if r.def == by and by.crew > 0: continue # a crew keeps clear of its own machines
 		var dead := r.suffer(area, by.missile_damage, 5.0 if by.crew > 0 else 0.0, clock.now)
+		if hostile: continue
 		killed_by_friends += dead
 		if dead and by.crew > 0 and clock.now > _complain_at and not over:
 			_complain_at = clock.now + 8.0
 			said.emit("%s: our own %s hit us!" % [r.def.title, by.title.to_lower()])
 
 
-func is_near_commander(at: Vector2) -> bool:
-	return regiments.any(func(r: Regiment) -> bool: return r.def.aura_radius > 0.0 and r.obeys() and r.middle.distance_to(at) < r.def.aura_radius)
+func is_near_commander(me: Regiment) -> bool:
+	return friends_of(me).any(func(r: Regiment) -> bool: return r.def.aura_radius > 0.0 and r.obeys() and r.middle.distance_to(me.middle) < r.def.aura_radius)
 
 
 func charge_hit(r: Regiment, at: Vector2) -> void:
@@ -224,8 +257,12 @@ func soldiers_left() -> int:
 
 
 func nearest_regiment(from: Vector2) -> Regiment:
+	return _nearest(from, regiments)
+
+
+func _nearest(from: Vector2, among: Array[Regiment]) -> Regiment:
 	var best: Regiment = null
-	for r in regiments:
+	for r in among:
 		if not r.is_alive(): continue
 		if best == null or r.obeys() and not best.obeys(): best = r # those who run are not worth the way
 		elif r.obeys() == best.obeys() and r.middle.distance_to(from) < best.middle.distance_to(from): best = r
@@ -235,7 +272,7 @@ func nearest_regiment(from: Vector2) -> Regiment:
 ## Everything the player can attack.
 func targets() -> Array[Target]:
 	var out: Array[Target] = []
-	out.assign(boss.parts)
+	out.assign(boss.parts if boss else enemies)
 	return out
 
 
@@ -276,13 +313,14 @@ func _on_part_broke(part: BossPart) -> void:
 
 func _on_lost(r: Regiment, how: String) -> void:
 	said.emit("%s: %s" % [r.def.title, how])
-	if r.def.aura_radius > 0.0 and r.def.leader_health <= 0.0: for other in regiments: if other.obeys(): other.spirit.shock(def.rules.commander_shock)
+	if r.def.aura_radius > 0.0 and r.def.leader_health <= 0.0: for other in friends_of(r): if other.obeys(): other.spirit.shock(def.rules.commander_shock)
 	_look_for_the_end()
 
 
 func _on_routed(r: Regiment) -> void:
-	said.emit("%s: they run! Bring %s to rally them." % [r.def.title, def.hero.title if def.hero else "the standard"] if r.def.aura_radius <= 0.0 else "%s: the guard runs!" % r.def.title)
-	for other in regiments: if other != r and other.obeys() and other.middle.distance_to(r.middle) < def.rules.rout_radius: other.spirit.shock(def.rules.rout_shock)
+	if r.hostile: said.emit("%s: they run!" % r.def.title)
+	else: said.emit("%s: they run! Bring %s to rally them." % [r.def.title, def.hero.title if def.hero else "the standard"] if r.def.aura_radius <= 0.0 else "%s: the guard runs!" % r.def.title)
+	for other in friends_of(r): if other != r and other.obeys() and other.middle.distance_to(r.middle) < def.rules.rout_radius: other.spirit.shock(def.rules.rout_shock)
 	_look_for_the_end()
 
 
@@ -290,7 +328,7 @@ func _on_routed(r: Regiment) -> void:
 func _on_leader_fell(r: Regiment) -> void:
 	said.emit("%s has fallen! No more commands." % r.def.title)
 	effects.lamp(field.on_ground(r.middle, 6.0), 26.0, 1.2, Ramp.colour(r.def.cloth, 6))
-	for other in regiments: if other.obeys(): other.spirit.shock(def.rules.commander_shock)
+	for other in friends_of(r): if other.obeys(): other.spirit.shock(def.rules.commander_shock)
 
 
 ## What the player sees of a command.
@@ -326,21 +364,23 @@ func _pitch_camp() -> void:
 		tent.rotation.y = t.z
 
 
-## Lost when nobody obeys any more.
+## Lost when nobody of ours obeys any more, won when nobody of the enemy army does.
 func _look_for_the_end() -> void:
 	if regiments.all(func(r: Regiment) -> bool: return not r.obeys()): _finish(false)
+	elif not enemies.is_empty() and enemies.all(func(r: Regiment) -> bool: return not r.obeys()): _finish(true)
 
 
 func _finish(victory: bool) -> void:
 	if over: return
 	over = true
 	won = victory
-	if won:
+	if won and boss:
 		var middle := boss.global_position + Vector3(0, 6, 0)
 		for p in boss.parts: for b in p.blocks: if b.visible and not b.core_piece: effects.shed(b, middle, 14.0)
 		effects.shake = 1.6
 		effects.lamp(middle, 45.0, 1.4)
 		effects.burst(boss.flat, 11.0)
+	if won:
 		for r in regiments:
 			if r.obeys(): r.halt()
 			elif r.is_alive(): r.rally()
@@ -350,7 +390,7 @@ func _finish(victory: bool) -> void:
 func _show_marks() -> void:
 	var areas := PackedVector4Array()
 	var looks := PackedVector4Array()
-	for mark in boss.telegraph().slice(0, 8):
+	for mark in boss.telegraph().slice(0, 8) if boss else ([] as Array[Array]):
 		var a: StrikeArea = mark[0]
 		areas.append(Vector4(a.a.x, a.a.y, a.b.x, a.b.y))
 		looks.append(Vector4(a.radius, mark[1], 1.0 if a.shape == BossAttackDef.Shape.CIRCLE else 2.0, 0.0))

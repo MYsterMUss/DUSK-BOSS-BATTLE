@@ -14,10 +14,13 @@ var _picture: ImageTexture
 var _materials: Array[ShaderMaterial] = []
 var _pace := 0.0
 var _routs := false
+## Row on the ramps for the flag.
+var _flag := 0
 
 
-func setup(def: RegimentDef, soldiers: Soldiers, field: Battlefield, land: String, to_sun: Vector3) -> void:
+func setup(def: RegimentDef, soldiers: Soldiers, field: Battlefield, land: String, to_sun: Vector3, flag: int) -> void:
 	_def = def
+	_flag = flag
 	_soldiers = soldiers
 	_image = Image.create_from_data(3, soldiers.count, false, Image.FORMAT_RGBAF, soldiers.data.to_byte_array())
 	_picture = ImageTexture.create_from_image(_image)
@@ -39,7 +42,7 @@ func setup(def: RegimentDef, soldiers: Soldiers, field: Battlefield, land: Strin
 	_tell("reload", def.reload_seconds)
 	_tell("to_sun", to_sun)
 	show_pace(def.move_speed)
-	_cloth.albedo_color = Ramp.colour(def.cloth, 4)
+	_cloth.albedo_color = Ramp.colour(_flag, 4)
 	if def.aura_radius > 0.0: banner.scale = Vector3.ONE * 1.5 # the standard of the army
 
 
@@ -76,7 +79,7 @@ func _tell(name_: String, value: Variant) -> void:
 
 
 func refresh() -> void:
-	if _routs: _cloth.albedo_color = Color.WHITE if fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.3 else Ramp.colour(_def.cloth, 4)
+	if _routs: _cloth.albedo_color = Color.WHITE if fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.3 else Ramp.colour(_flag, 4)
 	if not _soldiers.changed: return
 	_soldiers.changed = false
 	_image.set_data(3, _soldiers.count, false, Image.FORMAT_RGBAF, _soldiers.data.to_byte_array())
@@ -102,7 +105,7 @@ func show_pace(pace: float) -> void:
 ## A white flag flashes while the regiment runs.
 func show_rout(on: bool) -> void:
 	_routs = on
-	_cloth.albedo_color = Ramp.colour(_def.cloth, 4)
+	_cloth.albedo_color = Ramp.colour(_flag, 4)
 
 
 func show_volley(now: float) -> void:

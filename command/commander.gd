@@ -46,7 +46,7 @@ func order_line(regiments: Array[Regiment], a: Vector2, b: Vector2) -> void:
 
 
 func order_point(regiments: Array[Regiment], at: Vector2) -> void:
-	_give(_legal(Placement.around_point(_able(regiments), at, battle.boss.flat)))
+	if not regiments.is_empty(): _give(_legal(Placement.around_point(_able(regiments), at, battle.focus(at, regiments[0].hostile))))
 
 
 func order_attack(regiments: Array[Regiment], target: Target, limb := -1) -> void:
@@ -144,7 +144,7 @@ func regiments_in(box: Rect2) -> Array[Regiment]:
 
 func target_at(screen: Vector2) -> Target:
 	var target := signs.target_at(screen)
-	return target if target else battle.boss.pick(rig.camera.project_ray_origin(screen), rig.camera.project_ray_normal(screen))
+	return target if target or battle.boss == null else battle.boss.pick(rig.camera.project_ray_origin(screen), rig.camera.project_ray_normal(screen))
 
 
 # ---- mouse and keys ----

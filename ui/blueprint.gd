@@ -20,11 +20,11 @@ func setup(hud: Hud) -> void:
 	add_child(header)
 	header.add_theme_stylebox_override("panel", UI.box(UI.INK, UI.GOLD))
 	header.custom_minimum_size.y = 48
-	UI.label(header, hud.battle.def.boss.title + "   /   Blueprint", Rect2(15, 3, 480, 42), 28, UI.GOLD)
+	UI.label(header, (hud.battle.def.boss.title if hud.battle.boss else hud.battle.def.enemy.title) + "   /   Blueprint", Rect2(15, 3, 480, 42), 28, UI.GOLD)
 	var close := UI.button(header, "Close   [I]", Rect2(508, 6, 132, 36), hide)
 	close.focus_mode = FOCUS_NONE
 	close.add_theme_font_size_override("font_size", 19)
-	for p in hud.battle.boss.parts:
+	for p in hud.battle.boss.parts if hud.battle.boss else ([] as Array[BossPart]):
 		var row := Button.new()
 		row.custom_minimum_size.y = 66
 		row.focus_mode = FOCUS_NONE

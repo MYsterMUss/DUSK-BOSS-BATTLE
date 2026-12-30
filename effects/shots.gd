@@ -9,6 +9,7 @@ class Volley:
 	var time: float
 	var target: Target
 	var by: RegimentDef
+	var hostile: bool
 	var power: float
 	var piercing: float
 	var side: float
@@ -28,9 +29,10 @@ func volley(from: PackedVector3Array, target: Target, limb: int, shooter: Regime
 	var v := Volley.new()
 	v.target = target
 	v.by = def
+	v.hostile = shooter.hostile
 	v.piercing = def.armor_piercing
 	v.side = target.side(shooter.middle, not flat)
-	var astray := minf(0.9, def.scatter + (0.0 if battle.boss.is_low() else battle.boss.def.wind * def.wind_share))
+	var astray := minf(0.9, def.scatter + (0.0 if battle.boss == null or battle.boss.is_low() else battle.boss.def.wind * def.wind_share))
 	var hits := 0
 	for start in from:
 		var goal := target.aim(battle.random)
@@ -84,7 +86,7 @@ func tick(now: float) -> void:
 		var v := _flying[k]
 		if v.time > now: continue
 		_flying.remove_at(k)
-		for area in v.danger: battle.friendly_fire(area, v.by)
+		for area in v.danger: battle.friendly_fire(area, v.by, v.hostile)
 		var heavy := v.by == null or v.by.crew > 0
 		for p in v.points: battle.effects.sparks(p, 5 if heavy else 1, 9.0 if heavy else 5.0)
 		if heavy: for p in v.points: battle.effects.chips(p, 5)

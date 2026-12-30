@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+
+[resource]
+script = ExtResource("def")
+id = &"foe_hammers"
+title = "Enemy hammers"
+advice = "Slow and heavy. Shoot them on the way, then go around."
+formation = ExtResource("form")
+role = 0
+unit_count = 80
+hp_per_soldier = 165.0
+armor = 65.0
+mass = 1.7
+move_speed = 4.4
+melee_attack = 30.0
+melee_reach = 2.1
+melee_defense = 26.0
+charge_bonus = 18.0
+brace_multiplier = 1.8
+armor_piercing = 0.6
+base_leadership = 78.0
+fatigue_drain = 1.2
+sprite_row = 6
+cloth = 20

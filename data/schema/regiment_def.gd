@@ -13,6 +13,9 @@ enum Arc { NONE, FLAT_LOS, HIGH_ARC }
 @export var formation: FormationDef
 @export var formations: Array[FormationDef]
 
+## What helps against it. Only for regiments of an enemy army.
+@export var advice := ""
+
 @export_group("Body")
 @export var unit_count := 120
 @export var hp_per_soldier := 100.0
@@ -21,6 +24,8 @@ enum Arc { NONE, FLAT_LOS, HIGH_ARC }
 @export var mass := 1.0
 ## Units of ground a second. A soldier is 1.75 units tall.
 @export var move_speed := 4.5
+## On horseback: spears do more harm to it.
+@export var mounted := false
 
 @export_group("Melee")
 @export var melee_attack := 10.0

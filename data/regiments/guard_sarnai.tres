@@ -22,6 +22,7 @@ unit_count = 20
 hp_per_soldier = 165.0
 armor = 34.0
 move_speed = 9.8
+mounted = true
 melee_attack = 26.0
 melee_reach = 3.2
 melee_defense = 24.0

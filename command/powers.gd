@@ -51,7 +51,7 @@ func can(p: PowerDef, chosen: Array[Regiment]) -> bool:
 
 func reaches_giant(p: PowerDef) -> bool:
 	var from := bearer()
-	return from != null and battle.boss.is_fighting() and from.middle.distance_to(battle.boss.flat) < p.distance
+	return from != null and battle.boss != null and battle.boss.is_fighting() and from.middle.distance_to(battle.boss.flat) < p.distance
 
 
 ## The part a blow from the sky falls on: what the chosen regiments attack, or else what everybody shoots at.

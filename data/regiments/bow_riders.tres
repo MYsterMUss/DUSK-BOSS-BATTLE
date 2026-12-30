@@ -17,6 +17,7 @@ hp_per_soldier = 115.0
 armor = 14.0
 mass = 2.0
 move_speed = 9.0
+mounted = true
 melee_attack = 8.0
 melee_reach = 2.4
 melee_defense = 12.0

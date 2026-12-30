@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ArmyDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/army_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="reg"]
+[ext_resource type="Resource" path="res://data/regiments/foe_bows.tres" id="bows"]
+[ext_resource type="Resource" path="res://data/regiments/foe_riders.tres" id="riders"]
+[ext_resource type="Resource" path="res://data/regiments/foe_spears.tres" id="spears"]
+[ext_resource type="Resource" path="res://data/regiments/foe_swords.tres" id="swords"]
+
+[resource]
+script = ExtResource("def")
+id = &"grey_levy"
+title = "The Grey Levy"
+hint = "A bit of everything. Watch its riders."
+first_level = 1
+regiments = Array[ExtResource("reg")]([ExtResource("spears"), ExtResource("swords"), ExtResource("bows"), ExtResource("spears"), ExtResource("riders"), ExtResource("bows"), ExtResource("swords"), ExtResource("riders")])

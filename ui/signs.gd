@@ -28,7 +28,7 @@ func set_box(b: Rect2) -> void:
 
 func _process(_delta: float) -> void:
 	_rings.clear()
-	if battle.boss and not battle.over:
+	if not battle.over:
 		for p in battle.targets():
 			if not p.is_open(): continue
 			for limb in p.limb_count():
@@ -91,21 +91,22 @@ func _draw() -> void:
 			if r.is_inspired(): draw_rect(Rect2(flag - Vector2(3, 3), Vector2(46, 17)), Color(0.37, 0.9, 0.88), false, 2.0)
 			if r.is_braced(): draw_rect(Rect2(flag - Vector2(1, 1), Vector2(42, 13)), Color(0.35, 0.68, 1.0), false, 2.0)
 	for ring in _rings:
-		var p := ring.target as BossPart
+		var target := ring.target
+		var p := target as BossPart # or null, when it is a regiment
 		var at := ring.at
-		var hot := battle.pointed == p
-		var aimed := battle.regiments.any(func(r: Regiment) -> bool: return r.is_alive() and r.target == p and r.limb == ring.limb)
-		var colour := Color(1.0, 0.36, 0.66) if p.def.vital else Color(1.0, 0.72, 0.2)
+		var hot := battle.pointed == target
+		var aimed := battle.regiments.any(func(r: Regiment) -> bool: return r.is_alive() and r.target == target and r.limb == ring.limb)
+		var colour := Color(0.95, 0.27, 0.22) if p == null else Color(1.0, 0.36, 0.66) if p.def.vital else Color(1.0, 0.72, 0.2)
 		var r := RING + (3.0 if hot else 0.0)
 		draw_arc(at, r, 0, TAU, 40, INK, 9.0)
 		draw_arc(at, r, 0, TAU, 40, Color(0.32, 0.26, 0.30), 4.0)
-		draw_arc(at, r, -PI / 2, -PI / 2 + TAU * maxf(p.share(), 0.02), 40, PALE if hot else colour, 4.0)
-		if p.def.posture > 0.0 and p.posture < p.def.posture * 0.98: draw_arc(at, r + 7.0, -PI / 2, -PI / 2 + TAU * maxf(0.0, 1.0 - p.posture / p.def.posture), 40, Color(0.35, 0.68, 1.0), 3.0)
+		draw_arc(at, r, -PI / 2, -PI / 2 + TAU * maxf(target.share(), 0.02), 40, PALE if hot else colour, 4.0)
+		if p and p.def.posture > 0.0 and p.posture < p.def.posture * 0.98: draw_arc(at, r + 7.0, -PI / 2, -PI / 2 + TAU * maxf(0.0, 1.0 - p.posture / p.def.posture), 40, Color(0.35, 0.68, 1.0), 3.0)
 		draw_circle(at, 3.5, INK)
 		draw_circle(at, 2.0, PALE if hot or aimed else colour)
 		if aimed: for k in 4: draw_line(at + Vector2.from_angle(k * PI / 2) * (r + 4), at + Vector2.from_angle(k * PI / 2) * (r + 10), PALE, 3.0)
 		if hot:
-			var text := p.def.title + _how_well(p)
+			var text := target.title() + (_how_well(p) if p else "")
 			var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 			draw_string_outline(font, at + Vector2(-wide / 2, -r - 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 8, INK)
 			draw_string(font, at + Vector2(-wide / 2, -r - 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, PALE)
