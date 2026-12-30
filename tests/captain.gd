@@ -200,16 +200,17 @@ func _stand(r: Regiment, at: Vector2) -> void:
 	if r.order == Regiment.Order.ATTACK or r.placement.middle.distance_to(at) > 3.0: commander.order_point([r] as Array[Regiment], at)
 
 
-## Gives everybody his place once: spears in the middle of the front, swords beside them, riders outside. The hero stands between the bows.
+## Gives everybody his place once: spears in the middle of the front, swords beside them, riders outside. The hero stands between the bows, ballistas on the wings.
 func _take_posts() -> void:
 	if style != Style.LINES:
 		commander.order_formation(_some([RegimentDef.Role.SPEAR]), &"shieldwall")
-		commander.order_formation(_some([RegimentDef.Role.CAVALRY]), &"wedge")
+		commander.order_formation(_some([RegimentDef.Role.INFANTRY, RegimentDef.Role.CAVALRY]), &"wedge")
 		commander.order_formation(_some([RegimentDef.Role.SKIRMISHER]), &"firing_line")
 	var rows: Array[Array] = [
 		_some([RegimentDef.Role.SPEAR]) + _some([RegimentDef.Role.INFANTRY]) + _some([RegimentDef.Role.CAVALRY]),
 		_some([RegimentDef.Role.COMMANDER]) + _some([RegimentDef.Role.SKIRMISHER]),
-		_some([RegimentDef.Role.DIRECT_ARTILLERY, RegimentDef.Role.ARC_ARTILLERY])]
+		_some([RegimentDef.Role.ARC_ARTILLERY])]
+	var wing := 0.0
 	for r: Regiment in rows[0]: _front = minf(_front, r.middle.y)
 	if _front == INF: _front = 10.0
 	for k in rows.size():
@@ -221,6 +222,12 @@ func _take_posts() -> void:
 			if i == 0: ends = [wide * 0.5, wide * 0.5]
 			else: ends[way] += wide
 			_posts[r] = Vector2(0.0 if i == 0 else (ends[way] - wide * 0.5) * (1 if way else -1), k * BEHIND)
+			wing = maxf(wing, ends[way])
+	var flat := _some([RegimentDef.Role.DIRECT_ARTILLERY])
+	for i in flat.size(): # ballistas shoot flat: outside, where none of ours stands before them
+		var wide := flat[i].form.width(flat[i].form.default_files(flat[i].count())) + 2.5
+		if i % 2 == 0: wing += wide
+		_posts[flat[i]] = Vector2((wing - wide * 0.5) * (1 if i % 2 else -1), BEHIND * 0.5)
 
 
 ## As _command(), but "in melee" takes the place of "a blow is about to land".
@@ -277,6 +284,9 @@ func _hold_off(r: Regiment, near: float, far: float) -> void:
 
 ## Plays until somebody wins. Returns the seconds it took.
 func play(limit := 420.0, step := 1.0 / 30.0) -> float:
+	if not battle.enemies.is_empty() and style not in [Style.PASSIVE, Style.RUSH]: # before the start everybody stands at once where he is put
+		_take_posts()
+		for r in battle.regiments: _stand(r, Vector2(0, _front) + _posts[r])
 	battle.begin()
 	while not battle.over and battle.clock.now < limit:
 		think()

@@ -44,6 +44,36 @@ func test_they_stop_front_to_front(t) -> void:
 	t.check(gap > 0.0 and gap < 3.4, "their fronts are %.1f apart" % gap)
 
 
+## The last men of a regiment stand in fewer ranks than a full one, and not all ranks are full.
+func test_regiments_with_few_men_left_still_reach_each_other(t) -> void:
+	for theirs: String in ["foe_bows", "foe_swords", "foe_spears"]:
+		for left: Vector2i in [Vector2i(6, 28), Vector2i(21, 18), Vector2i(12, 46), Vector2i(30, 16)]:
+			var b: Battle = t.skirmish(["swordsmen"], [theirs], 20.0)
+			b.begin()
+			for side in 2:
+				var r: Regiment = [b.regiments, b.enemies][side][0]
+				for k in range(left[side], r.count()): r.soldiers.hp[r.soldiers.ranks[k]] = 0.0
+				r._gaps = true
+			t.run(b, 3.0)
+			b.regiments[0].attack(b.enemies[0])
+			t.check(t.until(b, b.enemies[0].is_struck, 12.0), "%d swordsmen stand before %d %s and do nothing" % [left.x, left.y, theirs])
+			b.free()
+
+
+## At the edge of the field nobody can stand in full ranks, so the shape of a regiment does not say where its men are.
+func test_an_enemy_pressed_against_the_edge_is_reached(t) -> void:
+	for mine: String in ["swordsmen", "lancers", "hammerers"]:
+		for corner: Vector2 in [Vector2(-88, -88), Vector2(-88, -40), Vector2(0, -90)]:
+			var b: Battle = t.skirmish([mine], ["foe_spears"], 20.0)
+			var e := b.enemies[0]
+			e.move_to(Placement.new(e.form, corner, Vector2(1, 0), 15))
+			b.regiments[0].move_to(Placement.new(b.regiments[0].form, corner * 0.7, Vector2(-1, 0), 15))
+			b.begin()
+			b.regiments[0].attack(e)
+			t.check(t.until(b, e.is_struck, 20.0), "%s stand before men at %s and do nothing" % [mine, corner])
+			b.free()
+
+
 func test_a_regiment_without_an_order_strikes_back(t) -> void:
 	for mine: String in ["swordsmen", "skirmishers"]:
 		var b: Battle = t.skirmish([mine], ["foe_swords"], 20.0)

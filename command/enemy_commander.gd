@@ -9,6 +9,8 @@ const REACHED := 20.0 ## or so near that the way around is not worth it
 
 var battle: Battle
 var _wait := 0.0
+## How long nobody but bows has been left.
+var _only_bows := 0.0
 ## Riders on their way around, and whom they are after.
 var _prey: Dictionary[Regiment, Regiment] = {}
 
@@ -22,9 +24,11 @@ func tick(dt: float) -> void:
 	if _wait > 0.0: return
 	_wait += battle.def.rules.enemy_thinks
 	var free: Array[Regiment] = []
+	_only_bows = 0.0 if battle.enemies.any(func(r: Regiment) -> bool: return r.obeys() and not r.def.is_ranged()) else _only_bows + battle.def.rules.enemy_thinks
 	for r in battle.enemies:
 		if not r.obeys() or r.is_blind(): continue
 		if r.def.mounted: _ride(r)
+		elif r.def.is_ranged() and _only_bows > battle.def.rules.enemy_patience: _run_in(r)
 		elif r.def.is_ranged(): _attack(r, _nearest(r))
 		elif not _meets_riders(r) and not _engages(r): free.append(r)
 	_advance(free)
@@ -43,6 +47,17 @@ func _nearest(to: Regiment, among: Array[Regiment] = _foes()) -> Regiment:
 ## Only when it is new, or a regiment would never come to rest.
 func _attack(r: Regiment, foe: Regiment) -> void:
 	if foe and (r.target != foe or r.order != Regiment.Order.ATTACK): battle.commander.order_attack([r] as Array[Regiment], foe)
+
+
+## Right in among the nearest: whoever stands next to an enemy strikes, also without an order to attack.
+func _run_in(r: Regiment) -> void:
+	var foe := _nearest(r)
+	if foe == null: return
+	var spot := Vector2.INF # where somebody stands, for the middle of a few machines is empty
+	for i in foe.soldiers.ranks:
+		var at := foe.soldiers.at(i, battle.clock.now)
+		if at.distance_to(r.middle) < spot.distance_to(r.middle): spot = at
+	if r.order != Regiment.Order.MOVE or r.placement.middle.distance_to(spot) > r.def.melee_reach: battle.commander.order_point([r] as Array[Regiment], spot)
 
 
 ## Spears turn to riders before those reach somebody else.

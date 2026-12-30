@@ -51,6 +51,7 @@ enemy_step = 14.0
 enemy_engage = 24.0
 enemy_sees_riders = 28.0
 enemy_wing = 30.0
+enemy_patience = 45.0
 resolve_start = 40.0
 resolve_grows = 1.0
 resolve_for_part = 25.0

@@ -85,6 +85,8 @@ extends Resource
 @export var enemy_sees_riders := 28.0
 ## How far its riders keep to the side on their way around.
 @export var enemy_wing := 30.0
+## Seconds that its last bows shoot before they close in and fight by hand. Else a battle could take ten minutes to end.
+@export var enemy_patience := 45.0
 
 @export_group("Commands")
 ## Resolve at the start, for each second of battle, and for each part that breaks. The commands of the standard cost it.

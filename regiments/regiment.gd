@@ -55,6 +55,8 @@ var _run_from := Vector2.ZERO
 var _charge := 0.0
 ## Its soldiers strike at another regiment.
 var _in_melee := false
+## How much nearer than usual it stands to its target, because nobody could reach it from there.
+var _closer := 0.0
 ## Commands that still work on it, and until when. Different ones add up.
 var _powers: Dictionary[PowerDef, float] = {}
 
@@ -175,14 +177,19 @@ func face_towards(from: Vector2) -> Vector2:
 	var way := from - middle
 	var x := way.dot(right)
 	var y := way.dot(ahead)
-	if absf(x) / half_size_along(right) > absf(y) / half_size_along(ahead): return right * signf(x)
+	if absf(x) / maxf(0.5, half_size_along(right)) > absf(y) / maxf(0.5, half_size_along(ahead)): return right * signf(x)
 	return ahead if y >= 0.0 else -ahead
 
 
-## Half its depth or half its width, for a way that face_towards() returned.
+## How far its outermost rank or file is from its middle, for a way that face_towards() returned. The last rank is often not full,
+## then the middle of the men is nearer to the front.
 func half_size_along(way: Vector2) -> float:
-	var files := form.clamp_files(placement.files, count())
-	return maxf(0.5, (form.depth(files, count()) if absf(way.dot(placement.forward)) > 0.7 else form.width(files)) * 0.5)
+	var ahead := way.dot(placement.forward)
+	if absf(ahead) <= 0.7: return form.width(mini(placement.files, count())) * 0.5
+	var sizes := form.rank_sizes(placement.files, count())
+	var before := 0.0 # ranks between the front and the middle
+	for k in sizes.size(): before += float(k * sizes[k]) / count()
+	return (before if ahead > 0.0 else sizes.size() - 1 - before) * form.rank_spacing
 
 
 # ---- what the hero of the other army does to it ----
@@ -626,7 +633,9 @@ func _face_up(foe: Regiment, fresh: bool) -> Placement:
 	var files := form.default_files(count())
 	var deep := 0.0 if form.shape == FormationDef.Shape.WEDGE else form.depth(files, count()) * 0.5 # a wedge goes right in
 	var out := foe.face_towards(middle)
-	var stand := foe.half_size_along(out) + battle.def.rules.melee_gap + deep
+	if fresh: _closer = 0.0
+	elif not is_fighting() and battle.clock.now > _arrive + 2.0 * STRIKE_EVERY: _closer += 0.6 # men who are squeezed or scattered do not stand where their ranks should be
+	var stand := maxf(0.0, foe.half_size_along(out) + battle.def.rules.melee_gap + deep - _closer)
 	var free := maxf(0.0, (middle - foe.middle).dot(out) - stand)
 	if foe.target == self and foe.is_marching(): stand += free * 0.5 # both come: they meet halfway instead of running through each other
 	var at := foe.middle + out * stand + out.orthogonal() * battle.beside(self, out)

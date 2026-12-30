@@ -54,5 +54,16 @@ func test_the_same_seed_gives_the_same_battle(t) -> void:
 func test_it_comes_even_when_nobody_does_anything(t) -> void: # Review Focus 5
 	for theirs: Array in [["foe_bows"], ["foe_riders", "foe_bows"], ["foe_spears", "foe_hammers"]]:
 		var b := _think(t, ["swordsmen", "skirmishers"], theirs, 80.0)
-		t.check(t.until(b, func() -> bool: return b.over, 900.0), "no end against %s" % [theirs])
+		t.check(t.until(b, func() -> bool: return b.over, 300.0), "no end against %s" % [theirs])
 		b.free()
+
+
+## Between two machines there is room for a man. He has to go to one of them.
+func test_the_last_archer_reaches_the_last_two_machines(t) -> void:
+	var b := _think(t, ["trebuchet_battery"], ["foe_bows"], 20.0)
+	for r: Regiment in [b.regiments[0], b.enemies[0]]:
+		for k in range(2 if r.def.crew > 0 else 1, r.count()): r.soldiers.hp[r.soldiers.ranks[k]] = 0.0
+		r._gaps = true
+	b.enemy_commander._only_bows = b.def.rules.enemy_patience
+	t.check(t.until(b, func() -> bool: return b.over or b.enemies[0].is_fighting(), 60.0), "he stands between them and does nothing")
+	b.free()
