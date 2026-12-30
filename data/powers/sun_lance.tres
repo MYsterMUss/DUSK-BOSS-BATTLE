@@ -6,8 +6,10 @@
 script = ExtResource("def")
 id = &"sun_lance"
 title = "Sun Lance"
-text = "Strike the giant for 2800 damage through armour."
+text = "Strike the giant for 2800 damage through armour. On a regiment it hurts everybody near its middle, friends too."
 reach = 4
 strikes = 2800
 pierces = 1.0
+strike_harm = 110.0
+strike_radius = 5.0
 cost = 35

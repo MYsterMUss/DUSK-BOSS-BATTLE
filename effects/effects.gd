@@ -95,8 +95,8 @@ func show_beam(from: Vector3, tip: Vector3, on: bool) -> void:
 	beam_lamp.global_position = tip + Vector3(0, 2.5, 0)
 
 
-## Chains from the ground to the body of a giant.
-func chain(boss: Boss, seconds: float) -> void:
+## Chains from the ground to the body of a giant, or over a regiment. foot: returns the middle on the ground, top: where they end.
+func chain(foot_of: Callable, top_of: Callable, seconds: float) -> void:
 	var nodes: Array[Node3D] = []
 	for k in 6:
 		var c := MeshInstance3D.new()
@@ -104,23 +104,23 @@ func chain(boss: Boss, seconds: float) -> void:
 		c.material_override = preload("res://art/prop.tres")
 		add_child(c)
 		nodes.append(c)
-		var foot := boss.flat + Vector2.from_angle(k * TAU / 6.0 + 0.3) * 12.0
+		var foot: Vector2 = foot_of.call() + Vector2.from_angle(k * TAU / 6.0 + 0.3) * 12.0
 		c.set_meta(&"foot", foot)
 		dust(foot, 1.2, 4)
 	(nodes[0] as MeshInstance3D).material_override.set_shader_parameter("ramps", load("res://art/ramps_%s.png" % battle.def.land))
 	_spells.append({ nodes = nodes, until = battle.clock.now + seconds, does = func() -> void:
-		var top := boss.rig.emitter()
+		var top: Vector3 = top_of.call()
 		for c in nodes:
 			var foot := battle.field.on_ground(c.get_meta(&"foot"))
 			var way := top - foot
 			c.global_transform = Transform3D(Basis.looking_at(-way.normalized()) * Basis.from_scale(Vector3(1, 1, way.length() / Machines.CHAIN)), foot) })
 
 
-## Mist around its head: it sees nobody.
-func fog(boss: Boss, seconds: float) -> void:
+## Mist around the head of a giant, or over a regiment: it sees nobody.
+func fog(top_of: Callable, seconds: float) -> void:
 	var none: Array[Node3D] = []
 	_spells.append({ nodes = none, until = battle.clock.now + seconds, does = func() -> void:
-		var top := boss.rig.emitter()
+		var top: Vector3 = top_of.call()
 		for k in 2:
 			var way := Vector2.from_angle(battle.random.randf() * TAU) * battle.random.randf_range(2.0, 8.0)
 			puff(top + Vector3(way.x, battle.random.randf_range(-5.0, 3.0), way.y), Vector3(-way.y, 0.6, way.x) * 0.5, battle.random.randf_range(1.4, 2.6), 1.6, Ramp.CAP) })

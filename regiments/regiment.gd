@@ -115,7 +115,7 @@ func _in_stride() -> bool:
 
 
 func is_fighting() -> bool:
-	return battle.clock.now - _hit_at < STRIKE_EVERY * 1.5
+	return battle.clock.now - _hit_at < STRIKE_EVERY * 1.5 / _inspired(&"slows")
 
 
 ## Others hit it by hand.
@@ -181,6 +181,28 @@ func half_size_along(way: Vector2) -> float:
 	return maxf(0.5, (form.depth(files, count()) if absf(way.dot(placement.forward)) > 0.7 else form.width(files)) * 0.5)
 
 
+# ---- what the hero of the other army does to it ----
+
+func _under(does: StringName) -> bool:
+	for p in _powers: if _powers[p] > battle.clock.now and p.get(does): return true
+	return false
+
+
+## Nobody can leave his place.
+func is_held() -> bool:
+	return _under(&"holds")
+
+
+## It does not shoot or begin an attack.
+func is_blind() -> bool:
+	return _under(&"blinds")
+
+
+## One word for the player, or nothing.
+func plight() -> String:
+	return "Held" if is_held() else "Blind" if is_blind() else "Slowed" if _inspired(&"slows") < 1.0 else "Exposed" if _inspired(&"exposes") > 1.0 else ""
+
+
 # ---- orders ----
 
 func move_to(where: Placement) -> void:
@@ -196,7 +218,7 @@ func move_to(where: Placement) -> void:
 
 ## Without a limb it takes the nearest one.
 func attack(what: Target, which_limb := -1) -> void:
-	if not obeys(): return
+	if not obeys() or is_blind(): return
 	order = Order.ATTACK
 	target = what
 	limb = which_limb if which_limb >= 0 else what.nearest_limb(middle)
@@ -241,13 +263,14 @@ func tick(dt: float, now: float) -> void:
 			else: _send(false)
 	if not battle.fighting(): return
 	_feel(dt)
+	if not _powers.is_empty() and (order != Order.ROUT or battle.boss == null): _end_powers(now) # chains may hold one that runs
 	if order == Order.ROUT:
-		if now >= _arrive and not _gaps and not soldiers.is_anybody_in_the_air(): _leave()
+		if now >= _arrive and not is_held() and not _gaps and not soldiers.is_anybody_in_the_air(): _leave()
 		return
-	if not _powers.is_empty(): _end_powers(now)
 	_charge = maxf(0.0, _charge - dt / battle.def.rules.charge_seconds)
-	_shoot(dt, now)
-	_melee(dt, now)
+	var pace := _inspired(&"slows")
+	_shoot(dt * pace, now)
+	_melee(dt * pace, now)
 
 
 func _process(_delta: float) -> void:
@@ -263,7 +286,7 @@ func suffer(area: StrikeArea, damage: float, knockback: float, now: float, attac
 	var aimed := attack_def != null or part != null # what falls on it by chance has no direction
 	var flank := aimed and is_flank(battle.boss.flat)
 	var armor := armor_from(battle.boss.flat, not beam) if aimed else def.armor + def.melee_defense * spirit.defense()
-	var hard := damage * (form.beam_harm if beam else form.blow_harm) * _inspired(&"harm") * 100.0 / (100.0 + armor)
+	var hard := damage * (form.beam_harm if beam else form.blow_harm) * _inspired(&"harm") * _inspired(&"exposes") * 100.0 / (100.0 + armor)
 	var braced := is_braced()
 	var back := _inspired(&"reflect")
 	var thorns := back > 1.0 # they hold as if they were braced
@@ -299,6 +322,7 @@ func suffer(area: StrikeArea, damage: float, knockback: float, now: float, attac
 
 ## Arrows hit men here and there. A bolt or a stone hurts everybody of this army where it comes down, whoever it was meant for.
 func land(volley: Shots.Volley) -> void:
+	if volley.star: return battle.star_falls(middle, volley.star)
 	if volley.hits == 0: return
 	var rules := battle.def.rules
 	var each := volley.power / volley.hits
@@ -320,7 +344,7 @@ func take_blows(who: PackedInt32Array, each: float, piercing: float, by: Regimen
 
 func _wound(who: PackedInt32Array, each: float, armor: float, from: Vector2) -> int:
 	var now := battle.clock.now
-	var hard := each * _inspired(&"harm") * 100.0 / (100.0 + armor)
+	var hard := each * _inspired(&"harm") * _inspired(&"exposes") * 100.0 / (100.0 + armor)
 	var led := def.leader_health > 0.0 and soldiers.hp[0] > 0.0
 	var dead := 0
 	for i in who:
@@ -413,6 +437,7 @@ func rally() -> void:
 
 ## Away from the foe to the edge of the field, each man for himself.
 func _run() -> void:
+	if is_held(): return # it runs when the chains end
 	var now := battle.clock.now
 	var foe := battle.focus(middle, hostile)
 	var way := (middle - foe).normalized() if middle.distance_to(foe) > 0.1 else Vector2(0, -1 if hostile else 1)
@@ -447,7 +472,8 @@ func feel_power(p: PowerDef) -> void:
 		if soldiers.raise(ceili(fallen * p.revives), def.hp_per_soldier * 0.7, battle.clock.now, 1 if def.leader_health > 0.0 else 0) > 0: _gaps = true
 	if p.seconds > 0.0:
 		_powers[p] = battle.clock.now + p.seconds
-		if p.speed != 1.0: _change_pace()
+		if p.speed != 1.0 or p.slows != 1.0: _change_pace()
+		if p.holds: _stop()
 
 
 ## Some command works on it now.
@@ -467,7 +493,17 @@ func _end_powers(now: float) -> void:
 	for p: PowerDef in _powers.keys():
 		if _powers[p] > now: continue
 		_powers.erase(p)
-		if p.speed != 1.0: _change_pace()
+		if p.speed != 1.0 or p.slows != 1.0: _change_pace()
+		if not p.holds or is_held(): continue
+		if order == Order.ROUT: _run()
+		else: _send(true)
+
+
+## Everybody stays where he is.
+func _stop() -> void:
+	var now := battle.clock.now
+	_arrive = now
+	for i in soldiers.ranks: if soldiers.is_up(i): soldiers.march(i, soldiers.at(i, now), now, 1.0, Vector2(soldiers.data[i * Soldiers.STRIDE + 8], soldiers.data[i * Soldiers.STRIDE + 9]))
 
 
 ## Everybody goes on to the same place, faster or slower.
@@ -489,6 +525,7 @@ func _strength() -> float:
 
 ## Two words for its card.
 func doing() -> String:
+	if plight(): return plight()
 	if order == Order.ROUT: return "Running!"
 	if is_blocked: return "Line blocked"
 	if order == Order.ATTACK and target: return "To " + target.title().to_lower() if is_marching() else target.title()
@@ -517,7 +554,7 @@ func _places() -> PackedVector2Array:
 
 
 func _pace() -> float:
-	return def.move_speed * spirit.speed() * _inspired(&"speed") * (1.0 if order == Order.ROUT else form.speed)
+	return def.move_speed * spirit.speed() * _inspired(&"speed") * _inspired(&"slows") * (1.0 if order == Order.ROUT else form.speed)
 
 
 ## Before the battle a regiment stands where it is put at once.
@@ -534,6 +571,7 @@ func _deploy() -> void:
 ## Send everybody who is not on his way there already to his place. sort: give the places out again.
 ## marches: the regiment as a whole is on its way until the last one arrives. Filling gaps does not count.
 func _send(sort: bool, marches := sort) -> void:
+	if is_held(): return # they go when the chains end
 	var now := battle.clock.now
 	var pace := _pace()
 	if sort: soldiers.sort_ranks(now, (placement.middle - middle).normalized() if placement.ring > 0.0 else placement.forward, form.rank_sizes(placement.files, count()))
@@ -631,7 +669,7 @@ func _close_in(goal: Vector2, fresh: bool) -> Placement:
 func _shoot(dt: float, now: float) -> void:
 	if not def.is_ranged(): return
 	_reload -= dt
-	if _reload > 0.0 or is_marching() and not def.shoots_moving or is_fighting() or is_struck(): return
+	if is_blind() or _reload > 0.0 or is_marching() and not def.shoots_moving or is_fighting() or is_struck(): return
 	var what: Target = target if order == Order.ATTACK else battle.boss.default_part() if battle.boss else battle.nearest_foe(self)
 	if what is BossPart and not what.is_open(): what = battle.boss.guard_of(what)
 	if what == null or not what.is_open(): return
@@ -729,6 +767,8 @@ func _strike_at(foe: Regiment, now: float) -> bool:
 	if _begin_blows(foe.middle, now) and foe.is_braced() and not foe.is_flank(middle): # it runs into their spears
 		take_blows(hands, (foe.def.melee_attack + (foe.def.anti_large_bonus if def.mounted else 0.0)) * foe.form.brace * rules.brace_on_men, foe.def.armor_piercing, foe)
 	foe.take_blows(struck, _blow(foe.def.mounted) * rules.melee_on_men, def.armor_piercing, self)
+	var back := foe._inspired(&"reflect") - 1.0
+	if back > 0.0: take_blows(hands, foe._blow(def.mounted) * rules.melee_on_men * back, foe.def.armor_piercing, foe)
 	_in_melee = true
 	view.show_fight(foe.middle, foe.spread + def.melee_reach, true)
 	return true

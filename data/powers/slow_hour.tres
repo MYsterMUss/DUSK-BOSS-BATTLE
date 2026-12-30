@@ -6,7 +6,7 @@
 script = ExtResource("def")
 id = &"slow_hour"
 title = "Slow the hour"
-text = "For 7 seconds time runs at half its pace for the giant."
+text = "For 7 seconds time runs at half its pace for the giant or one enemy regiment."
 cost = 45.0
 reach = 4
 distance = 60.0

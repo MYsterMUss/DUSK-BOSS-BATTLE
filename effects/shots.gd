@@ -18,6 +18,8 @@ class Volley:
 	var points: PackedVector3Array
 	## Where each hit of a machine comes down.
 	var spots: PackedVector2Array
+	## The command that called it down, or null.
+	var star: PowerDef
 	## Ground on which friends are hurt when it lands.
 	var danger: Array[StrikeArea] = []
 
@@ -64,13 +66,14 @@ func volley(from: PackedVector3Array, target: Target, limb: int, shooter: Regime
 
 
 ## A star that a hero calls down on one target. The harm lands with it.
-func call_star(target: Target, power: float, piercing: float, now: float) -> void:
+func call_star(target: Target, power: PowerDef, now: float) -> void:
 	var goal := target.heart(0)
 	var from := goal + Vector3(-22, 60, -18)
 	var v := Volley.new()
 	v.target = target
-	v.power = power
-	v.piercing = piercing
+	v.star = power
+	v.power = power.strikes
+	v.piercing = power.pierces
 	v.side = 1.0
 	v.time = now + 0.9
 	v.points = PackedVector3Array([goal, goal, goal])

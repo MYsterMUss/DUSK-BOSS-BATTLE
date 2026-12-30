@@ -72,7 +72,7 @@ func order_formation(regiments: Array[Regiment], id: StringName) -> void:
 func order_power(p: PowerDef) -> void:
 	if battle.powers.use(p, _able(selected)) or not battle.fighting(): return
 	if battle.powers.bearer() == null: battle.said.emit("There is nobody left to give commands.")
-	elif p.reach == PowerDef.Reach.GIANT and battle.powers.resolve >= p.cost: battle.said.emit("%s is too far from the giant." % battle.powers.bearer().def.title)
+	elif p.reach == PowerDef.Reach.GIANT and battle.powers.resolve >= p.cost: battle.said.emit("%s is too far from the enemy." % battle.powers.bearer().def.title)
 	elif battle.powers.resolve < p.cost: battle.said.emit("%s needs %d resolve." % [p.title, p.cost])
 	else: battle.said.emit("Choose a regiment first." if p.reach == PowerDef.Reach.CHOSEN else "Nobody is near enough.")
 

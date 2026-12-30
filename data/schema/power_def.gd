@@ -10,6 +10,7 @@ enum Reach { STANDARD, CHOSEN, SHOOTERS, ARMY, GIANT }
 @export var text := ""
 @export var cost := 25.0
 ## Who feels it: everybody near the standard, the chosen regiments, everybody who shoots, the whole army, or the giant.
+## In a battle between armies the giant stands for one enemy regiment.
 @export var reach := Reach.STANDARD
 ## Near the standard means this many times its aura.
 @export var wide := 1.5
@@ -29,6 +30,9 @@ enum Reach { STANDARD, CHOSEN, SHOOTERS, ARMY, GIANT }
 ## A blow from the sky on the part that is aimed at.
 @export var strikes := 0.0
 @export_range(0.0, 1.0) var pierces := 0.8
+## The same blow on a regiment: harm to a man in the middle of the circle, and how wide it is. Friends are hurt, too.
+@export var strike_harm := 0.0
+@export var strike_radius := 0.0
 
 @export_group("For a while")
 @export var seconds := 0.0
@@ -40,8 +44,8 @@ enum Reach { STANDARD, CHOSEN, SHOOTERS, ARMY, GIANT }
 ## A blow of the giant comes back this many times, as if they were braced.
 @export var reflect := 1.0
 
-@export_group("For a while, on the giant")
-## It cannot walk or charge, and a flying one is pulled down.
+@export_group("For a while, on the giant or an enemy regiment")
+## It cannot walk or charge, and a flying one is pulled down. A held regiment still strikes and shoots.
 @export var holds := false
 ## It finds nobody to strike at.
 @export var blinds := false
@@ -57,6 +61,7 @@ func problems() -> PackedStringArray:
 	if leadership <= 0.0 and stamina <= 0.0 and not rallies and not reloads and revives <= 0.0 and heals <= 0.0 and strikes <= 0.0 and seconds <= 0.0: out.append("it does nothing")
 	if (harm != 1.0 or strength != 1.0) and seconds <= 0.0: out.append("its effect lasts no time")
 	if works_on_giant() != (reach == Reach.GIANT): out.append("what it does and whom it reaches do not fit")
+	if strikes > 0.0 and (strike_harm <= 0.0 or strike_radius <= 0.0): out.append("it strikes, but does nothing to a regiment")
 	return out
 
 

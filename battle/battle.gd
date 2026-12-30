@@ -21,6 +21,7 @@ const REGIMENT := preload("res://regiments/regiment.tscn")
 @onready var effects: Effects = $Effects
 @onready var army: Node3D = $Army
 @onready var sun: DirectionalLight3D = $Sun
+@onready var commander: Commander = $Commander
 
 var random := RandomNumberGenerator.new()
 ## The army of the player.
@@ -223,6 +224,17 @@ func friendly_fire(area: StrikeArea, by: RegimentDef, hostile := false) -> void:
 			said.emit("%s: our own %s hit us!" % [r.def.title, by.title.to_lower()])
 
 
+## A star comes down on a regiment: it hurts everybody there, of both armies.
+func star_falls(at: Vector2, star: PowerDef) -> void:
+	var area := StrikeArea.circle(at, star.strike_radius)
+	for r in regiments + enemies: r.suffer(area, star.strike_harm, 6.0, clock.now)
+	field.fell(at, area.radius * 0.6, effects)
+	effects.shake = maxf(effects.shake, 0.8)
+	effects.burst(at, area.radius * 0.75)
+	effects.dust(at, area.radius, 24)
+	effects.lamp(field.on_ground(at, 4.0), 20.0, 0.5)
+
+
 func is_near_commander(me: Regiment) -> bool:
 	return friends_of(me).any(func(r: Regiment) -> bool: return r.def.aura_radius > 0.0 and r.obeys() and r.middle.distance_to(me.middle) < r.def.aura_radius)
 
@@ -366,12 +378,16 @@ func _on_leader_fell(r: Regiment) -> void:
 
 
 ## What the player sees of a command.
-func show_power(p: PowerDef, at: Vector2, radius: float) -> void:
-	var giant := p.reach == PowerDef.Reach.GIANT
+func show_power(p: PowerDef, at: Vector2, radius: float, prey: Regiment = null) -> void:
+	if p.reach == PowerDef.Reach.GIANT:
+		at = prey.middle if prey else boss.flat
+		radius = 14.0
 	if p.reach in [PowerDef.Reach.SHOOTERS, PowerDef.Reach.ARMY]: radius = 90.0
-	_waves.append(Vector4(boss.flat.x if giant else at.x, boss.flat.y if giant else at.y, 14.0 if giant else radius, clock.now))
-	if p.holds: effects.chain(boss, p.seconds)
-	if p.blinds: effects.fog(boss, p.seconds)
+	_waves.append(Vector4(at.x, at.y, radius, clock.now))
+	var foot := func() -> Vector2: return prey.middle if prey else boss.flat
+	var top := func() -> Vector3: return field.on_ground(prey.middle, 3.0) if prey else boss.rig.emitter()
+	if p.holds: effects.chain(foot, top, p.seconds)
+	if p.blinds: effects.fog(top, p.seconds)
 	if p.harm < 0.3: effects.dome(self, radius, p.seconds)
 
 
