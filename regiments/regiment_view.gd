@@ -23,6 +23,7 @@ func setup(def: RegimentDef, soldiers: Soldiers, field: Battlefield, land: Strin
 	_picture = ImageTexture.create_from_image(_image)
 	people.multimesh = _copies(Cards.mesh(), soldiers.count * maxi(def.crew, 1))
 	_materials.append(_own_material(people))
+	if def.leader_health > 0.0: _add_hero()
 	machines.visible = def.crew > 0
 	if def.crew > 0:
 		machines.multimesh = _copies(Machines.trebuchet() if def.role == RegimentDef.Role.ARC_ARTILLERY else Machines.ballista(), soldiers.count)
@@ -32,6 +33,7 @@ func setup(def: RegimentDef, soldiers: Soldiers, field: Battlefield, land: Strin
 		m.set_shader_parameter("heights", field.height_picture)
 		m.set_shader_parameter("soldiers", _picture)
 	_tell("row", float(def.sprite_row))
+	if def.leader_health > 0.0: _materials[1].set_shader_parameter("row", float(def.leader_picture))
 	_tell("cloth", float(def.cloth))
 	_tell("crew", def.crew)
 	_tell("reload", def.reload_seconds)
@@ -39,6 +41,19 @@ func setup(def: RegimentDef, soldiers: Soldiers, field: Battlefield, land: Strin
 	show_pace(def.move_speed)
 	_cloth.albedo_color = Ramp.colour(def.cloth, 4)
 	if def.aura_radius > 0.0: banner.scale = Vector3.ONE * 1.5 # the standard of the army
+
+
+## The hero is the first soldier of the same numbers, drawn from a larger sheet.
+func _add_hero() -> void:
+	var hero := MultiMeshInstance3D.new()
+	hero.material_override = people.material_override
+	hero.custom_aabb = people.custom_aabb
+	hero.multimesh = _copies(Cards.mesh(), 1)
+	add_child(hero)
+	_materials.append(_own_material(hero))
+	_materials[0].set_shader_parameter("hides_first", true)
+	_materials[1].set_shader_parameter("sheet", load("res://art/hero_sprites.png"))
+	_materials[1].set_shader_parameter("cell_size", 32.0)
 
 
 ## Each regiment has its own numbers, so it needs a material of its own.

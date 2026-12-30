@@ -24,14 +24,19 @@ const TEAL := Color(0.45, 0.90, 0.86)
 @onready var choices: VBoxContainer = %Choices
 @onready var army: HBoxContainer = %Army
 @onready var boons: HBoxContainer = %Boons
+@onready var heroes: HBoxContainer = %Heroes
 
 var state: RunState
 var battle: Battle
 var best := 0
 var wins := 0
+## Giants felled by each hero.
+var wins_by: Dictionary = {}
 
 var _saved: RunState
 var _helps := false
+## What happens with the hero the player chooses.
+var _then: Callable
 
 
 func _ready() -> void:
@@ -53,16 +58,16 @@ func show_title() -> void:
 	var story := "A new army and a new way up."
 	if best > 0: story += " Best so far: level %d." % best
 	if wins > 0: story += " Giants felled: %d." % wins
-	_row("New climb", "Ends the saved one" if _saved else "", [story], func() -> void: start(randi() % 100000), Glyphs.of(&"trilith"))
-	_row("Single battle", "", ["The full army against the Trilith, outside of any climb."], fight_alone, Glyphs.of(&"dolmen"))
+	_row("New climb", "Ends the saved one" if _saved else "", [story], func() -> void: show_heroes(func(h: HeroDef) -> void: start(randi() % 100000, h)), Glyphs.of(&"trilith"))
+	_row("Single battle", "", ["The full army against the Trilith, outside of any climb."], func() -> void: show_heroes(fight_alone), Glyphs.of(&"dolmen"))
 	_row("How to play", "", HELP if _helps else (["Orders, formations and what kills you."] as Array[String]), _toggle_help, Glyphs.of(&"unknown"))
 	_show_army(null)
 
 
 const HELP: Array[String] = ["Choose regiments with a click, a box or 1 to 0. Right-drag draws their front line.",
 	"Click a ring on the foe to attack that part. Leave the red ground before the blow lands.",
-	"Space pauses, and orders still count. Z X C V B change the formation. R T F G are your commands.",
-	"Keep the standard close: it rallies those who run. The dead stay dead."]
+	"Space pauses, and orders still count. Z X C V B change the formation. R T F G are the commands of your hero.",
+	"Keep your hero close and alive: without one there are no commands. The dead stay dead."]
 
 
 func _toggle_help() -> void:
@@ -70,8 +75,19 @@ func _toggle_help() -> void:
 	show_title()
 
 
-func start(seed_: int) -> void:
-	resume(RunState.begin(def, seed_))
+## Four people, one choice. `then` gets the hero.
+func show_heroes(then: Callable) -> void:
+	_then = then
+	_clear()
+	_write("Who leads?", "Each people has its own army, commands and way to win.")
+	title.add_theme_font_size_override("font_size", 60)
+	(%Dim as Control).show()
+	heroes.show()
+	for h in def.heroes: _hero_card(h)
+
+
+func start(seed_: int, hero: HeroDef = null) -> void:
+	resume(RunState.begin(def, seed_, hero))
 
 
 func resume(from: RunState) -> void:
@@ -90,6 +106,8 @@ func show_stage() -> void:
 	_fact("Fallen", str(state.fallen), ROSE)
 	var glyphs: Array[StringName] = []
 	if state.stage == RunState.Stage.ROUTE: for w in state.routes(): glyphs.append(&"camp" if w.kind == RunState.Kind.CAMP else w.foe.id)
+	_show_leader(state.hero)
+	way_up.flag = Ramp.colour(state.hero.colour, 5) if state.hero else WayUp.FLAG
 	way_up.show_level(state.level, def.levels(), glyphs, state.path, state.stage == RunState.Stage.WON)
 	match state.stage:
 		RunState.Stage.ROUTE: _show_routes()
@@ -115,15 +133,15 @@ func _show_rewards() -> void:
 	for r in state.rewards():
 		var is_trophy := r.boon != null and r.boon == state.trophy
 		var colour := Ramp.colour(r.recruit.cloth, 5) if r.recruit else EMBER if is_trophy else ROSE if r.boon else TEAL
-		_row(r.title(), "Trophy" if is_trophy else "Boon" if r.boon else "New regiment" if r.recruit else "Healing", [r.text()], func() -> void: take(r), _soldier(r.recruit) if r.recruit else _badge(colour, 0 if r.boon else 1))
+		_row(r.title(), "Trophy" if is_trophy else "Only for %s" % state.hero.title if state.hero and r.boon in state.hero.boons else "Boon" if r.boon else "New regiment" if r.recruit else "Healing", [r.text()], func() -> void: take(r), _soldier(r.recruit) if r.recruit else _badge(colour, 0 if r.boon else 1))
 
 
 func _show_end() -> void:
 	var won := state.stage == RunState.Stage.WON
 	_write("The giant has fallen" if won else "The climb is over", "%d fights won. %d men walk home." % [state.kills, state.men()] if won
 		else "Level %d of %d. %d fights won." % [state.level + 1, def.levels(), state.kills])
-	_row("New climb", "", ["A new army and a new way up."], func() -> void: start(randi() % 100000), Glyphs.of(&"trilith"))
-	_row("The same climb again", "Number %d" % state.seed_, ["The same foes and offers, from the first level."], func() -> void: start(state.seed_), Glyphs.of(&"unknown"))
+	_row("New climb", "", ["A new army and a new way up."], func() -> void: show_heroes(func(h: HeroDef) -> void: start(randi() % 100000, h)), Glyphs.of(&"trilith"))
+	_row("The same climb again", "Number %d" % state.seed_, ["The same foes and offers, from the first level."], func() -> void: start(state.seed_, state.hero), Glyphs.of(&"unknown"))
 	_row("Title", "", ["Back to the foot of the mountain."], show_title, Glyphs.of(&"camp"))
 
 
@@ -148,9 +166,9 @@ func fight(route: RunState.Route) -> void:
 	battle.said.emit("Level %d of %d. Place your army, then start." % [state.level + 1, def.levels()])
 
 
-func fight_alone() -> void:
+func fight_alone(hero: HeroDef = null) -> void:
 	if battle: return
-	_open(single)
+	_open(hero.lead(single) if hero else single)
 	battle.said.emit("Place your army, then start.")
 
 
@@ -167,7 +185,9 @@ func _open(with: BattleDef) -> void:
 func _on_ended(_won: bool, route: RunState.Route) -> void:
 	state.after_battle(battle, route)
 	best = maxi(best, state.level + 1)
-	if state.stage == RunState.Stage.WON: wins += 1
+	if state.stage == RunState.Stage.WON:
+		wins += 1
+		if state.hero: wins_by[String(state.hero.id)] = int(wins_by.get(String(state.hero.id), 0)) + 1
 	_save()
 
 
@@ -186,6 +206,12 @@ func _choose(way: int) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if battle or not event is InputEventKey or not event.pressed or event.echo: return
+	if heroes.visible:
+		var k: int = event.physical_keycode - KEY_1
+		if event.physical_keycode == KEY_ESCAPE: _close_heroes()
+		elif k >= 0 and k < heroes.get_child_count(): (heroes.get_child(k) as Button).pressed.emit()
+		else: return
+		return get_viewport().set_input_as_handled()
 	var n: int = event.physical_keycode - KEY_1
 	if n < 0 or n >= choices.get_child_count(): return
 	get_viewport().set_input_as_handled()
@@ -200,10 +226,77 @@ func _write(big: String, small: String) -> void:
 
 
 func _clear() -> void:
-	for box: Node in [choices, facts, army, boons]:
+	for c: Control in [%Dim, %Leader, heroes]: c.hide()
+	for box: Node in [choices, facts, army, boons, heroes]:
 		for c in box.get_children():
 			box.remove_child(c)
 			c.queue_free()
+
+
+func _close_heroes() -> void:
+	if state and state.has_ended(): show_stage()
+	else: show_title()
+
+
+func _show_leader(hero: HeroDef) -> void:
+	(%Leader as Control).visible = hero != null
+	if hero == null: return
+	(%Face as TextureRect).texture = hero.face_picture()
+	(%LeaderName as Label).text = hero.title
+	(%LeaderOf as Label).text = hero.faction
+
+
+func _hero_card(h: HeroDef) -> void:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size.x = 240
+	b.clip_contents = true
+	b.pressed.connect(func() -> void: _then.call(h))
+	heroes.add_child(b)
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation", 1)
+	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	b.add_child(lines)
+	var image := TextureRect.new()
+	image.texture = h.portrait()
+	image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	image.custom_minimum_size.y = 200
+	image.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	image.modulate = Color(0.86, 0.84, 0.9)
+	b.mouse_entered.connect(func() -> void: image.modulate = Color.WHITE)
+	b.mouse_exited.connect(func() -> void: image.modulate = Color(0.86, 0.84, 0.9))
+	lines.add_child(image)
+	var colour := Ramp.colour(h.colour, 5)
+	var edge := ColorRect.new()
+	edge.color = colour
+	edge.custom_minimum_size.y = 4
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_child(edge)
+	var name_ := _text(lines, h.title, 34, BONE)
+	name_.custom_minimum_size.y = 34
+	var won := int(wins_by.get(String(h.id), 0))
+	_text(lines, "%s, %s%s" % [h.epithet.replace("The ", "the "), h.faction, ". Won %d" % won if won else ""], 18, colour.lightened(0.25))
+	_wrapped(lines, h.text, 18, DIM, 3)
+	for k in h.powers.size(): _text(lines, "%s  %s" % [OS.get_keycode_string(Commander.POWERS[k]), h.powers[k].title], 18, TEAL)
+	var men: Array[String] = []
+	for r in h.start: men.append(r.title)
+	_wrapped(lines, ", ".join(men), 17, BONE, 2)
+	b.tooltip_text = "%s: %s\n%s" % [h.gift.title, h.gift.text, "\n".join(h.powers.map(func(p: PowerDef) -> String: return "%s: %s" % [p.title, p.text]))]
+	var key := _text(b, str(heroes.get_child_count()), 22, BONE)
+	key.add_theme_constant_override("outline_size", 8)
+	key.position = Vector2(14, 8)
+
+
+## Takes the room of so many lines even when it needs fewer, so cards beside each other line up.
+func _wrapped(into: Control, text: String, size_: int, colour: Color, room: int) -> void:
+	var l := _text(into, text, size_, colour)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(10, room * (size_ + 3))
 
 
 ## The sign on the mountain and its row light up together.
@@ -364,7 +457,7 @@ func _show_army(from: RunState) -> void:
 		p.tooltip_text = b.text
 		boons.add_child(p)
 		var n := from.boons.count(b)
-		_text(p, b.title + (" x%d" % n if n > 1 else ""), 17, EMBER if b in def.relics() else ROSE)
+		_text(p, b.title + (" x%d" % n if n > 1 else ""), 17, EMBER if b in def.relics() else TEAL if from.hero and (b == from.hero.gift or b in from.hero.boons) else ROSE)
 
 
 # ---- save ----
@@ -373,7 +466,7 @@ func _save() -> void:
 	_saved = null if state == null or state.has_ended() else state
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null: return push_warning("The climb cannot be saved: %s" % error_string(FileAccess.get_open_error()))
-	file.store_string(JSON.stringify({ best = best, wins = wins, run = _saved.to_dict() if _saved else null }))
+	file.store_string(JSON.stringify({ best = best, wins = wins, wins_by = wins_by, run = _saved.to_dict() if _saved else null }))
 
 
 func _load() -> void:
@@ -382,4 +475,5 @@ func _load() -> void:
 	if json.parse(FileAccess.get_file_as_string(save_path)) != OK or not json.data is Dictionary: return
 	best = int(json.data.get("best", 0))
 	wins = int(json.data.get("wins", 0))
+	if json.data.get("wins_by") is Dictionary: wins_by = json.data.wins_by
 	if json.data.get("run") is Dictionary: _saved = RunState.from_dict(def, json.data.run)

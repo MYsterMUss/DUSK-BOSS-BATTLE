@@ -17,7 +17,8 @@ uniform int crew = 0;                            // people for each machine
 uniform vec3 to_sun = vec3(0.0, 1.0, 0.0);
 global uniform float card_stretch;               // upright cards are made taller, so a tilted camera does not squash them
 
-const float CELL = 20.0;
+uniform float cell_size = 20.0;                  // 32 for a hero
+uniform bool hides_first = false;                // the first man is a hero, who is drawn from another sheet
 const float TEXEL = 0.125;
 
 varying flat vec2 cell;
@@ -33,6 +34,7 @@ void vertex() {
 		s.seed = fract(s.seed + float(k) * 0.37);
 	}
 	vec3 foot = vec3(s.at.x, height_at(s.at) + s.up, s.at.y);
+	if (hides_first && INSTANCE_ID == 0) foot.y = -200.0;
 	if (s.mode > 1.5 && s.since > 9.0) foot.y -= (s.since - 9.0) * 0.6; // the fallen sink into the ground
 
 	vec2 away = vec2(INV_VIEW_MATRIX[2].x, INV_VIEW_MATRIX[2].z), right = vec2(INV_VIEW_MATRIX[0].x, INV_VIEW_MATRIX[0].z);
@@ -46,14 +48,14 @@ void vertex() {
 		frame = swing < 0.35 ? 5.0 : swing < 0.6 ? 6.0 : swing < 0.75 ? 7.0 : 0.0;
 	} else if (beat > 0.0 && beat < 0.3) frame = 6.0;
 	else if (volley > 0.0 && beat > reload - 1.1 && beat < reload + 0.4) frame = 5.0;
-	cell = vec2(frame + (back ? 9.0 : 0.0), row) * CELL;
+	cell = vec2(frame + (back ? 9.0 : 0.0), row) * cell_size;
 	fresh = s.mode > 1.5 && s.since > 0.0 ? 0.0 : 1.0;
 
 	float stretch = IN_SHADOW_PASS ? 1.0 : card_stretch;
 	vec2 corner = VERTEX.xy; // x from -0.5 to 0.5, y from 0 to 1
-	UV = vec2(left ? 0.5 - corner.x : corner.x + 0.5, 1.0 - corner.y) * CELL;
-	vec2 o = vec2(corner.x, corner.y - 0.4) * CELL;
-	o = vec2(o.x * cos(s.turn) - o.y * sin(s.turn), o.x * sin(s.turn) + o.y * cos(s.turn)) + vec2(0.0, 0.4 * CELL);
+	UV = vec2(left ? 0.5 - corner.x : corner.x + 0.5, 1.0 - corner.y) * cell_size;
+	vec2 o = vec2(corner.x, corner.y - 0.4) * cell_size;
+	o = vec2(o.x * cos(s.turn) - o.y * sin(s.turn), o.x * sin(s.turn) + o.y * cos(s.turn)) + vec2(0.0, 0.4 * cell_size);
 	vec3 across = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
 	vec3 world = foot + across * o.x * TEXEL + vec3(0.0, o.y * TEXEL * stretch, 0.0);
 	ground_at = foot;
@@ -72,13 +74,13 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 t = texelFetch(sheet, ivec2(cell + clamp(floor(UV), vec2(0.0), vec2(CELL - 1.0))), 0);
+	vec4 t = texelFetch(sheet, ivec2(cell + clamp(floor(UV), vec2(0.0), vec2(cell_size - 1.0))), 0);
 	if (t.a < 0.5) discard;
 	float s = floor(t.r * 8.0), mat = floor(t.g * 32.0);
 	bool edge = mat == INK && s < 2.0;
 	if (mat == AMBER) { // the colour of the regiment, with a lighter upper rim that no land has
 		mat = cloth;
-		vec4 above = texelFetch(sheet, ivec2(cell + clamp(floor(UV) - vec2(0.0, 1.0), vec2(0.0), vec2(CELL - 1.0))), 0);
+		vec4 above = texelFetch(sheet, ivec2(cell + clamp(floor(UV) - vec2(0.0, 1.0), vec2(0.0), vec2(cell_size - 1.0))), 0);
 		if (floor(above.g * 32.0) == INK && above.a > 0.5) s += 1.0;
 	}
 	ALBEDO = vec3(1.0);

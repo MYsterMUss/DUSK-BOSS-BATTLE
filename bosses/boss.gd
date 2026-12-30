@@ -40,6 +40,8 @@ var _burn := 0.0
 var _goal: Regiment
 ## Seconds until a flying boss hits the ground, and where.
 var _fall := 0.0
+## Commands of a hero that work on it, and until when.
+var _spells: Dictionary[PowerDef, float] = {}
 ## Whether it was in the air a moment ago. The part that carried it may be broken by now.
 var _in_the_air := false
 var _crash: StrikeArea
@@ -75,12 +77,49 @@ func is_down() -> bool:
 func is_low() -> bool:
 	if not def.flies: return true
 	if _fall > 0.0: return false
-	return is_down() or state in [State.STRIKE, State.RECOVER] and attack.lands or is_lame() or not battle.has_shooters() # nobody can shoot: it comes down to end it
+	return is_down() or is_held() or state in [State.STRIKE, State.RECOVER] and attack.lands or is_lame() or not battle.has_shooters() # nobody can shoot: it comes down to end it
 
 
 ## The part that carries it is broken.
 func is_lame() -> bool:
 	return parts.any(func(p: BossPart) -> bool: return p.def.carries and p.is_broken())
+
+
+# ---- what a hero does to it ----
+
+func feel_power(p: PowerDef) -> void:
+	_spells[p] = battle.clock.now + p.seconds
+
+
+func _spell(does: Callable) -> bool:
+	for p in _spells: if _spells[p] > battle.clock.now and does.call(p): return true
+	return false
+
+
+func is_held() -> bool:
+	return _spell(func(p: PowerDef) -> bool: return p.holds)
+
+
+func is_blind() -> bool:
+	return _spell(func(p: PowerDef) -> bool: return p.blinds)
+
+
+## How fast its time runs, and how many times harm counts.
+func pace() -> float:
+	var out := 1.0
+	for p in _spells: if _spells[p] > battle.clock.now: out *= p.slows
+	return out
+
+
+func exposure() -> float:
+	var out := 1.0
+	for p in _spells: if _spells[p] > battle.clock.now: out *= p.exposes
+	return out
+
+
+## One word for the player, or nothing.
+func plight() -> String:
+	return "Held" if is_held() else "Blind" if is_blind() else "Slowed" if pace() < 1.0 else "Exposed" if exposure() > 1.0 else ""
 
 
 ## Health of all parts together, 1 to 0.
@@ -156,6 +195,7 @@ func terror_at(p: Vector2) -> float:
 
 
 func tick(dt: float) -> void:
+	if not _spells.is_empty(): dt *= pace()
 	state_time += dt
 	speed = move_toward(speed, 0.0, dt * 6.0)
 	if is_fighting(): _look_at_phase()
@@ -231,6 +271,7 @@ func _advance(dt: float) -> void:
 		_decide = 0.45
 		if _choose(): return
 		_goal = battle.nearest_regiment(flat)
+	if is_held(): return
 	if def.marches: return _march(dt)
 	if _goal == null or not _goal.is_alive(): return
 	var lame := is_lame()
@@ -267,11 +308,12 @@ func _turn_to(p: Vector2, dt: float) -> float:
 
 ## Takes the attack that hits most soldiers for its cooldown. False when nothing is worth it.
 func _choose() -> bool:
+	if is_blind(): return false
 	var best := 0.0
 	var left := maxi(1, battle.soldiers_left() / 4) # few are worth a blow when few are left
 	var now := battle.clock.now
 	for a in def.attacks:
-		if now < _ready_at[a.id] or a.needs_part != &"" and part(a.needs_part).is_broken() or a.from_phase > phase: continue
+		if now < _ready_at[a.id] or a.needs_part != &"" and part(a.needs_part).is_broken() or a.from_phase > phase or a.charges and is_held(): continue
 		for option in _options(a):
 			var hits := battle.count_in(option)
 			var score := hits * battle.random.randf_range(0.85, 1.15)

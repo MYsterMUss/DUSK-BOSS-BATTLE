@@ -80,18 +80,31 @@ func think() -> void:
 		elif r.target != want or r.order != Regiment.Order.ATTACK: commander.order_attack([r] as Array[Regiment], want)
 
 
-## The commands of the standard: bring back who runs, hold when a blow is about to land on many, shoot when the giant is down.
+## The commands of whoever leads, chosen by what they do: bring back who runs, protect when a blow is about to land on many,
+## and hurt or hold the giant when it counts.
 func _command() -> void:
 	var boss := battle.boss
+	var resolve := battle.powers.resolve
+	var core := boss.part(&"CORE")
+	var lands_soon := boss.state == Boss.State.WINDUP and boss.progress() > 0.5
+	var tired := _some([RegimentDef.Role.SPEAR, RegimentDef.Role.INFANTRY, RegimentDef.Role.CAVALRY]).filter(func(r: Regiment) -> bool: return r.spirit.stamina < 30.0)
 	for p in battle.powers.known:
-		var near := battle.powers.touched(p, _some([RegimentDef.Role.SPEAR, RegimentDef.Role.INFANTRY, RegimentDef.Role.CAVALRY]).filter(func(r: Regiment) -> bool: return r.spirit.stamina < 30.0))
+		var near := battle.powers.touched(p, tired)
+		var in_danger := near.filter(func(r: Regiment) -> bool: return boss.marks().any(func(m: StrikeArea) -> bool: return m.depth(r.middle) > 0.0)).size()
 		var now := false
-		match p.id:
-			&"rally": now = near.any(func(r: Regiment) -> bool: return not r.obeys()) or near.filter(func(r: Regiment) -> bool: return r.spirit.leadership < 42.0).size() >= 2
-			&"hold_fast": now = boss.state == Boss.State.WINDUP and boss.progress() > 0.6 and near.filter(func(r: Regiment) -> bool: return boss.marks().any(func(m: StrikeArea) -> bool: return m.depth(r.middle) > 0.0)).size() >= 2
-			&"second_wind": now = near.size() >= 2 and not boss.is_down()
-			&"volley": now = boss.is_down() and battle.powers.resolve > 70.0
-		if now: battle.powers.use(p, near)
+		if p.rallies: now = near.any(func(r: Regiment) -> bool: return not r.obeys()) or near.filter(func(r: Regiment) -> bool: return r.spirit.leadership < 42.0).size() >= 2
+		elif p.harm < 1.0: now = lands_soon and in_danger >= 2
+		elif p.stamina > 0.0: now = near.size() >= 2 and not boss.is_down()
+		elif p.revives > 0.0: now = near.filter(func(r: Regiment) -> bool: return r.count() < r.def.unit_count * 0.7).size() >= 2
+		elif p.reloads: now = boss.is_down() and resolve > 70.0
+		elif p.speed > 1.0: now = boss.state == Boss.State.WINDUP and boss.progress() < 0.4 and in_danger >= 2 or boss.is_down() and resolve > 80.0
+		elif p.charge > 1.0: now = boss.is_down() and core.is_open()
+		elif p.holds: now = boss.def.flies and not boss.is_low() or boss.def.marches and not boss.is_pinned or resolve > 90.0
+		elif p.blinds: now = _some([RegimentDef.Role.SPEAR, RegimentDef.Role.INFANTRY, RegimentDef.Role.CAVALRY]).filter(func(r: Regiment) -> bool: return r.spirit.leadership < 45.0).size() >= 2 or resolve > 95.0
+		elif p.slows < 1.0: now = boss.is_down() or lands_soon and resolve > 80.0
+		elif p.exposes > 1.0: now = boss.is_down() or core.is_open() and resolve > 60.0
+		elif p.strikes > 0.0: now = resolve > p.cost + 15.0
+		if now and battle.powers.use(p, near): return
 
 
 ## Squares stand in its way, everybody else who fights by hand goes around it, and machines aim at what they can hurt from there.

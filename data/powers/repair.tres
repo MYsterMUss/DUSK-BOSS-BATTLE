@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"repair"
+title = "Back to work"
+text = "Near Brannoc a fifth of the fallen and broken gets up, and wounds close."
+cost = 50.0
+reach = 0
+wide = 1.6
+revives = 0.2
+heals = 0.5

@@ -22,11 +22,15 @@ extends Resource
 @export var camp_levels := PackedInt32Array([4])
 
 @export_group("Army")
+## Whom the player can choose. `start` and `recruits` are for a climb without a hero.
+@export var heroes: Array[HeroDef]
 @export var start: Array[RegimentDef]
 @export var recruits: Array[RegimentDef]
 @export var most_regiments := 10
 @export var rules: RulesDef
 @export var boons: Array[BoonDef]
+## A hero whose whole guard fell comes back after the level with this share of it.
+@export_range(0.0, 1.0) var hero_returns := 0.35
 ## Share of the fallen that comes back after each level, and in a camp.
 @export_range(0.0, 1.0) var heal := 0.35
 @export_range(0.0, 1.0) var camp_heal := 0.8
@@ -53,6 +57,28 @@ func relics() -> Array[BoonDef]:
 	return out
 
 
+func hero(id: StringName) -> HeroDef:
+	for h in heroes: if h.id == id: return h
+	return null
+
+
+## Everything that can be in a saved run.
+func all_boons() -> Array[BoonDef]:
+	var out := boons + relics()
+	for h in heroes:
+		out.append(h.gift)
+		out.append_array(h.boons)
+	return out
+
+
+func all_regiments() -> Array[RegimentDef]:
+	var out := start + recruits
+	for h in heroes:
+		out.append(h.guard)
+		out.append_array(h.start + h.recruits)
+	return out
+
+
 func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	if damage.size() != levels() or lands.size() != levels() or names.size() != levels(): out.append("health, damage, lands and names need one entry for each level")
@@ -60,4 +86,5 @@ func problems() -> PackedStringArray:
 	if start.is_empty() or start.size() > most_regiments: out.append("the first army is empty or too large")
 	if affixes.size() < 2 or boons.size() < 3: out.append("too few affixes or boons")
 	if rules == null: out.append("no rules")
+	for h in heroes: for p in h.problems(): out.append("%s: %s" % [h.id, p])
 	return out

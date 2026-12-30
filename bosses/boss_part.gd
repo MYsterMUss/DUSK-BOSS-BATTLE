@@ -104,7 +104,7 @@ func harm(power: float, piercing: float) -> float:
 func hurt(power: float, piercing: float, from_side := 1.0) -> void:
 	if not is_open() or not boss.is_fighting(): return
 	var before := share()
-	hp = maxf(0.0, hp - harm(power * from_side, piercing))
+	hp = maxf(0.0, hp - harm(power * from_side * boss.exposure(), piercing))
 	hurt_by.emit(power)
 	for b in blocks: b.flash = maxf(b.flash, 0.35)
 	for limit in def.stagger_at: if before > limit and share() <= limit and hp > 0.0: boss.stagger()

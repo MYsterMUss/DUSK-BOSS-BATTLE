@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"weakness"
+title = "Read the weakness"
+text = "For 9 seconds everything does 30% more harm to the giant."
+cost = 40.0
+reach = 4
+distance = 60.0
+seconds = 9.0
+exposes = 1.3

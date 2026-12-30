@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="HeroDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/hero_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="s_power"]
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="s_boon"]
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="s_regiment"]
+[ext_resource type="Resource" path="res://data/regiments/guard_sarnai.tres" id="guard"]
+[ext_resource type="Resource" path="res://data/powers/ride.tres" id="ride"]
+[ext_resource type="Resource" path="res://data/powers/turn_back.tres" id="turn_back"]
+[ext_resource type="Resource" path="res://data/powers/fresh_horses.tres" id="fresh_horses"]
+[ext_resource type="Resource" path="res://data/powers/thunder.tres" id="thunder"]
+[ext_resource type="Resource" path="res://data/heroes/born_in_the_saddle.tres" id="born_in_the_saddle"]
+[ext_resource type="Resource" path="res://data/heroes/second_horse.tres" id="second_horse"]
+[ext_resource type="Resource" path="res://data/heroes/parting_shot.tres" id="parting_shot"]
+[ext_resource type="Resource" path="res://data/regiments/lancers.tres" id="lancers"]
+[ext_resource type="Resource" path="res://data/regiments/bow_riders.tres" id="bow_riders"]
+[ext_resource type="Resource" path="res://data/regiments/swordsmen.tres" id="swordsmen"]
+[ext_resource type="Resource" path="res://data/regiments/ballista_battery.tres" id="ballista_battery"]
+[ext_resource type="Resource" path="res://data/regiments/skirmishers.tres" id="skirmishers"]
+
+[resource]
+script = ExtResource("def")
+id = &"sarnai"
+title = "Sarnai"
+epithet = "The Sunchaser"
+faction = "The Long Riders"
+text = "Speed and the first blow. Bows that shoot from the saddle, and lances for the open core."
+picture = 1
+face = Rect2(28, 11, 38, 38)
+colour = 30
+guard = ExtResource("guard")
+powers = Array[ExtResource("s_power")]([ExtResource("ride"), ExtResource("turn_back"), ExtResource("fresh_horses"), ExtResource("thunder")])
+gift = ExtResource("born_in_the_saddle")
+boons = Array[ExtResource("s_boon")]([ExtResource("second_horse"), ExtResource("parting_shot")])
+start = Array[ExtResource("s_regiment")]([ExtResource("lancers"), ExtResource("bow_riders"), ExtResource("swordsmen"), ExtResource("ballista_battery")])
+recruits = Array[ExtResource("s_regiment")]([ExtResource("bow_riders"), ExtResource("bow_riders"), ExtResource("lancers"), ExtResource("lancers"), ExtResource("swordsmen"), ExtResource("skirmishers"), ExtResource("ballista_battery")])

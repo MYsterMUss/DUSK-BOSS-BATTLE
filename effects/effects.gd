@@ -14,6 +14,8 @@ var shake := 0.0
 
 var _rubble: Array[Dictionary] = []
 var _lamps: Array[Dictionary] = []
+## Things that a command leaves for a while: chains, fog and the dome.
+var _spells: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -93,7 +95,64 @@ func show_beam(from: Vector3, tip: Vector3, on: bool) -> void:
 	beam_lamp.global_position = tip + Vector3(0, 2.5, 0)
 
 
+## Chains from the ground to the body of a giant.
+func chain(boss: Boss, seconds: float) -> void:
+	var nodes: Array[Node3D] = []
+	for k in 6:
+		var c := MeshInstance3D.new()
+		c.mesh = Machines.chain()
+		c.material_override = preload("res://art/prop.tres")
+		add_child(c)
+		nodes.append(c)
+		var foot := boss.flat + Vector2.from_angle(k * TAU / 6.0 + 0.3) * 12.0
+		c.set_meta(&"foot", foot)
+		dust(foot, 1.2, 4)
+	(nodes[0] as MeshInstance3D).material_override.set_shader_parameter("ramps", load("res://art/ramps_%s.png" % battle.def.land))
+	_spells.append({ nodes = nodes, until = battle.clock.now + seconds, does = func() -> void:
+		var top := boss.rig.emitter()
+		for c in nodes:
+			var foot := battle.field.on_ground(c.get_meta(&"foot"))
+			var way := top - foot
+			c.global_transform = Transform3D(Basis.looking_at(-way.normalized()) * Basis.from_scale(Vector3(1, 1, way.length() / Machines.CHAIN)), foot) })
+
+
+## Mist around its head: it sees nobody.
+func fog(boss: Boss, seconds: float) -> void:
+	var none: Array[Node3D] = []
+	_spells.append({ nodes = none, until = battle.clock.now + seconds, does = func() -> void:
+		var top := boss.rig.emitter()
+		for k in 2:
+			var way := Vector2.from_angle(battle.random.randf() * TAU) * battle.random.randf_range(2.0, 8.0)
+			puff(top + Vector3(way.x, battle.random.randf_range(-5.0, 3.0), way.y), Vector3(-way.y, 0.6, way.x) * 0.5, battle.random.randf_range(1.4, 2.6), 1.6, Ramp.CAP) })
+
+
+## A shell of light over everybody near the hero.
+func dome(b: Battle, radius: float, seconds: float) -> void:
+	var shell := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 1.0
+	ball.height = 1.0
+	ball.is_hemisphere = true
+	shell.mesh = ball
+	shell.material_override = preload("res://art/dome.tres")
+	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shell)
+	var nodes: Array[Node3D] = [shell]
+	var began := b.clock.now
+	_spells.append({ nodes = nodes, until = b.clock.now + seconds, does = func() -> void:
+		var from := b.powers.bearer()
+		if from: shell.position = b.field.on_ground(from.middle, -0.5)
+		var t := b.clock.now - began
+		shell.scale = Vector3(radius, radius * 0.62, radius) * minf(1.0, t * 5.0) * (1.0 + 0.012 * sin(t * 9.0)) })
+
+
 func tick(dt: float) -> void:
+	for k in range(_spells.size() - 1, -1, -1):
+		var s: Dictionary = _spells[k]
+		if battle.clock.now < s.until: s.does.call()
+		else:
+			for n: Node3D in s.nodes: n.queue_free()
+			_spells.remove_at(k)
 	shake = maxf(0.0, shake - dt * (1.2 + shake * 2.2))
 	for k in range(_lamps.size() - 1, -1, -1):
 		var l: Dictionary = _lamps[k]

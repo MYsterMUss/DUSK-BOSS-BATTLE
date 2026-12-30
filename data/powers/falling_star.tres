@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"falling_star"
+title = "Falling star"
+text = "A star strikes the part you attack, through almost any armour."
+cost = 50.0
+reach = 4
+distance = 75.0
+strikes = 6500.0
+pierces = 0.85

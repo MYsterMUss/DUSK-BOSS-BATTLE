@@ -10,6 +10,7 @@ const PALE := Color(1.0, 0.95, 0.82)
 const EMBER := Color(1.0, 0.72, 0.30)
 const ROSE := Color(1.0, 0.36, 0.66)
 const INK := Color(0.075, 0.055, 0.125)
+const FLAG := Color(0.37, 0.90, 0.88)
 
 @onready var sky: ColorRect = $Sky
 @onready var stage: Control = $Stage
@@ -21,6 +22,8 @@ var won := false
 ## Glyphs of the ways on this level, and which of them the pointer is on.
 var ways: Array[StringName] = []
 var hot := -1
+## The colour of whoever leads.
+var flag := FLAG
 ## What was fought on the levels below.
 var beaten: Array[StringName] = []
 
@@ -166,11 +169,11 @@ func _man(at: Vector2, k: int) -> void:
 	const CLOTH: Array[Color] = [Color(0.37, 0.90, 0.88), Color(0.81, 0.42, 0.10), Color(0.47, 0.28, 0.71), Color(0.76, 0.71, 0.64), Color(0.81, 0.42, 0.10), Color(0.14, 0.53, 0.47), Color(0.71, 0.18, 0.17)]
 	var up := float(int(_clock * 7.0 + k) % 2) if _marched < 1.0 else 0.0
 	_box(at.x, at.y - 3 - up, 2, 3, INK)
-	_box(at.x, at.y - 5 - up, 2, 2, CLOTH[k])
+	_box(at.x, at.y - 5 - up, 2, 2, flag if k == 0 else CLOTH[k])
 	_box(at.x, at.y - 6 - up, 2, 1, Color(0.90, 0.72, 0.58))
 	if k == 0: # the standard goes first
 		_box(at.x + 2, at.y - 13 - up, 1, 13, INK)
-		_box(at.x + 3, at.y - 13 - up, 6, 4, CLOTH[0])
+		_box(at.x + 3, at.y - 13 - up, 6, 4, flag)
 
 
 func _sign(k: int) -> void:

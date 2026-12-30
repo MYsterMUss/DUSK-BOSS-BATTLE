@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"ride"
+title = "Ride!"
+text = "For 8 seconds the whole army moves half as fast again."
+cost = 30.0
+reach = 3
+seconds = 8.0
+speed = 1.5

@@ -47,6 +47,8 @@ enum Arc { NONE, FLAT_LOS, HIGH_ARC }
 @export var friendly_fire_radius := 0.0
 ## HIGH_ARC: share of the missiles that come down around the target instead of on it.
 @export_range(0.0, 1.0) var scatter := 0.0
+## Shoots on the march, too.
+@export var shoots_moving := false
 ## How much the wind of a flying boss adds to that.
 @export var wind_share := 1.0
 
@@ -57,8 +59,17 @@ enum Arc { NONE, FLAT_LOS, HIGH_ARC }
 @export var aura_radius := 0.0
 @export_range(0, 9) var xp_veterancy_level := 0 ## M5
 
+@export_group("Leader")
+## The first man is a hero with this much health. 0: nobody special.
+@export var leader_health := 0.0
+## The hero fights like this many men.
+@export var leader_might := 0.0
+## Row on art/hero_sprites.png.
+@export var leader_picture := 0
+
 @export_group("Look")
-## Row on art/sheet.png: 0 spear, 1 sword, 2 archer, 3 crew, 4 standard bearer, 5 rider
+## Row on art/sheet.png: 0 spear, 1 sword, 2 archer, 3 crew, 4 standard bearer, 5 rider, 6 hammer, 7 warden,
+## 13 rider with a bow, 14 star caller
 @export var sprite_row := 0
 ## Row on the ramps (see Ramp). Never pick a colour of the land the regiment fights on.
 @export var cloth := Ramp.AMBER

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"living_armour"
+title = "Living armour"
+text = "Brannoc and the guard: 40% more health for the hero, 25 more armour for all of them."
+roles = Array[int]([6])
+multiply = Dictionary[StringName, float]({&"leader_health": 1.4})
+add = Dictionary[StringName, float]({&"armor": 25.0})
+most = 1

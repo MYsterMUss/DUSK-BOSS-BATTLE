@@ -92,6 +92,21 @@ func is_anybody_in_the_air() -> bool:
 	return not _landing.is_empty()
 
 
+## Some of those who fell get up where they lie. The first man is skipped when he is a hero. Returns how many.
+func raise(most: int, health: float, now: float, from := 0) -> int:
+	var here := {}
+	for i in ranks: here[i] = true
+	var n := 0
+	for i in range(from, count):
+		if n >= most: break
+		if hp[i] > 0.0 or here.has(i) or mode(i) != Mode.FALLEN or data[i * STRIDE + 5] > now: continue
+		hp[i] = health
+		stand(i, goal(i), Vector2(data[i * STRIDE + 8], data[i * STRIDE + 9]))
+		ranks.append(i)
+		n += 1
+	return n
+
+
 ## Numbers of the soldiers who are back on their feet.
 func landed(now: float) -> PackedInt32Array:
 	var out := PackedInt32Array()

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
+[ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/loose.tres" id="loose"]
+[ext_resource type="Resource" path="res://data/formations/firing_line.tres" id="firing_line"]
+
+[resource]
+script = ExtResource("def")
+id = &"star_callers"
+title = "Star callers"
+formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("loose"), ExtResource("firing_line")])
+role = 2
+unit_count = 40
+hp_per_soldier = 75.0
+armor = 8.0
+mass = 0.8
+move_speed = 4.6
+melee_attack = 4.0
+melee_reach = 1.8
+melee_defense = 8.0
+arc_type = 2
+missile_damage = 39.0
+attack_range = 58.0
+reload_seconds = 4.6
+armor_piercing = 0.65
+friendly_fire_radius = 0.5
+scatter = 0.03
+wind_share = 0.25
+base_leadership = 74.0
+fatigue_drain = 0.8
+sprite_row = 14
+cloth = 31

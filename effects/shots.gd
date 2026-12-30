@@ -10,6 +10,7 @@ class Volley:
 	var part: BossPart
 	var by: RegimentDef
 	var power: float
+	var piercing: float
 	var side: float
 	var points: PackedVector3Array
 	## Ground on which friends are hurt when it lands.
@@ -27,6 +28,7 @@ func volley(from: PackedVector3Array, part: BossPart, limb: int, shooter: Regime
 	var v := Volley.new()
 	v.part = part
 	v.by = def
+	v.piercing = def.armor_piercing
 	v.side = part.side(shooter.middle, not flat)
 	var astray := minf(0.9, def.scatter + (0.0 if battle.boss.is_low() else battle.boss.def.wind * def.wind_share))
 	var hits := 0
@@ -52,6 +54,21 @@ func volley(from: PackedVector3Array, part: BossPart, limb: int, shooter: Regime
 	_flying.append(v)
 
 
+## A star that a hero calls down on one part. The harm lands with it.
+func call_star(part: BossPart, power: float, piercing: float, now: float) -> void:
+	var goal := part.heart(0)
+	var from := goal + Vector3(-22, 60, -18)
+	var v := Volley.new()
+	v.part = part
+	v.power = power
+	v.piercing = piercing
+	v.side = 1.0
+	v.time = now + 0.9
+	v.points = PackedVector3Array([goal, goal, goal])
+	write(Vector4(from.x, from.y, from.z, now), Vector4(goal.x, goal.y, goal.z, v.time), Vector4(0.0, 3.0, 3.4, 0.0))
+	_flying.append(v)
+
+
 ## One great stone, thrown by a boss. Only a picture: the boss does the harm.
 func hurl(from: Vector3, to: Vector3, leaves: float, lands: float) -> void:
 	write(Vector4(from.x, from.y, from.z, leaves), Vector4(to.x, to.y, to.z, lands), Vector4(from.distance_to(to) * 0.25 + 2.0, 2.0, 3.2, 0.0))
@@ -68,7 +85,7 @@ func tick(now: float) -> void:
 		if v.time > now: continue
 		_flying.remove_at(k)
 		for area in v.danger: battle.friendly_fire(area, v.by)
-		var heavy := v.by.crew > 0
+		var heavy := v.by == null or v.by.crew > 0
 		for p in v.points: battle.effects.sparks(p, 5 if heavy else 1, 9.0 if heavy else 5.0)
 		if heavy: for p in v.points: battle.effects.chips(p, 5)
-		if not v.part.is_broken(): v.part.hurt(v.power, v.by.armor_piercing, v.side)
+		if not v.part.is_broken(): v.part.hurt(v.power, v.piercing, v.side)

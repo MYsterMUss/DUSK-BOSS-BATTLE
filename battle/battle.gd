@@ -42,6 +42,8 @@ const HEAD := 2.2 ## a missile higher than this passes over soldiers
 
 var _mute := 0.0
 var _complain_at := -99.0
+## Rings that run over the ground when a command is given: place, radius, when.
+var _waves: Array[Vector4] = []
 
 
 func _ready() -> void:
@@ -68,6 +70,7 @@ func _ready() -> void:
 		r.wiped.connect(_on_lost.bind(r, "wiped out."))
 		r.fled.connect(_on_lost.bind(r, "they have left the field."))
 		r.routed.connect(_on_routed.bind(r))
+		r.leader_fell.connect(_on_leader_fell.bind(r))
 		r.rallied.connect(func() -> void: if not over: said.emit("%s: rallied. They await your orders." % r.def.title))
 		regiments.append(r)
 	powers = Powers.new(self, def.rules.powers)
@@ -266,14 +269,31 @@ func _on_part_broke(part: BossPart) -> void:
 
 func _on_lost(r: Regiment, how: String) -> void:
 	said.emit("%s: %s" % [r.def.title, how])
-	if r.def.aura_radius > 0.0: for other in regiments: if other.obeys(): other.spirit.shock(def.rules.commander_shock)
+	if r.def.aura_radius > 0.0 and r.def.leader_health <= 0.0: for other in regiments: if other.obeys(): other.spirit.shock(def.rules.commander_shock)
 	_look_for_the_end()
 
 
 func _on_routed(r: Regiment) -> void:
-	said.emit("%s: they run! Bring the standard to rally them." % r.def.title if r.def.aura_radius <= 0.0 else "The standard bearers run!")
+	said.emit("%s: they run! Bring %s to rally them." % [r.def.title, def.hero.title if def.hero else "the standard"] if r.def.aura_radius <= 0.0 else "%s: the guard runs!" % r.def.title)
 	for other in regiments: if other != r and other.obeys() and other.middle.distance_to(r.middle) < def.rules.rout_radius: other.spirit.shock(def.rules.rout_shock)
 	_look_for_the_end()
+
+
+## A hero down costs heart, and there are no more commands in this battle.
+func _on_leader_fell(r: Regiment) -> void:
+	said.emit("%s has fallen! No more commands." % r.def.title)
+	effects.lamp(field.on_ground(r.middle, 6.0), 26.0, 1.2, Ramp.colour(r.def.cloth, 6))
+	for other in regiments: if other.obeys(): other.spirit.shock(def.rules.commander_shock)
+
+
+## What the player sees of a command.
+func show_power(p: PowerDef, at: Vector2, radius: float) -> void:
+	var giant := p.reach == PowerDef.Reach.GIANT
+	if p.reach in [PowerDef.Reach.SHOOTERS, PowerDef.Reach.ARMY]: radius = 90.0
+	_waves.append(Vector4(boss.flat.x if giant else at.x, boss.flat.y if giant else at.y, 14.0 if giant else radius, clock.now))
+	if p.holds: effects.chain(boss, p.seconds)
+	if p.blinds: effects.fog(boss, p.seconds)
+	if p.harm < 0.3: effects.dome(self, radius, p.seconds)
 
 
 ## The boss has reached the camp.
@@ -327,6 +347,11 @@ func _show_marks() -> void:
 		var a: StrikeArea = mark[0]
 		areas.append(Vector4(a.a.x, a.a.y, a.b.x, a.b.y))
 		looks.append(Vector4(a.radius, mark[1], 1.0 if a.shape == BossAttackDef.Shape.CIRCLE else 2.0, 0.0))
+	_waves = _waves.filter(func(w: Vector4) -> bool: return clock.now - w.w < 1.1)
+	for w in _waves:
+		if areas.size() >= 8: break
+		areas.append(Vector4(w.x, w.y, w.x, w.y))
+		looks.append(Vector4(w.z, (clock.now - w.w) / 1.1, 3.0, 0.0))
 	while areas.size() < 8:
 		areas.append(Vector4.ZERO)
 		looks.append(Vector4.ZERO)

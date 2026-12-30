@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
+[ext_resource type="Resource" path="res://data/formations/line_riders.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/loose_riders.tres" id="loose_riders"]
+[ext_resource type="Resource" path="res://data/formations/wedge_riders.tres" id="wedge_riders"]
+
+[resource]
+script = ExtResource("def")
+id = &"guard_sarnai"
+title = "Sarnai"
+formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("loose_riders"), ExtResource("wedge_riders")])
+role = 6
+mass = 2.3
+brace_multiplier = 1.6
+base_leadership = 96.0
+fatigue_drain = 0.6
+aura_radius = 26.0
+unit_count = 20
+hp_per_soldier = 165.0
+armor = 34.0
+move_speed = 9.8
+melee_attack = 26.0
+melee_reach = 3.2
+melee_defense = 24.0
+charge_bonus = 60.0
+armor_piercing = 0.4
+leader_health = 2100.0
+leader_might = 20.0
+leader_picture = 1
+sprite_row = 5
+cloth = 30

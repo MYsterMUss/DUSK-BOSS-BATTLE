@@ -13,4 +13,6 @@ extends Resource
 ## Before the battle starts, regiments may stand anywhere south of this line.
 @export var deploy_from := -4.0
 @export var rules: RulesDef
+## Leads the army, or null: then plain standard bearers do.
+@export var hero: HeroDef
 @export var army: Array[RegimentPlacement]

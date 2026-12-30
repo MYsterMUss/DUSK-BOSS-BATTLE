@@ -79,7 +79,7 @@ func _draw() -> void:
 			draw_rect(Rect2(flag, Vector2(40, 11)), INK)
 			draw_rect(Rect2(flag + Vector2(2, 2), Vector2(roundf(36.0 * r.spirit.leadership / 100.0), 4)), COURAGE[r.spirit.courage()])
 			draw_rect(Rect2(flag + Vector2(2, 7), Vector2(roundf(36.0 * r.spirit.stamina / 100.0), 2)), STAMINA)
-			if r.power(): draw_rect(Rect2(flag - Vector2(3, 3), Vector2(46, 17)), Color(0.37, 0.9, 0.88), false, 2.0)
+			if r.is_inspired(): draw_rect(Rect2(flag - Vector2(3, 3), Vector2(46, 17)), Color(0.37, 0.9, 0.88), false, 2.0)
 			if r.is_braced(): draw_rect(Rect2(flag - Vector2(1, 1), Vector2(42, 13)), Color(0.35, 0.68, 1.0), false, 2.0)
 	for ring in _rings:
 		var p := ring.part

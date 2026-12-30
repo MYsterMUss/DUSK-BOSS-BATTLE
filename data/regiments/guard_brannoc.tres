@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
+[ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/shieldwall.tres" id="shieldwall"]
+[ext_resource type="Resource" path="res://data/formations/wedge.tres" id="wedge"]
+
+[resource]
+script = ExtResource("def")
+id = &"guard_brannoc"
+title = "Brannoc"
+formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("shieldwall"), ExtResource("wedge")])
+role = 6
+mass = 1.8
+brace_multiplier = 1.6
+base_leadership = 96.0
+fatigue_drain = 0.6
+aura_radius = 26.0
+unit_count = 24
+hp_per_soldier = 190.0
+armor = 75.0
+move_speed = 5.6
+melee_attack = 32.0
+melee_reach = 2.2
+melee_defense = 32.0
+charge_bonus = 18.0
+armor_piercing = 0.6
+leader_health = 3200.0
+leader_might = 26.0
+leader_picture = 0
+sprite_row = 6
+cloth = 19

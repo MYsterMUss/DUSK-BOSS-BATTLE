@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
+[ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/square.tres" id="square"]
+[ext_resource type="Resource" path="res://data/formations/loose.tres" id="loose"]
+
+[resource]
+script = ExtResource("def")
+id = &"guard_maelis"
+title = "Maelis"
+formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("square"), ExtResource("loose")])
+role = 6
+mass = 1.3
+brace_multiplier = 3.2
+base_leadership = 96.0
+fatigue_drain = 0.6
+aura_radius = 32.0
+unit_count = 28
+hp_per_soldier = 125.0
+armor = 28.0
+move_speed = 6.2
+melee_attack = 10.0
+anti_large_bonus = 22.0
+melee_reach = 3.8
+melee_defense = 26.0
+charge_bonus = 4.0
+armor_piercing = 0.35
+leader_health = 2700.0
+leader_might = 14.0
+leader_picture = 2
+sprite_row = 7
+cloth = 29

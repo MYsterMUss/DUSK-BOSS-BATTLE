@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"overpressure"
+title = "Overpressure"
+text = "Machines reload 15% faster and hit 15% harder."
+roles = Array[int]([4, 5])
+multiply = Dictionary[StringName, float]({&"reload_seconds": 0.85, &"missile_damage": 1.15})
+most = 2
