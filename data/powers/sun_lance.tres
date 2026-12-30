@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"sun_lance"
+title = "Sun Lance"
+text = "Strike the giant for 2800 damage through armour."
+reach = 4
+strikes = 2800
+pierces = 1.0
+cost = 35

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"consecrate"
+title = "Consecrate"
+text = "The whole army deals 25% more damage and charges twice as hard for eight seconds."
+reach = 3
+strength = 1.25
+charge = 2
+seconds = 8
+cost = 35

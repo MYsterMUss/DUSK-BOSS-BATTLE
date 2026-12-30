@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossAttackDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"crush"
+shape = 0
+aim = 0
+radius = 11
+max_range = 11
+windup = 1.9
+active = 0.15
+recover = 1.0
+cooldown = 8.0
+damage = 113
+knockback = 9.0
+shock = 6.0
+worth = 15
+warning = "The jaws are opening. Clear the ring!"

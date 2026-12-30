@@ -4,6 +4,10 @@ render_mode ambient_light_disabled, specular_disabled;
 
 #include "ramp.gdshaderinc"
 
+// Each giant keeps the same colours when a block breaks into rubble.
+uniform float surface_row = 10.0;
+uniform float core_row = 11.0;
+
 instance uniform vec4 look = vec4(10.0, 0.5, 0.0, 0.0); // row on the ramps, seed, cracks 0 to 1, glow 0 to 1
 instance uniform vec4 state = vec4(0.0, 0.0, 0.0, 0.0); // carved, under the pointer, flash of a hit, rubble
 varying vec3 inside;
@@ -37,6 +41,8 @@ void fragment() {
 			if (t > 0.0 && g.y > -0.62 && fract(t * 3.2) < 0.42) { row = FLESH; s = 3.6 + look.w * 3.0; shine = 0.7 + look.w; }
 		}
 	}
+	if (row == FLESH) row = core_row;
+	else if (row == STONE) row = surface_row;
 	ROUGHNESS = state.w > 0.5 ? TAG_THING : TAG_BOSS;
 	paint = vec4(row, s, 1.9, 0.0);
 	ALBEDO = vec3(1.0);

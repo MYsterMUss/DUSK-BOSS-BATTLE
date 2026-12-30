@@ -220,3 +220,26 @@ func test_new_foes_come_first_and_giants_not_too_early(t) -> void:
 			if not open.is_empty(): t.check(not run.routes()[0].foe.id in run.met, "%s again, though others wait" % run.routes()[0].foe.id)
 			run.met.append(run.routes()[0].foe.id)
 	t.check(seen.size() == def.foes.size(), "only %s ever appear" % [seen.keys()])
+
+
+func test_breaking_the_jaw_or_pods_cancels_the_ranged_attack(t) -> void:
+	for id in ["maw", "briar"]:
+		var b := _meet(t, id)
+		b.begin()
+		var boss := b.boss
+		var guard := boss.part(&"SHELL" if id == "maw" else &"WARDS")
+		var core := boss.part(&"CORE")
+		t.check(not core.is_open() and guard.is_reachable(), "%s starts unguarded" % id)
+		boss.flat = b.regiments[0].middle - Vector2(0, 22)
+		for a in boss.def.attacks:
+			boss._ready_at[a.id] = 0.0 if a.needs_part == guard.def.id else INF
+		t.check(boss._choose(), "%s cannot attack at range" % id)
+		if boss.attack:
+			t.check(boss.attack.needs_part == guard.def.id, "wrong part for %s" % id)
+			t.check(boss.marks().size() == (2 if id == "maw" else 1), "%s has the wrong warnings" % id)
+			t.run(b, boss.attack.windup * 0.5)
+			guard.hurt(1e9, 1.0)
+			t.check(boss.marks().is_empty() and core.is_open(), "%s still threatens the army" % id)
+			boss._ready_at[boss.attack.id] = 0.0
+			t.check(not boss._choose(), "%s attacked without its guard" % id)
+		b.free()

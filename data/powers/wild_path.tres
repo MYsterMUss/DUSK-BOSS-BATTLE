@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"wild_path"
+title = "Wild Path"
+text = "Move the army 50% faster for six seconds."
+reach = 3
+speed = 1.5
+seconds = 6
+cost = 20

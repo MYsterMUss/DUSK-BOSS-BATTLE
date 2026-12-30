@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BossDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_def.gd" id="def"]
+[ext_resource type="PackedScene" path="res://bosses/briar/briar.tscn" id="scene"]
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="pd"]
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="ad"]
+[ext_resource type="Resource" path="res://data/bosses/briar/part_wards.tres" id="p_wards"]
+[ext_resource type="Resource" path="res://data/bosses/menhir/part_core.tres" id="p_core"]
+[ext_resource type="Resource" path="res://data/bosses/briar/attack_lash.tres" id="a_lash"]
+[ext_resource type="Resource" path="res://data/bosses/briar/attack_pulse.tres" id="a_pulse"]
+
+[resource]
+script = ExtResource("def")
+id = &"briar"
+title = "The Ashroot"
+epithet = "A walking forest of stone"
+pips = 2
+scene = ExtResource("scene")
+parts = Array[ExtResource("pd")]([ExtResource("p_wards"), ExtResource("p_core")])
+attacks = Array[ExtResource("ad")]([ExtResource("a_lash"), ExtResource("a_pulse")])
+walk_speed = 2.2
+lame_speed = 1.0
+turn_speed = 0.9
+keep_distance = 24.0
+footfall_radius = 1.0
+footfall_damage = 0.0
+terror = 1.1
+terror_radius = 44.0
+stagger_seconds = 5.0
+stagger_damage = 2.0
+hint = "Break the two seed pods to stop the root lash. Keep clear of the trunk."
+first_level = 2

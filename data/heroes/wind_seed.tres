@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"wind_seed"
+title = "Wind Seed"
+text = "All troops move 8% faster."
+multiply = Dictionary[StringName, float]({&"move_speed": 1.08})

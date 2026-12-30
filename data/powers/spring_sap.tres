@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"spring_sap"
+title = "Spring Sap"
+text = "Rally nearby troops and heal 35% of their wounds."
+rallies = true
+heals = 0.35
+cost = 30
