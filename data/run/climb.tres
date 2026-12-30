@@ -14,7 +14,7 @@
 [ext_resource type="Resource" path="res://data/bosses/cairn/cairn.tres" id="cairn"]
 [ext_resource type="Resource" path="res://data/bosses/dolmen/dolmen.tres" id="dolmen"]
 [ext_resource type="Resource" path="res://data/bosses/menhir/menhir.tres" id="menhir"]
-[ext_resource type="Resource" path="res://data/bosses/trilith/trilith.tres" id="trilith"]
+[ext_resource type="Resource" path="res://data/bosses/umberdial/umberdial.tres" id="umberdial"]
 [ext_resource type="Resource" path="res://data/bosses/orrery/orrery.tres" id="orrery"]
 [ext_resource type="Resource" path="res://data/bosses/bastion/bastion.tres" id="bastion"]
 [ext_resource type="Resource" path="res://data/regiments/lancers.tres" id="lancers"]
@@ -57,7 +57,7 @@ damage = PackedFloat32Array(1.15, 1.55, 1.95, 2.35, 2.85, 2.25)
 lands = Array[String](["meadow", "meadow", "dunes", "dunes", "snow", "snow"])
 names = Array[String](["River ford", "High pastures", "Red shelf", "Dune gate", "Snow line", "The summit"])
 foes = Array[ExtResource("s_boss_def")]([ExtResource("cairn"), ExtResource("dolmen"), ExtResource("menhir"), ExtResource("orrery"), ExtResource("bastion"), ExtResource("maw"), ExtResource("briar")])
-final_boss = ExtResource("trilith")
+final_boss = ExtResource("umberdial")
 affixes = Array[ExtResource("s_affix_def")]([ExtResource("furious"), ExtResource("towering"), ExtResource("crushing"), ExtResource("dreadful"), ExtResource("armoured"), ExtResource("swift")])
 affix_from = 3
 elite_health = 1.25

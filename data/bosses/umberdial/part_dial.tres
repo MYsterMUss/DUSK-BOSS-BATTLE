@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("def")
-id = &"CHEST"
-title = "Chest"
+id = &"DIAL"
+title = "Dial"
 kind = 0
 hp = 90000.0
 armor = 85.0

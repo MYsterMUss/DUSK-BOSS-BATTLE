@@ -54,8 +54,8 @@ func show_title() -> void:
 	var story := "A new army and a new way up."
 	if best > 0: story += " Best so far: level %d." % best
 	if wins > 0: story += " Giants felled: %d." % wins
-	_row("New climb", "Ends the saved one" if _saved else "", [story], func() -> void: show_heroes(func(h: HeroDef) -> void: start(randi() % 100000, h)), Glyphs.of(&"trilith"))
-	_row("Single battle", "", ["The full army against the Trilith, outside of any climb."], func() -> void: show_heroes(fight_alone), Glyphs.of(&"dolmen"))
+	_row("New climb", "Ends the saved one" if _saved else "", [story], func() -> void: show_heroes(func(h: HeroDef) -> void: start(randi() % 100000, h)), Glyphs.of(&"umberdial"))
+	_row("Single battle", "", ["The full army against the Umberdial, outside of any climb."], func() -> void: show_heroes(fight_alone), Glyphs.of(&"dolmen"))
 	_row("How to play", "", HELP if _helps else (["Orders, formations and what kills you."] as Array[String]), _toggle_help, Glyphs.of(&"unknown"))
 	_show_army(null)
 
@@ -134,7 +134,7 @@ func _show_end() -> void:
 	var won := state.stage == RunState.Stage.WON
 	_write("The giant has fallen" if won else "The climb is over", "%d fights won. %d men walk home." % [state.kills, state.men()] if won
 		else "Level %d of %d. %d fights won." % [state.level + 1, def.levels(), state.kills])
-	_row("New climb", "", ["A new army and a new way up."], func() -> void: show_heroes(func(h: HeroDef) -> void: start(randi() % 100000, h)), Glyphs.of(&"trilith"))
+	_row("New climb", "", ["A new army and a new way up."], func() -> void: show_heroes(func(h: HeroDef) -> void: start(randi() % 100000, h)), Glyphs.of(&"umberdial"))
 	_row("The same climb again", "Number %d" % state.seed_, ["The same foes and offers, from the first level."], func() -> void: start(state.seed_, state.hero), Glyphs.of(&"unknown"))
 	_row("Title", "", ["Back to the foot of the mountain."], show_title, Glyphs.of(&"camp"))
 

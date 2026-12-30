@@ -2,7 +2,7 @@ class_name Captain
 extends RefCounted
 ## A simulated player, for tests and for tuning the numbers. Uses the same orders as the mouse.
 ## PASSIVE never gives an order. RUSH sends everybody at once and never looks back.
-## STEADY plays the way the boss asks for: braced squares pin the legs, machines crack the chest from afar, everybody leaves the
+## STEADY plays the way the boss asks for: braced squares pin the feet, machines crack the shell from afar, everybody leaves the
 ## marks, wedges charge while it is down. The standard stays close behind, and whoever wavers or is exhausted rests there.
 
 ## LINES plays like STEADY, but never changes a formation: it shows what the formations are worth.
@@ -55,10 +55,11 @@ func think() -> void:
 		elif marks.is_empty(): _away.erase(r)
 	var free: Array[Regiment] = battle.regiments.filter(func(r: Regiment) -> bool: return r.obeys() and not _away.has(r))
 	var core := boss.part(&"CORE")
-	var chest := boss.guard_of(core)
-	var legs := boss.part(&"LEGS")
-	if legs == null: legs = chest
-	var arms := boss.part(&"ARMS")
+	var shell := boss.guard_of(core)
+	var feet := boss.part(&"FEET")
+	if feet == null: feet = boss.part(&"LEGS")
+	if feet == null: feet = shell
+	var weights := boss.part(&"WEIGHTS")
 	if boss.def.marches: return _stop_the_march(free)
 	for r in free:
 		if r.spirit.leadership < 32.0 or r.spirit.stamina < 18.0: _rests[r] = true
@@ -70,10 +71,10 @@ func think() -> void:
 			_hold_off(r, 34.0, 44.0)
 			continue
 		var want: BossPart
-		if r.def.is_ranged(): want = core if core.is_open() else chest
-		elif boss.is_down() or core.is_open() and core.is_reachable(): want = core if core.is_open() else chest
-		elif r.def.role == RegimentDef.Role.SPEAR: want = legs if legs and not legs.is_broken() else arms if arms and not arms.is_broken() else null
-		elif chest and chest.is_reachable(): want = chest
+		if r.def.is_ranged(): want = core if core.is_open() else shell
+		elif boss.is_down() or core.is_open() and core.is_reachable(): want = core if core.is_open() else shell
+		elif r.def.role == RegimentDef.Role.SPEAR: want = feet if feet and not feet.is_broken() else weights if weights and not weights.is_broken() else null
+		elif shell and shell.is_reachable(): want = shell
 		if want and boss.def.flies and not r.def.is_ranged() and not want.is_reachable(): want = null # nothing to hit up there
 		if want == null: # swords wait out of reach for the next time it goes down
 			_hold_off(r, 14.0, 30.0)

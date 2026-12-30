@@ -4,8 +4,8 @@ Read by Codex and other agents that look for `AGENTS.md`. For people, start with
 
 ## The project
 
-A roguelike in Godot 4.7: Total War style battles against stone giants with many parts, six levels, the Trilith as final boss. It was exported from the repository `asset-naker`, folder `boss_rts`, after milestone 1.
-**Milestones 1 and 2 of 5 the climb (`run/`) with five foes before the Trilith, and four heroes to choose from are done. The next one is milestone 3**: the Strider (light walls), the Worm (segments, coils, burrows), high ground, woods, fords
+A roguelike in Godot 4.7: Total War style battles against stone giants with many parts, six levels, the Umberdial (a walking sundial) as final boss. It was exported from the repository `asset-naker`, folder `boss_rts`, after milestone 1.
+**Milestones 1 and 2 of 5 the climb (`run/`) with five foes before the Umberdial, and four heroes to choose from are done. The next one is milestone 3**: a giant with walls of light, a giant in segments that coils and burrows (choose names of our own for both), high ground, woods, fords
 and boulders. Finish a milestone, with tests, before starting the next. Read `ARCHITECTURE.md` first. Its last table says where each milestone attaches.
 
 **This repository is the main version of the game** (decided by the owner on 2026-12-30). Another version, with a hero and an "Astral Spire", was built by Codex
@@ -48,5 +48,5 @@ Traps already met:
 
 - Plain English in text that people read. No idioms
 - Say what was tested and what was not. The speed on a real graphics card is still unknown
-- The game follows the style of the game Torea. Copy no names, art or text from it. The boss names are placeholders for that reason
+- The game follows the style of the game Torea. Copy no names, parts, art or text from it, and search the web for a new name before you use it
 - Work on a branch and open a pull request. Do not push to `main`

@@ -77,7 +77,7 @@ func test_a_broken_regiment_runs_ignores_orders_and_leaves_the_field(t) -> void:
 	r.spirit.leadership = 0.0
 	t.run(b, 2.0)
 	t.check(r.order == Regiment.Order.ROUT and not r.obeys(), "it stays")
-	c.order_attack([r] as Array[Regiment], b.boss.part(&"LEGS"))
+	c.order_attack([r] as Array[Regiment], b.boss.part(&"FEET"))
 	c.order_point([r] as Array[Regiment], b.boss.flat)
 	r.move_to(Placement.new(r.form, b.boss.flat, Vector2(0, -1), 20))
 	t.check(r.order == Regiment.Order.ROUT and r.target == null, "it obeys while it runs")
@@ -105,7 +105,7 @@ func test_a_commander_rallies_those_who_run(t) -> void:
 		b.tick(1.0 / 30.0)
 		if r.obeys(): break
 	t.check(r.obeys() and r.count() == men, "it was not rallied")
-	(b.get_node("Commander") as Commander).order_attack([r] as Array[Regiment], b.boss.part(&"LEGS"))
+	(b.get_node("Commander") as Commander).order_attack([r] as Array[Regiment], b.boss.part(&"FEET"))
 	t.check(r.order == Regiment.Order.ATTACK, "after the rally it does not obey")
 
 
@@ -119,7 +119,7 @@ func test_a_rout_frightens_neighbours_and_a_broken_part_gives_heart(t) -> void:
 	t.check(far.spirit.leadership > far.def.base_leadership - 1.0, "it frightens those who are far away")
 	b.boss.state = Boss.State.ADVANCE
 	var before := near.spirit.leadership
-	b.boss.part(&"ARMS").hurt(1e6, 1.0)
+	b.boss.part(&"WEIGHTS").hurt(1e6, 1.0)
 	t.check(near.spirit.leadership > before + 5.0, "a broken part gives no heart")
 
 
@@ -132,8 +132,8 @@ func test_the_battle_is_lost_when_nobody_obeys_any_more(t) -> void:
 
 func test_a_beam_shakes_more_than_a_blow(t) -> void:
 	var b := _quiet(t)
-	var beam: BossAttackDef = load("res://data/bosses/trilith/attack_beam.tres")
-	var stomp: BossAttackDef = load("res://data/bosses/trilith/attack_stomp.tres")
+	var beam: BossAttackDef = load("res://data/bosses/umberdial/attack_beam.tres")
+	var stomp: BossAttackDef = load("res://data/bosses/umberdial/attack_stomp.tres")
 	var hit := func(r: Regiment, a: BossAttackDef) -> float:
 		var before := r.spirit.leadership
 		r.suffer(StrikeArea.circle(r.middle, 40.0), 1.0, 0.0, b.clock.now, a)

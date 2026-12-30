@@ -20,319 +20,293 @@ core_lamp = NodePath("../Body/CORE/Lamp")
 
 [node name="Body" type="Node3D" parent="."]
 
-[node name="Trunk" type="MeshInstance3D" parent="Body"]
-position = Vector3(0, 8, -2)
+[node name="Bark1" type="MeshInstance3D" parent="Body"]
+position = Vector3(3.073, 7.6, 2.401)
+rotation = Vector3(-0.1, 0.908, 0.05)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(5, 13, 5)
+size = Vector3(3.4, 10, 1.8)
 look = 1
 carved = true
 
-[node name="Mask" type="MeshInstance3D" parent="Body"]
-position = Vector3(0, 14, 1)
+[node name="Bark2" type="MeshInstance3D" parent="Body"]
+position = Vector3(3.9, 8.85, 0)
+rotation = Vector3(-0.1, 1.571, -0.05)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(4, 5, 3)
+size = Vector3(3.4, 12.5, 1.8)
 look = 2
-carved = true
 
-[node name="Sight" type="MeshInstance3D" parent="Body"]
-position = Vector3(0, 14, 2.6)
+[node name="Bark3" type="MeshInstance3D" parent="Body"]
+position = Vector3(2.758, 8.1, -2.758)
+rotation = Vector3(-0.1, 2.356, 0.05)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(0.7, 2.6, 1)
+size = Vector3(3.4, 11, 1.8)
 look = 3
-glows = true
 
-[node name="WestRoot" type="MeshInstance3D" parent="Body"]
-position = Vector3(-2, 2, 0)
-rotation = Vector3(0, 0, -0.62)
+[node name="Bark4" type="MeshInstance3D" parent="Body"]
+position = Vector3(0, 9.1, -3.9)
+rotation = Vector3(-0.1, 3.142, -0.05)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(2, 6, 3)
+size = Vector3(3.4, 13, 1.8)
 look = 4
 
-[node name="WestRib" type="MeshInstance3D" parent="Body"]
-position = Vector3(-2.7, 8, 1)
-rotation = Vector3(0, 0, 0.26)
+[node name="Bark5" type="MeshInstance3D" parent="Body"]
+position = Vector3(-2.758, 8.35, -2.758)
+rotation = Vector3(-0.1, 3.927, 0.05)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(1.6, 8, 3)
+size = Vector3(3.4, 11.5, 1.8)
 look = 5
-carved = true
 
-[node name="WestLimb" type="MeshInstance3D" parent="Body"]
-position = Vector3(-5, 13, 0)
-rotation = Vector3(0, 0, 0.93)
+[node name="Bark6" type="MeshInstance3D" parent="Body"]
+position = Vector3(-3.9, 8.6, 0)
+rotation = Vector3(-0.1, -1.571, -0.05)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(2.4, 9, 3)
+size = Vector3(3.4, 12, 1.8)
 look = 6
 
-[node name="WestFork" type="MeshInstance3D" parent="Body"]
-position = Vector3(-8, 17, 0)
-rotation = Vector3(0, 0, 0.17)
+[node name="Bark7" type="MeshInstance3D" parent="Body"]
+position = Vector3(-3.073, 7.35, 2.401)
+rotation = Vector3(-0.1, -0.908, 0.05)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(1.6, 6, 2)
+size = Vector3(3.4, 9.5, 1.8)
 look = 7
-
-[node name="WestTwig" type="MeshInstance3D" parent="Body"]
-position = Vector3(-10, 17, 0)
-rotation = Vector3(0, 0, 0.84)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(1, 5, 1)
-look = 8
-
-[node name="WestCrown" type="MeshInstance3D" parent="Body"]
-position = Vector3(-3, 18, 0)
-rotation = Vector3(0, 0, 0.5)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(1.8, 7, 2)
-look = 9
-
-[node name="WestBud" type="MeshInstance3D" parent="Body"]
-position = Vector3(-4.8, 21.3, 0)
-rotation = Vector3(0, 0, 0.45)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(1.2, 2, 1.2)
-look = 10
-glows = true
-
-[node name="EastRoot" type="MeshInstance3D" parent="Body"]
-position = Vector3(2, 2, 0)
-rotation = Vector3(0, 0, 0.62)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(2, 6, 3)
-look = 11
-
-[node name="EastRib" type="MeshInstance3D" parent="Body"]
-position = Vector3(2.7, 8, 1)
-rotation = Vector3(0, 0, -0.26)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(1.6, 8, 3)
-look = 12
 carved = true
 
-[node name="EastLimb" type="MeshInstance3D" parent="Body"]
-position = Vector3(5, 13, 0)
-rotation = Vector3(0, 0, -0.93)
+[node name="Sill" type="MeshInstance3D" parent="Body"]
+position = Vector3(0, 3.4, 3.3)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(2.4, 9, 3)
+size = Vector3(4.2, 2.6, 1.8)
+look = 8
+
+[node name="Floor" type="MeshInstance3D" parent="Body"]
+position = Vector3(0, 3, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(6.6, 1.8, 6.2)
+look = 9
+
+[node name="Root1" type="MeshInstance3D" parent="Body"]
+position = Vector3(-2.343, 2.1, 4.865)
+rotation = Vector3(0.42, -0.449, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(2.3, 2.3, 6.4)
+look = 10
+
+[node name="Tip1" type="MeshInstance3D" parent="Body"]
+position = Vector3(-6.882, 0.5, 8.709)
+rotation = Vector3(0.06, -0.869, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.4, 1.3, 6.2)
+look = 11
+
+[node name="Root2" type="MeshInstance3D" parent="Body"]
+position = Vector3(-5.265, 2.1, 1.202)
+rotation = Vector3(0.42, -1.346, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(2.3, 2.3, 6.4)
+look = 12
+
+[node name="Tip2" type="MeshInstance3D" parent="Body"]
+position = Vector3(-10.383, 0.5, 4.944)
+rotation = Vector3(0.06, -0.926, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.4, 1.3, 7)
 look = 13
 
-[node name="EastFork" type="MeshInstance3D" parent="Body"]
-position = Vector3(8, 17, 0)
-rotation = Vector3(0, 0, -0.17)
+[node name="Root3" type="MeshInstance3D" parent="Body"]
+position = Vector3(-4.222, 2.1, -3.367)
+rotation = Vector3(0.42, -2.244, 0)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(1.6, 6, 2)
+size = Vector3(2.3, 2.3, 6.4)
 look = 14
 
-[node name="EastTwig" type="MeshInstance3D" parent="Body"]
-position = Vector3(10, 17, 0)
-rotation = Vector3(0, 0, -0.84)
+[node name="Tip3" type="MeshInstance3D" parent="Body"]
+position = Vector3(-6.708, 0.5, -8.336)
+rotation = Vector3(0.06, -2.664, 0)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(1, 5, 1)
+size = Vector3(1.4, 1.3, 5.4)
 look = 15
 
-[node name="EastCrown" type="MeshInstance3D" parent="Body"]
-position = Vector3(3, 18, 0)
-rotation = Vector3(0, 0, -0.5)
+[node name="Root4" type="MeshInstance3D" parent="Body"]
+position = Vector3(-0, 2.1, -5.4)
+rotation = Vector3(0.42, -3.142, 0)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(1.8, 7, 2)
+size = Vector3(2.3, 2.3, 6.4)
 look = 16
 
-[node name="EastBud" type="MeshInstance3D" parent="Body"]
-position = Vector3(4.8, 21.3, 0)
-rotation = Vector3(0, 0, -0.45)
+[node name="Tip4" type="MeshInstance3D" parent="Body"]
+position = Vector3(-2.422, 0.5, -10.832)
+rotation = Vector3(0.06, -2.722, 0)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(1.2, 2, 1.2)
+size = Vector3(1.4, 1.3, 6.2)
 look = 17
-glows = true
 
-[node name="WestBrow" type="MeshInstance3D" parent="Body"]
-position = Vector3(-1.4, 15, 2.6)
-rotation = Vector3(0, 0, -0.4)
+[node name="Root5" type="MeshInstance3D" parent="Body"]
+position = Vector3(4.222, 2.1, -3.367)
+rotation = Vector3(0.42, -4.039, 0)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(2.7, 0.7, 1)
-look = 29
+size = Vector3(2.3, 2.3, 6.4)
+look = 18
 
-[node name="WestCheek" type="MeshInstance3D" parent="Body"]
-position = Vector3(-1.4, 13, 2.5)
-rotation = Vector3(0, 0, -0.32)
+[node name="Tip5" type="MeshInstance3D" parent="Body"]
+position = Vector3(10.339, 0.5, -5.035)
+rotation = Vector3(0.06, -4.459, 0)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(0.8, 2.9, 1)
+size = Vector3(1.4, 1.3, 7)
+look = 19
+
+[node name="Root6" type="MeshInstance3D" parent="Body"]
+position = Vector3(5.265, 2.1, 1.202)
+rotation = Vector3(0.42, -4.937, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(2.3, 2.3, 6.4)
+look = 20
+
+[node name="Tip6" type="MeshInstance3D" parent="Body"]
+position = Vector3(10.7, 0.5, 0.047)
+rotation = Vector3(0.06, -4.517, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.4, 1.3, 5.4)
+look = 21
+
+[node name="Root7" type="MeshInstance3D" parent="Body"]
+position = Vector3(2.343, 2.1, 4.865)
+rotation = Vector3(0.42, -5.834, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(2.3, 2.3, 6.4)
+look = 22
+
+[node name="Tip7" type="MeshInstance3D" parent="Body"]
+position = Vector3(2.518, 0.5, 10.811)
+rotation = Vector3(0.06, -6.254, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.4, 1.3, 6.2)
+look = 23
+
+[node name="Leaves1" type="MeshInstance3D" parent="Body"]
+position = Vector3(-0.4, 16.6, -1)
+rotation = Vector3(0.1, 0.3, 0.05)
+script = ExtResource("block")
+material_override = ExtResource("leaf")
+size = Vector3(8.4, 5, 8)
+look = 24
+
+[node name="Leaves2" type="MeshInstance3D" parent="Body"]
+position = Vector3(-4.6, 15.8, 1.4)
+rotation = Vector3(-0.1, 0.7, 0.16)
+script = ExtResource("block")
+material_override = ExtResource("leaf")
+size = Vector3(5.6, 4.2, 5.2)
 look = 25
 
-[node name="WestToe" type="MeshInstance3D" parent="Body"]
-position = Vector3(-4, 1, 1)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(4, 1.5, 4)
-look = 1
-
-[node name="WestSpur" type="MeshInstance3D" parent="Body"]
-position = Vector3(-5.8, 1.8, 1)
-rotation = Vector3(0, 0, 0.38)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(1, 3, 2)
-look = 3
-
-[node name="WestBough" type="MeshInstance3D" parent="Body"]
-position = Vector3(-6.4, 15, -1)
-rotation = Vector3(0, 0, -0.23)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(2, 6, 2)
-look = 29
-
-[node name="WestLeaves" type="MeshInstance3D" parent="Body"]
-position = Vector3(-8.4, 19, -0.4)
-rotation = Vector3(0, 0, -0.16)
+[node name="Leaves3" type="MeshInstance3D" parent="Body"]
+position = Vector3(3.2, 16.9, 2.6)
+rotation = Vector3(0.1, -0.35, -0.14)
 script = ExtResource("block")
 material_override = ExtResource("leaf")
-size = Vector3(5, 3.5, 4)
-look = 37
-
-[node name="WestSprout" type="MeshInstance3D" parent="Body"]
-position = Vector3(-6.8, 20.4, -0.7)
-rotation = Vector3(0, 0, -0.17)
-script = ExtResource("block")
-material_override = ExtResource("leaf")
-size = Vector3(4, 2.5, 4)
-look = 40
-
-[node name="WestMoss" type="MeshInstance3D" parent="Body"]
-position = Vector3(-11, 18.4, 0)
-rotation = Vector3(0, 0, 0.12)
-script = ExtResource("block")
-material_override = ExtResource("leaf")
-size = Vector3(3.5, 2.4, 3)
-look = 36
-
-[node name="WestMantle" type="MeshInstance3D" parent="Body"]
-position = Vector3(-4.8, 13.4, 1)
-rotation = Vector3(0, 0, -0.39)
-script = ExtResource("block")
-material_override = ExtResource("leaf")
-size = Vector3(3.8, 1.3, 3)
+size = Vector3(5, 3.8, 4.6)
 look = 26
 
-[node name="WestVine" type="MeshInstance3D" parent="Body"]
-position = Vector3(-10.8, 15, 1)
-rotation = Vector3(0, 0, -0.05)
+[node name="Leaves4" type="MeshInstance3D" parent="Body"]
+position = Vector3(5.2, 15.2, -1.6)
+rotation = Vector3(-0.1, 0.2, -0.2)
 script = ExtResource("block")
 material_override = ExtResource("leaf")
-size = Vector3(0.44, 5, 1)
-look = 29
-
-[node name="WestFrond" type="MeshInstance3D" parent="Body"]
-position = Vector3(-9.8, 16.2, 1)
-rotation = Vector3(0, 0, 0.1)
-script = ExtResource("block")
-material_override = ExtResource("leaf")
-size = Vector3(0.5, 3, 0.9)
-look = 31
-
-[node name="EastBrow" type="MeshInstance3D" parent="Body"]
-position = Vector3(1.4, 15, 2.6)
-rotation = Vector3(0, 0, 0.4)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(2.7, 0.7, 1)
-look = 31
-
-[node name="EastCheek" type="MeshInstance3D" parent="Body"]
-position = Vector3(1.4, 13, 2.5)
-rotation = Vector3(0, 0, 0.32)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(0.8, 2.9, 1)
+size = Vector3(5, 4, 5.4)
 look = 27
 
-[node name="EastToe" type="MeshInstance3D" parent="Body"]
-position = Vector3(4, 1, 1)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(4, 1.5, 4)
-look = 3
-
-[node name="EastSpur" type="MeshInstance3D" parent="Body"]
-position = Vector3(5.8, 1.8, 1)
-rotation = Vector3(0, 0, -0.38)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(1, 3, 2)
-look = 5
-
-[node name="EastBough" type="MeshInstance3D" parent="Body"]
-position = Vector3(6.4, 15, -1)
-rotation = Vector3(0, 0, 0.23)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(2, 6, 2)
-look = 31
-
-[node name="EastLeaves" type="MeshInstance3D" parent="Body"]
-position = Vector3(8.4, 19, -0.4)
-rotation = Vector3(0, 0, 0.16)
+[node name="Leaves5" type="MeshInstance3D" parent="Body"]
+position = Vector3(1.4, 15.6, -5)
+rotation = Vector3(0.1, 0.55, 0.1)
 script = ExtResource("block")
 material_override = ExtResource("leaf")
-size = Vector3(5, 3.5, 4)
-look = 39
-
-[node name="EastSprout" type="MeshInstance3D" parent="Body"]
-position = Vector3(6.8, 20.4, -0.7)
-rotation = Vector3(0, 0, 0.17)
-script = ExtResource("block")
-material_override = ExtResource("leaf")
-size = Vector3(4, 2.5, 4)
-look = 42
-
-[node name="EastMoss" type="MeshInstance3D" parent="Body"]
-position = Vector3(11, 18.4, 0)
-rotation = Vector3(0, 0, -0.12)
-script = ExtResource("block")
-material_override = ExtResource("leaf")
-size = Vector3(3.5, 2.4, 3)
-look = 38
-
-[node name="EastMantle" type="MeshInstance3D" parent="Body"]
-position = Vector3(4.8, 13.4, 1)
-rotation = Vector3(0, 0, 0.39)
-script = ExtResource("block")
-material_override = ExtResource("leaf")
-size = Vector3(3.8, 1.3, 3)
+size = Vector3(5.8, 4.4, 4.8)
 look = 28
 
-[node name="EastVine" type="MeshInstance3D" parent="Body"]
-position = Vector3(10.8, 15, 1)
-rotation = Vector3(0, 0, 0.05)
+[node name="Leaves6" type="MeshInstance3D" parent="Body"]
+position = Vector3(-3.8, 16.2, -4.4)
+rotation = Vector3(-0.1, -0.2, 0.2)
 script = ExtResource("block")
 material_override = ExtResource("leaf")
-size = Vector3(0.44, 5, 1)
+size = Vector3(5, 4.4, 5)
+look = 29
+
+[node name="Leaves7" type="MeshInstance3D" parent="Body"]
+position = Vector3(-1.8, 19.6, 0)
+rotation = Vector3(0.1, 0.9, 0.1)
+script = ExtResource("block")
+material_override = ExtResource("leaf")
+size = Vector3(5.8, 4, 5.4)
+look = 30
+
+[node name="Leaves8" type="MeshInstance3D" parent="Body"]
+position = Vector3(2, 20, -1.8)
+rotation = Vector3(-0.1, 0.15, -0.16)
+script = ExtResource("block")
+material_override = ExtResource("leaf")
+size = Vector3(4.6, 3.6, 4.6)
 look = 31
 
-[node name="EastFrond" type="MeshInstance3D" parent="Body"]
-position = Vector3(9.8, 16.2, 1)
-rotation = Vector3(0, 0, -0.1)
+[node name="Leaves9" type="MeshInstance3D" parent="Body"]
+position = Vector3(-0.6, 22.2, -1.2)
+rotation = Vector3(0.1, 0.5, 0.12)
 script = ExtResource("block")
 material_override = ExtResource("leaf")
-size = Vector3(0.5, 3, 0.9)
+size = Vector3(3.6, 2.8, 3.4)
+look = 32
+
+[node name="Leaves10" type="MeshInstance3D" parent="Body"]
+position = Vector3(-7.2, 13.6, -0.6)
+rotation = Vector3(-0.1, 0.4, 0.24)
+script = ExtResource("block")
+material_override = ExtResource("leaf")
+size = Vector3(3, 2.8, 3.2)
 look = 33
+
+[node name="Shelf1" type="MeshInstance3D" parent="Body"]
+position = Vector3(-4.9, 8.6, 0.8)
+rotation = Vector3(0, -0.98, 0)
+script = ExtResource("block")
+material_override = ExtResource("leaf")
+size = Vector3(3, 0.9, 3.4)
+look = 34
+
+[node name="Shelf2" type="MeshInstance3D" parent="Body"]
+position = Vector3(4.8, 11, -0.6)
+rotation = Vector3(0, 0.96, 0)
+script = ExtResource("block")
+material_override = ExtResource("leaf")
+size = Vector3(3, 0.9, 3.4)
+look = 35
+
+[node name="Shelf3" type="MeshInstance3D" parent="Body"]
+position = Vector3(5, 6.4, 1.2)
+rotation = Vector3(0, 1, 0)
+script = ExtResource("block")
+material_override = ExtResource("leaf")
+size = Vector3(3, 0.9, 3.4)
+look = 36
 
 [node name="WARDS" type="Node3D" parent="."]
 script = ExtResource("part")
@@ -341,102 +315,96 @@ script = ExtResource("part")
 position = Vector3(-8, 0, 0)
 
 [node name="Seed" type="MeshInstance3D" parent="WARDS/Left"]
-position = Vector3(0, 6, 0)
+position = Vector3(0, 4.6, 0)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(2.8, 5, 2.8)
-look = 18
+size = Vector3(2.2, 3.6, 2.2)
+look = 37
 glows = true
 
-[node name="Leaf-1" type="MeshInstance3D" parent="WARDS/Left"]
-position = Vector3(-1.6, 5, 0)
-rotation = Vector3(0, 0, 0.38)
+[node name="West" type="MeshInstance3D" parent="WARDS/Left"]
+position = Vector3(-1.5, 4.7, 0)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(1.4, 7, 3)
-look = 19
+size = Vector3(1.2, 5, 3.2)
+look = 38
+
+[node name="North" type="MeshInstance3D" parent="WARDS/Left"]
+position = Vector3(0, 4.7, -1.5)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(3.2, 5, 1.2)
+look = 39
+
+[node name="East" type="MeshInstance3D" parent="WARDS/Left"]
+position = Vector3(1.5, 4.7, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.2, 5, 3.2)
+look = 40
+
+[node name="South" type="MeshInstance3D" parent="WARDS/Left"]
+position = Vector3(0, 4.7, 1.5)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(3.2, 5, 1.2)
+look = 41
 carved = true
-
-[node name="Husk-1" type="MeshInstance3D" parent="WARDS/Left"]
-position = Vector3(0, 7, -1.5)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(2, 6, 1.4)
-look = 20
-
-[node name="Leaf1" type="MeshInstance3D" parent="WARDS/Left"]
-position = Vector3(1.6, 5, 0)
-rotation = Vector3(0, 0, -0.38)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(1.4, 7, 3)
-look = 21
-carved = true
-
-[node name="Husk1" type="MeshInstance3D" parent="WARDS/Left"]
-position = Vector3(0, 7, 1.5)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(2, 6, 1.4)
-look = 22
 
 [node name="Right" type="Node3D" parent="WARDS"]
 position = Vector3(8, 0, 0)
 
 [node name="Seed" type="MeshInstance3D" parent="WARDS/Right"]
-position = Vector3(0, 6, 0)
+position = Vector3(0, 4.6, 0)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(2.8, 5, 2.8)
-look = 23
+size = Vector3(2.2, 3.6, 2.2)
+look = 42
 glows = true
 
-[node name="Leaf-1" type="MeshInstance3D" parent="WARDS/Right"]
-position = Vector3(-1.6, 5, 0)
-rotation = Vector3(0, 0, 0.38)
+[node name="West" type="MeshInstance3D" parent="WARDS/Right"]
+position = Vector3(-1.5, 4.7, 0)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(1.4, 7, 3)
-look = 24
+size = Vector3(1.2, 5, 3.2)
+look = 43
+
+[node name="North" type="MeshInstance3D" parent="WARDS/Right"]
+position = Vector3(0, 4.7, -1.5)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(3.2, 5, 1.2)
+look = 44
+
+[node name="East" type="MeshInstance3D" parent="WARDS/Right"]
+position = Vector3(1.5, 4.7, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.2, 5, 3.2)
+look = 45
+
+[node name="South" type="MeshInstance3D" parent="WARDS/Right"]
+position = Vector3(0, 4.7, 1.5)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(3.2, 5, 1.2)
+look = 46
 carved = true
-
-[node name="Husk-1" type="MeshInstance3D" parent="WARDS/Right"]
-position = Vector3(0, 7, -1.5)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(2, 6, 1.4)
-look = 25
-
-[node name="Leaf1" type="MeshInstance3D" parent="WARDS/Right"]
-position = Vector3(1.6, 5, 0)
-rotation = Vector3(0, 0, -0.38)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(1.4, 7, 3)
-look = 26
-carved = true
-
-[node name="Husk1" type="MeshInstance3D" parent="WARDS/Right"]
-position = Vector3(0, 7, 1.5)
-script = ExtResource("block")
-material_override = ExtResource("stone")
-size = Vector3(2, 6, 1.4)
-look = 27
 
 [node name="CORE" type="Node3D" parent="Body"]
 script = ExtResource("part")
 
 [node name="Heart" type="MeshInstance3D" parent="Body/CORE"]
-position = Vector3(0, 9, 1)
-rotation = Vector3(0, 0, 0.78)
+position = Vector3(0, 8.2, 0.4)
+rotation = Vector3(0, 0.5, 0)
 script = ExtResource("block")
 material_override = ExtResource("stone")
-size = Vector3(3, 5, 4)
-look = 28
+size = Vector3(3.4, 6.4, 3.2)
+look = 47
 glows = true
 core_piece = true
 
 [node name="Lamp" type="OmniLight3D" parent="Body/CORE"]
-position = Vector3(0, 9, 4)
-light_color = Color(0.2, 1, 0.55, 1)
+position = Vector3(0, 8.4, 4.6)
+light_color = Color(0.3, 0.85, 1, 1)
 omni_range = 16.0

@@ -8,5 +8,5 @@
 shader = ExtResource("shader")
 shader_parameter/ramps = ExtResource("t0")
 shader_parameter/noise_picture = ExtResource("t1")
-shader_parameter/surface_row = 8.0
-shader_parameter/core_row = 29.0
+shader_parameter/surface_row = 25.0
+shader_parameter/core_row = 27.0

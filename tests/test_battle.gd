@@ -54,7 +54,7 @@ func test_three_thousand_soldiers_fit_into_a_frame(t) -> void:
 	big.set_process(false)
 	Captain.new(big, Captain.Style.RUSH).think()
 	big.begin()
-	(big.get_node("Commander") as Commander).order_attack(big.regiments, big.boss.part(&"LEGS"))
+	(big.get_node("Commander") as Commander).order_attack(big.regiments, big.boss.part(&"FEET"))
 	var worst := 0
 	var began := Time.get_ticks_usec()
 	for i in 600:

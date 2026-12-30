@@ -10,7 +10,7 @@ How the project is built, and where the next milestones attach. State: milestone
   run/        run.tscn is the main scene: run.gd (screens, save), run_state.gd (army, levels, rewards), way_up.gd (the picture of the climb with its signs),
               painting.gd (the picture and the places on it), backdrop.gd (the night behind the screens), glyphs.gd (signs of the foes)
   regiments/  regiment.gd (orders, fighting), spirit.gd (courage, stamina), soldiers.gd (the numbers), placement.gd (where a formation stands), regiment_view.gd (drawing)
-  bosses/     boss.gd (state machine), boss_part.gd, boss_rig.gd (base for movement), stone_block.gd, trilith/, cairn/, dolmen/, menhir/, orrery/, bastion/, maw/, briar/ (scene and rig of each)
+  bosses/     boss.gd (state machine), boss_part.gd, boss_rig.gd (base for movement), stone_block.gd, umberdial/, cairn/, dolmen/, menhir/, orrery/, bastion/, maw/, briar/ (scene and rig of each)
   command/    commander.gd (mouse, keys, orders), powers.gd (the commands of the standard), camera_rig.gd
   field/      battlefield.gd (height, river, paths, trees, all from a seed)
   effects/    gpu_ring.gd (many short-lived things), shots.gd, effects.gd (dust, lamps, beam, rubble)
@@ -36,10 +36,10 @@ Battle (battle.gd, has a BattleDef)
 ├─ Commander          Preview (MultiMeshInstance3D), Arrows
 ├─ CameraRig          Camera, Ink (full-screen pass)
 ├─ Hud                Signs (rings, selection box), Screen (panels)
-└─ Trilith            added when the battle loads, from BossDef.scene
-    ├─ Rig            trilith_rig.gd
-    ├─ LEGS           BossPart with two limbs
-    └─ Body           CHEST, CORE, ARMS, each a BossPart made of StoneBlocks
+└─ Umberdial          added when the battle loads, from BossDef.scene
+    ├─ Rig            umberdial_rig.gd
+    ├─ FEET           BossPart with two limbs
+    └─ Body           DIAL, CORE, WEIGHTS, each a BossPart made of StoneBlocks
 ```
 
 ## One step of a battle
@@ -189,7 +189,7 @@ The 3D picture is about 360 pixels high (`scaling_3d_mode` nearest). The HUD sta
 
 - Telegraphs are part of the ground shader, not Decal nodes: they follow slopes and stay crisp in few pixels
 - Clicking a part tests its blocks directly, without physics bodies. It works during the pause
-- ARMS and LEGS have one health bar each, but a ring on every limb
+- WEIGHTS and FEET have one health bar each, but a ring on every limb
 - Muted land, boss rim and telegraphs belong to milestone 4 in the brief. They sit in shaders that milestone 1 needs anyway
 
 - The brief gives leadership 15 to 39 no effect of its own. Here wavering costs 20% of the attack and 25% more reload time, see `data/rules.tres`
@@ -199,6 +199,6 @@ The 3D picture is about 360 pixels high (`scaling_3d_mode` nearest). The HUD sta
 
 | | Attaches to |
 |---|---|
-| **M3** Strider, Worm, terrain | Two folders beside `bosses/trilith/`, and a sign in `run/glyphs.gd` for each. New shapes in `StrikeArea` for walls and coils. Zones read from `Battlefield` |
+| **M3** A giant with walls of light, a giant in segments, terrain | Two folders beside `bosses/umberdial/`, and a sign in `run/glyphs.gd` for each. New shapes in `StrikeArea` for walls and coils. Zones read from `Battlefield` |
 | **M4** Portal, buildings, keep, scorch, hitstop | A phase before `Battle.begin()`. A second loss condition in `_finish()`. A damage picture read by `land.gdshader`. Hitstop in `BattleClock` |
 | **M5** Trailer | The map, experience and upgrades are in `run/` now. A trailer can script `Commander.order_*` in `battle.tscn` |
