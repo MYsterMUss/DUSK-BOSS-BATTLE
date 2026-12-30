@@ -26,9 +26,16 @@ Rules that keep it working:
 - Numbers belong in `data/*.tres`, never in code. After changing one, run `tests/tune.gd` (see the README) for STEADY, LINES, RUSH and PASSIVE.
   STEADY should win most battles in 3 to 5 minutes, RUSH and PASSIVE should lose. LINES is STEADY without formations and should need longer
 - After a change to `data/run/` or to a foe, run `tests/climb.gd` for STEADY and SLOW. Give the name of a hero as the last word, and compare all four: none should win twice as often as another. STEADY should win most climbs, SLOW about a third, and most of its climbs should reach level 6. Use 20 climbs: few say nothing. `tests/duel.gd` tries one foe alone
+- After a change to `foe_*`, to `data/armies/` or to the groups "Men against men" and "Enemy commander" in `data/rules.tres`, run `tests/skirmish.gd`: every army at
+  3 regiments with 0 recruits, 5 with 2 and 8 with 5, all heroes in turn. Aims: STEADY wins 5 of 6 in 90 to 180 seconds, RUSH and PASSIVE lose two of three, LINES
+  loses more men than STEADY, every battle ends. The README has the last results: the aims for RUSH and PASSIVE, and for STEADY against the strongest armies, are
+  not met yet. Give each case its own seeds, or a few lucky armies of the player decide everything
+- The whole test run takes minutes. This runs four files at a time: `ls tests/test_*.gd | xargs -n 1 basename | xargs -P 4 -n 1 godot --headless --path . -s tests/run.gd --`
 - `RunState` never changes a file in `data/`, only copies
 - Only `Battle.tick()` moves the battle. Do not add timers, tweens or `_process` to rules, or tests and pause break
 - The place of a soldier is worked out twice, in `regiments/soldiers.gd` and `shaders/regiment.gdshaderinc`. Change both or none
+- `battle.boss` is null in a battle against an army. Ask before you use it
+- `Battle.regiments` is only the army of the player. The enemy is in `Battle.enemies`, use `friends_of()` and `foes_of()` for rules that hold for both
 - Ask `Regiment.obeys()`, not `is_alive()`, before a player may command it: regiments that run are alive
 - Orders go through `Commander.order_*`, so mouse, tests and later an AI use the same path
 - `StrikeArea` draws the warning and does the harm. Never let the two differ

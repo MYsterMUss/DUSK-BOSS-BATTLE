@@ -1,6 +1,7 @@
 # A map with paths, enemy armies, mini bosses and big bosses
 
-Status: approved by the owner on 2026-12-30. Nothing is built yet. Build plan for the first part: `docs/superpowers/plans/2026-12-30-army-battles.md`
+Status: approved by the owner on 2026-12-30. The first part, battles against armies, is built, and its balance is not finished (see README).
+The map, mini bosses and big bosses are not built yet. Plan of the first part: `docs/superpowers/plans/2026-12-30-army-battles.md`
 
 ## What we want, and why
 
