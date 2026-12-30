@@ -5,7 +5,7 @@ Read by Codex and other agents that look for `AGENTS.md`. For people, start with
 ## The project
 
 A roguelike in Godot 4.7: Total War style battles against stone giants with many parts, six levels, the Trilith as final boss. It was exported from the repository `asset-naker`, folder `boss_rts`, after milestone 1.
-**Milestones 1 and 2 of 5 and the climb (`run/`) are done. The next one is milestone 3**: the Strider (light walls), the Worm (segments, coils, burrows), high ground, woods, fords
+**Milestones 1 and 2 of 5 and the climb (`run/`) with five foes before the Trilith are done. The next one is milestone 3**: the Strider (light walls), the Worm (segments, coils, burrows), high ground, woods, fords
 and boulders. Finish a milestone, with tests, before starting the next. Read `ARCHITECTURE.md` first. Its last table says where each milestone attaches.
 
 Push unfinished work to a branch, too: work that stays on one computer cannot be continued by anybody else.
@@ -22,7 +22,7 @@ Rules that keep it working:
 
 - Numbers belong in `data/*.tres`, never in code. After changing one, run `tests/tune.gd` (see the README) for STEADY, LINES, RUSH and PASSIVE.
   STEADY should win most battles in 3 to 5 minutes, RUSH and PASSIVE should lose. LINES is STEADY without formations and should need longer
-- After a change to `data/run/` or to a foe, run `tests/climb.gd` for STEADY and SLOW. STEADY should win most climbs, SLOW few, and most of its climbs should reach level 6
+- After a change to `data/run/` or to a foe, run `tests/climb.gd` for STEADY and SLOW. STEADY should win most climbs, SLOW about a third, and most of its climbs should reach level 6. Use 20 climbs: few say nothing. `tests/duel.gd` tries one foe alone
 - `RunState` never changes a file in `data/`, only copies
 - Only `Battle.tick()` moves the battle. Do not add timers, tweens or `_process` to rules, or tests and pause break
 - The place of a soldier is worked out twice, in `regiments/soldiers.gd` and `shaders/regiment.gdshaderinc`. Change both or none
@@ -36,6 +36,7 @@ Rules that keep it working:
 Traps already met:
 
 - `"" in text` is false in GDScript. The test runner without a name ran nothing because of it
+- `_set`, `_get` and a few more names belong to every object in Godot. A helper with such a name does not compile
 - `elif a: if b: x()` on one line makes GDScript attach the following `elif` to the inner `if`. Give the inner `if` its own line
 - The headless renderer does not store MultiMesh transforms, and its window is not 1280 x 720. Tests must not depend on either
 - Without a graphics card, Forward+ still runs on Mesa's software driver: `xvfb-run godot --path . --rendering-driver vulkan`

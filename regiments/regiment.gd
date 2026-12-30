@@ -49,6 +49,9 @@ var _climbed := 0.0
 var _hit_at := -99.0
 var _run_from := Vector2.ZERO
 var _charge := 0.0
+## A command of the standard that still works, and until when.
+var _power: PowerDef
+var _power_until := -99.0
 
 
 func setup(d: RegimentDef, where: Placement, b: Battle) -> void:
@@ -187,7 +190,7 @@ func suffer(area: StrikeArea, damage: float, knockback: float, now: float, attac
 		if side > 0.5 or form.all_round: armor *= form.front_armor
 		elif flank: armor *= rules.flank_armor
 	if not beam: armor += def.melee_defense * spirit.defense()
-	var hard := damage * (form.beam_harm if beam else form.blow_harm) * 100.0 / (100.0 + armor)
+	var hard := damage * (form.beam_harm if beam else form.blow_harm) * (power().harm if power() else 1.0) * 100.0 / (100.0 + armor)
 	var braced := is_braced()
 	var firm := lerpf(1.0, def.brace_multiplier, form.brace)
 	var before := count()
@@ -288,6 +291,37 @@ func _leave() -> void:
 	soldiers.ranks.clear()
 	view.show_banner(Vector3.ZERO, false)
 	fled.emit()
+
+
+## A command of the standard reaches it.
+func feel_power(p: PowerDef) -> void:
+	spirit.shock(-p.leadership)
+	spirit.stamina = minf(100.0, spirit.stamina + p.stamina)
+	if p.rallies and order == Order.ROUT:
+		spirit.leadership = maxf(spirit.leadership, battle.def.rules.rally_at + 5.0)
+		rally()
+	if p.reloads: _reload = 0.0
+	if p.seconds > 0.0:
+		_power = p
+		_power_until = battle.clock.now + p.seconds
+
+
+## The command that works on it now, or null.
+func power() -> PowerDef:
+	return _power if battle.clock.now < _power_until else null
+
+
+func _strength() -> float:
+	return power().strength if power() else 1.0
+
+
+## Two words for its card.
+func doing() -> String:
+	if order == Order.ROUT: return "Running!"
+	if is_blocked: return "Line blocked"
+	if order == Order.ATTACK and target: return "To " + target.def.title.to_lower() if is_marching() else target.def.title
+	if is_marching(): return "Moving"
+	return "Braced" if is_braced() else form.title
 
 
 # ---- places ----
@@ -409,7 +443,7 @@ func _shoot(dt: float, now: float) -> void:
 		return
 	_reload = def.reload_seconds * form.reload * spirit.reload() * battle.random.randf_range(0.95, 1.05)
 	view.show_volley(now)
-	battle.shots.volley(from, part, near, self, now)
+	battle.shots.volley(from, part, near, self, now, _strength())
 
 
 func _melee(dt: float, now: float) -> void:
@@ -431,7 +465,7 @@ func _melee(dt: float, now: float) -> void:
 		battle.charge_hit(self, foot)
 	_hit_at = now
 	var each := (def.melee_attack + def.anti_large_bonus) * form.attack + def.charge_bonus * form.charge * _charge
-	part.hurt(hands * each * spirit.attack() * STRIKE_EVERY, def.armor_piercing, part.side(middle))
+	part.hurt(hands * each * spirit.attack() * _strength() * STRIKE_EVERY, def.armor_piercing, part.side(middle))
 
 
 func set_selected(on: bool) -> void:

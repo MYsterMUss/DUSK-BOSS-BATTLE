@@ -12,6 +12,8 @@ signal selection_changed
 const DRAG := 7.0 ## pixels before a press becomes a drag
 ## The five battle formations and their keys.
 const FORMATIONS: Dictionary[Key, StringName] = { KEY_Z: &"shieldwall", KEY_X: &"square", KEY_C: &"loose", KEY_V: &"wedge", KEY_B: &"firing_line" }
+## Keys for the commands of the standard, in the order of RulesDef.powers.
+const POWERS: Array[Key] = [KEY_R, KEY_T, KEY_F, KEY_G]
 
 @onready var preview: MultiMeshInstance3D = $Preview
 @onready var arrows: MeshInstance3D = $Arrows
@@ -64,6 +66,14 @@ func order_formation(regiments: Array[Regiment], id: StringName) -> void:
 		if r.order == Regiment.Order.ATTACK: r.attack_in(next)
 		else: plan[r] = r.in_formation(next)
 	_give(_legal(plan))
+
+
+## A command of the standard bearers. Says why when it cannot be given.
+func order_power(p: PowerDef) -> void:
+	if battle.powers.use(p, _able(selected)) or not battle.fighting(): return
+	if battle.powers.bearer() == null: battle.said.emit("There is nobody left to give commands.")
+	elif battle.powers.resolve < p.cost: battle.said.emit("%s needs %d resolve." % [p.title, p.cost])
+	else: battle.said.emit("Choose a regiment first." if p.reach == PowerDef.Reach.CHOSEN else "Nobody is near enough.")
 
 
 func order_halt(regiments: Array[Regiment]) -> void:
@@ -211,6 +221,7 @@ func _on_key(event: InputEventKey) -> void:
 		if event.ctrl_pressed: groups[number] = selected.duplicate()
 		elif groups.has(number): select(Array(groups[number], TYPE_OBJECT, &"Node3D", Regiment))
 		elif number <= battle.regiments.size(): select([battle.regiments[number - 1]])
+	elif POWERS.find(event.physical_keycode) in range(battle.powers.known.size()) and not event.ctrl_pressed: order_power(battle.powers.known[POWERS.find(event.physical_keycode)])
 	elif FORMATIONS.has(event.physical_keycode) and not event.ctrl_pressed: order_formation(selected, FORMATIONS[event.physical_keycode])
 	elif event.is_action(&"tactical_pause"):
 		if not battle.started: battle.begin()

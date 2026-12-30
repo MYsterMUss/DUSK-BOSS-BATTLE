@@ -1,6 +1,11 @@
 [gd_resource type="Resource" script_class="RulesDef" format=3]
 
 [ext_resource type="Script" path="res://data/schema/rules_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="power"]
+[ext_resource type="Resource" path="res://data/powers/rally.tres" id="rally"]
+[ext_resource type="Resource" path="res://data/powers/hold_fast.tres" id="hold_fast"]
+[ext_resource type="Resource" path="res://data/powers/second_wind.tres" id="second_wind"]
+[ext_resource type="Resource" path="res://data/powers/volley.tres" id="volley"]
 
 [resource]
 script = ExtResource("def")
@@ -35,3 +40,7 @@ charge_seconds = 4.0
 brace_seconds = 1.2
 brace_holds = 2.0
 brace_reflect = 5.0
+resolve_start = 40.0
+resolve_grows = 1.0
+resolve_for_part = 25.0
+powers = Array[ExtResource("power")]([ExtResource("rally"), ExtResource("hold_fast"), ExtResource("second_wind"), ExtResource("volley")])

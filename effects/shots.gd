@@ -20,7 +20,7 @@ var _flying: Array[Volley] = []
 @onready var battle: Battle = owner
 
 
-func volley(from: PackedVector3Array, part: BossPart, limb: int, shooter: Regiment, now: float) -> void:
+func volley(from: PackedVector3Array, part: BossPart, limb: int, shooter: Regiment, now: float, strength := 1.0) -> void:
 	var def := shooter.def
 	var flat := def.arc_type == RegimentDef.Arc.FLAT_LOS
 	var stone := def.role == RegimentDef.Role.ARC_ARTILLERY
@@ -48,7 +48,7 @@ func volley(from: PackedVector3Array, part: BossPart, limb: int, shooter: Regime
 			Vector4(far * arc(def) + 0.5, 1.0 if flat else 2.0 if stone else 0.0, 0.42 if flat else 1.1 if stone else 0.13, 0.0))
 		v.time = maxf(v.time, lands)
 		if v.points.size() < 6: v.points.append(goal)
-	v.power = hits * def.missile_damage
+	v.power = hits * def.missile_damage * strength
 	_flying.append(v)
 
 

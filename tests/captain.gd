@@ -38,6 +38,7 @@ func think() -> void:
 		return commander.order_attack(battle.regiments, boss.default_part())
 	_next = now + (2.0 if style == Style.SLOW else 0.4) # nobody reacts faster
 	if style in [Style.STEADY, Style.SLOW] and not _formed: _form_up()
+	_command()
 	var marks := boss.danger()
 	for r in battle.regiments:
 		if not r.obeys(): continue
@@ -77,6 +78,20 @@ func think() -> void:
 		if want == null: # swords wait out of reach for the next time it goes down
 			_hold_off(r, 14.0, 30.0)
 		elif r.target != want or r.order != Regiment.Order.ATTACK: commander.order_attack([r] as Array[Regiment], want)
+
+
+## The commands of the standard: bring back who runs, hold when a blow is about to land on many, shoot when the giant is down.
+func _command() -> void:
+	var boss := battle.boss
+	for p in battle.powers.known:
+		var near := battle.powers.touched(p, _some([RegimentDef.Role.SPEAR, RegimentDef.Role.INFANTRY, RegimentDef.Role.CAVALRY]).filter(func(r: Regiment) -> bool: return r.spirit.stamina < 30.0))
+		var now := false
+		match p.id:
+			&"rally": now = near.any(func(r: Regiment) -> bool: return not r.obeys()) or near.filter(func(r: Regiment) -> bool: return r.spirit.leadership < 42.0).size() >= 2
+			&"hold_fast": now = boss.state == Boss.State.WINDUP and boss.progress() > 0.6 and near.filter(func(r: Regiment) -> bool: return boss.marks().any(func(m: StrikeArea) -> bool: return m.depth(r.middle) > 0.0)).size() >= 2
+			&"second_wind": now = near.size() >= 2 and not boss.is_down()
+			&"volley": now = boss.is_down() and battle.powers.resolve > 70.0
+		if now: battle.powers.use(p, near)
 
 
 ## Squares stand in its way, everybody else who fights by hand goes around it, and machines aim at what they can hurt from there.

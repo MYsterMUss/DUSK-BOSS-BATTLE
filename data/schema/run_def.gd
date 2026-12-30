@@ -8,6 +8,7 @@ extends Resource
 @export var damage := PackedFloat32Array([1.0, 1.0])
 ## The land of each level, a file art/ramps_<land>.png.
 @export var lands: Array[String]
+@export var names: Array[String]
 @export var foes: Array[BossDef]
 @export var final_boss: BossDef
 @export var affixes: Array[AffixDef]
@@ -54,7 +55,7 @@ func relics() -> Array[BoonDef]:
 
 func problems() -> PackedStringArray:
 	var out := PackedStringArray()
-	if damage.size() != levels() or lands.size() != levels(): out.append("health, damage and lands need one entry for each level")
+	if damage.size() != levels() or lands.size() != levels() or names.size() != levels(): out.append("health, damage, lands and names need one entry for each level")
 	if foes.filter(func(f: BossDef) -> bool: return f.first_level <= 1).size() < 2 or final_boss == null: out.append("a choice needs two foes, and the climb a final boss")
 	if start.is_empty() or start.size() > most_regiments: out.append("the first army is empty or too large")
 	if affixes.size() < 2 or boons.size() < 3: out.append("too few affixes or boons")

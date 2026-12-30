@@ -47,6 +47,8 @@ var troops: Array[Troop] = []
 var boons: Array[BoonDef] = []
 ## Kinds of foes already fought in this run: new ones come first.
 var met: Array[StringName] = []
+## What happened on each level so far: the id of the foe, or camp.
+var path: Array[StringName] = []
 ## What the last foe left behind. It is among the rewards until it is taken or the army goes up.
 var trophy: BoonDef
 var kills := 0
@@ -98,6 +100,7 @@ func _route(kind: Kind, foe: BossDef, affixes: int, dice: RandomNumberGenerator)
 
 ## Rest instead of a fight. The army goes up without a reward.
 func camp() -> void:
+	path.append(&"camp")
 	_heal(def.camp_heal)
 	_go_up()
 
@@ -223,6 +226,7 @@ func after_battle(battle: Battle, route: Route) -> void:
 		stage = Stage.LOST
 		return
 	kills += 1
+	path.append(route.foe.id)
 	if not route.foe.id in met: met.append(route.foe.id)
 	trophy = route.foe.relic if not route.foe.relic in boons else null
 	if route.kind == Kind.BOSS:
@@ -328,7 +332,7 @@ func _shuffled(from: Array, dice: RandomNumberGenerator) -> Array:
 func to_dict() -> Dictionary:
 	return {
 		seed = seed_, level = level, stage = stage, picks = picks_left, kills = kills, fallen = fallen,
-		boons = boons.map(func(b: BoonDef) -> String: return b.id), met = met.map(func(id: StringName) -> String: return id), trophy = String(trophy.id) if trophy else "",
+		boons = boons.map(func(b: BoonDef) -> String: return b.id), met = met.map(func(id: StringName) -> String: return id), path = path.map(func(id: StringName) -> String: return id), trophy = String(trophy.id) if trophy else "",
 		troops = troops.map(func(t: Troop) -> Dictionary: return { id = String(t.def.id), men = t.men, experience = t.experience }),
 	}
 
@@ -344,6 +348,7 @@ static func from_dict(d: RunDef, from: Dictionary) -> RunState:
 	r.kills = int(from.get("kills", 0))
 	r.fallen = int(from.get("fallen", 0))
 	if r.level < 0 or r.level >= d.levels() or not from.get("boons") is Array or not from.get("troops") is Array: return null
+	if from.get("path") is Array: for id: Variant in from.path: r.path.append(StringName(str(id)))
 	for f in d.foes:
 		if from.get("met") is Array and String(f.id) in from.met: r.met.append(f.id)
 		if f.relic and String(f.relic.id) == str(from.get("trophy", "")): r.trophy = f.relic

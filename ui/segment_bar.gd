@@ -5,7 +5,7 @@ extends Control
 
 @export var segments := 1: set = set_segments
 @export var fill := Color(1.0, 0.36, 0.66): set = set_fill
-@export var empty := Color(0.20, 0.12, 0.17)
+@export var empty := Color(0.20, 0.145, 0.235)
 var share := 1.0: set = set_share
 var notches := PackedFloat32Array(): set = set_notches
 
@@ -32,9 +32,10 @@ func set_notches(n: PackedFloat32Array) -> void:
 
 
 func _draw() -> void:
-	const INK := Color(0.10, 0.06, 0.09)
+	const INK := Color(0.045, 0.03, 0.07)
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
-	var inner := Rect2(Vector2(2, 2), size - Vector2(4, 4))
+	var rim := 1.0 if size.y < 8.0 else 2.0 # thin bars keep some colour
+	var inner := Rect2(Vector2.ONE * rim, size - Vector2.ONE * rim * 2.0)
 	draw_rect(inner, empty)
 	var full := Rect2(inner.position, Vector2(roundf(inner.size.x * share), inner.size.y))
 	draw_rect(full, fill)

@@ -25,6 +25,7 @@ const REGIMENT := preload("res://regiments/regiment.tscn")
 var random := RandomNumberGenerator.new()
 var regiments: Array[Regiment] = []
 var boss: Boss
+var powers: Powers
 var to_sun := Vector3.UP
 var started := false
 var over := false
@@ -69,6 +70,7 @@ func _ready() -> void:
 		r.routed.connect(_on_routed.bind(r))
 		r.rallied.connect(func() -> void: if not over: said.emit("%s: rallied. They await your orders." % r.def.title))
 		regiments.append(r)
+	powers = Powers.new(self, def.rules.powers)
 	boss.tick(0.0)
 
 
@@ -96,6 +98,7 @@ func fighting() -> bool:
 
 func tick(dt: float) -> void:
 	clock.advance(dt)
+	powers.tick(dt)
 	boss.tick(dt)
 	for r in regiments: r.tick(dt, clock.now)
 	shots.tick(clock.now)
@@ -248,6 +251,7 @@ func windup_began(attack: BossAttackDef) -> void:
 
 
 func _on_part_broke(part: BossPart) -> void:
+	powers.gain(def.rules.resolve_for_part)
 	for r in regiments: if r.is_alive(): r.spirit.shock(-def.rules.cheer)
 	var middle := boss.global_position + Vector3(0, 8, 0)
 	for b in part.blocks: if b.visible and not b.core_piece: effects.shed(b, middle, 9.0)

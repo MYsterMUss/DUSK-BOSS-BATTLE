@@ -163,7 +163,7 @@ func test_the_screens_lead_from_the_title_to_the_second_level(t) -> void:
 	DirAccess.remove_absolute(SAVE)
 	var run := _screen(t)
 	await t.process_frame
-	t.check(run.choices.get_child_count() == 1, "without a save there is only a new climb")
+	t.check(run.choices.get_child_count() == 3 and run._saved == null, "without a save the title offers %d things" % run.choices.get_child_count())
 	run.start(9)
 	t.check(run.choices.get_child_count() == 2, "%d ways" % run.choices.get_child_count())
 	(run.choices.get_child(0) as Button).pressed.emit()
@@ -182,7 +182,7 @@ func test_the_screens_lead_from_the_title_to_the_second_level(t) -> void:
 	run.free()
 	var again := _screen(t)
 	await t.process_frame
-	t.check(again._saved != null and again._saved.level == 1 and again.choices.get_child_count() == 2, "it was not saved")
+	t.check(again._saved != null and again._saved.level == 1 and again.choices.get_child_count() == 4, "it was not saved")
 	again.free()
 	DirAccess.remove_absolute(SAVE)
 
@@ -210,3 +210,45 @@ func test_felling_the_giant_wins_the_run(t) -> void:
 	_win(b)
 	r.after_battle(b, r.routes()[0])
 	t.check(r.stage == RunState.Stage.WON and r.has_ended(), "it goes on after the top")
+
+
+func test_a_click_on_a_sign_of_the_mountain_chooses_that_way(t) -> void:
+	var run := _screen(t)
+	await t.process_frame
+	run.start(12)
+	var way := run.way_up
+	t.check(way.ways.size() == run.state.routes().size(), "%d signs for %d ways" % [way.ways.size(), run.state.routes().size()])
+	for k in way.ways.size(): t.check(way._way_under(way.to_screen(way._sign_at(k))) == k, "sign %d cannot be hit" % k)
+	t.check(way._way_under(Vector2(4, 4)) == -1, "the sky is a sign")
+	var foe := run.state.routes()[1].foe.id
+	way.chosen.emit(1)
+	t.check(run.battle != null and run.battle.def.boss.id == foe, "the click leads to another foe")
+	t.check(run.choices.get_child_count() == 0, "the portraits are still drawn behind the battle")
+	run.free()
+	DirAccess.remove_absolute(SAVE)
+
+
+func test_every_level_has_its_place_on_the_mountain(t) -> void:
+	var levels := _def().levels()
+	for n in levels:
+		var at := Painting.stop(n, levels)
+		t.check(Rect2(20, 30, 230, 185).has_point(at), "level %d is at %s" % [n + 1, at])
+		if n > 0: t.check(at.y < Painting.stop(n - 1, levels).y, "level %d is not higher than the one before" % (n + 1))
+		if n < levels - 1:
+			var way := Painting.trail(n, levels)
+			t.check(way[0].distance_to(at) < 3.0 and way[way.size() - 1].distance_to(Painting.stop(n + 1, levels)) < 6.0, "the trail from level %d ends elsewhere" % (n + 1))
+	for f in _def().foes + ([_def().final_boss] as Array[BossDef]): t.check(Glyphs.ROWS.has(f.id), "no sign for %s" % f.id)
+
+
+func test_the_single_battle_leads_back_to_the_title(t) -> void:
+	var run := _screen(t)
+	await t.process_frame
+	run.fight_alone()
+	run.battle.set_process(false)
+	t.check(run.battle.def == run.single and run.state == null, "it is part of a climb")
+	_win(run.battle)
+	run.battle.left.emit()
+	for i in 4: await t.process_frame
+	t.check(run.battle == null and run.screen.visible and run.title.text == "DUSK", "it does not lead back")
+	run.free()
+	DirAccess.remove_absolute(SAVE)

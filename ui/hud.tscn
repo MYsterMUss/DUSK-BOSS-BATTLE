@@ -25,51 +25,54 @@ anchor_bottom = 1.0
 mouse_filter = 2
 theme = ExtResource("theme")
 
-[node name="Top" type="VBoxContainer" parent="Screen"]
+[node name="Top" type="PanelContainer" parent="Screen"]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -270.0
+offset_left = -300.0
 offset_top = 8.0
-offset_right = 270.0
-offset_bottom = 120.0
+offset_right = 300.0
+offset_bottom = 60.0
 mouse_filter = 2
 
-[node name="Names" type="HBoxContainer" parent="Screen/Top"]
+[node name="Lines" type="VBoxContainer" parent="Screen/Top"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Names" type="HBoxContainer" parent="Screen/Top/Lines"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Screen/Top/Names"]
+[node name="Title" type="Label" parent="Screen/Top/Lines/Names"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
 
-
-[node name="Pips" type="Label" parent="Screen/Top/Names"]
+[node name="Pips" type="Label" parent="Screen/Top/Lines/Names"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.36, 0.66, 1)
+theme_override_font_sizes/font_size = 22
 
-
-[node name="Condition" type="Label" parent="Screen/Top/Names"]
+[node name="Condition" type="Label" parent="Screen/Top/Lines/Names"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.722, 0.302, 1)
 theme_override_font_sizes/font_size = 24
 
-
-[node name="CoreBar" type="Control" parent="Screen/Top"]
+[node name="CoreBar" type="Control" parent="Screen/Top/Lines"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("bar")
 segments = 12
 
-[node name="Parts" type="HBoxContainer" parent="Screen/Top"]
+[node name="Parts" type="HBoxContainer" parent="Screen/Top/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -83,9 +86,9 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -270.0
-offset_top = 10.0
-offset_right = -10.0
-offset_bottom = 54.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 48.0
 grow_horizontal = 0
 mouse_filter = 2
 alignment = 2
@@ -93,36 +96,77 @@ theme_override_constants/separation = 4
 
 [node name="Pause" type="Button" parent="Screen/Speeds"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(80, 44)
+custom_minimum_size = Vector2(78, 40)
 layout_mode = 2
 focus_mode = 0
 toggle_mode = true
 text = "Pause"
 
-
 [node name="Slow" type="Button" parent="Screen/Speeds"]
-custom_minimum_size = Vector2(44, 44)
+custom_minimum_size = Vector2(42, 40)
 layout_mode = 2
 focus_mode = 0
 toggle_mode = true
 text = "½×"
 
-
 [node name="Normal" type="Button" parent="Screen/Speeds"]
-custom_minimum_size = Vector2(44, 44)
+custom_minimum_size = Vector2(42, 40)
 layout_mode = 2
 focus_mode = 0
 toggle_mode = true
 text = "1×"
 
-
 [node name="Fast" type="Button" parent="Screen/Speeds"]
-custom_minimum_size = Vector2(44, 44)
+custom_minimum_size = Vector2(42, 40)
 layout_mode = 2
 focus_mode = 0
 toggle_mode = true
 text = "2×"
 
+[node name="Command" type="PanelContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 226.0
+offset_bottom = 60.0
+mouse_filter = 2
+
+[node name="Lines" type="VBoxContainer" parent="Screen/Command"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Names" type="HBoxContainer" parent="Screen/Command/Lines"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Label" type="Label" parent="Screen/Command/Lines/Names"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Resolve"
+
+[node name="Resolve" type="Label" parent="Screen/Command/Lines/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.9, 0.86, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="ResolveBar" type="Control" parent="Screen/Command/Lines"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("bar")
+segments = 10
+fill = Color(0.37, 0.9, 0.88, 1)
+
+[node name="Powers" type="VBoxContainer" parent="Screen/Command/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
 
 [node name="Bottom" type="VBoxContainer" parent="Screen"]
 layout_mode = 1
@@ -130,35 +174,42 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -190.0
-offset_bottom = -10.0
+offset_top = -230.0
+offset_bottom = -8.0
 grow_vertical = 0
 mouse_filter = 2
 alignment = 2
 theme_override_constants/separation = 6
 
-[node name="News" type="Label" parent="Screen/Bottom"]
+[node name="NewsBox" type="PanelContainer" parent="Screen/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 34
-horizontal_alignment = 1
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_type_variation = &"Toast"
 
+[node name="News" type="Label" parent="Screen/Bottom/NewsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
 
 [node name="Start" type="Button" parent="Screen/Bottom"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 52)
+custom_minimum_size = Vector2(290, 50)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.82, 0.5, 1)
 theme_override_font_sizes/font_size = 30
 text = "Start the battle (Space)"
 
 [node name="Hint" type="Label" parent="Screen/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 21
 horizontal_alignment = 1
-
 
 [node name="Forms" type="HBoxContainer" parent="Screen/Bottom"]
 unique_name_in_owner = true
@@ -181,10 +232,11 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -330.0
-offset_top = 60.0
-offset_right = -12.0
-offset_bottom = 90.0
+offset_top = 54.0
+offset_right = -10.0
+offset_bottom = 84.0
 grow_horizontal = 0
+theme_override_constants/outline_size = 8
 text = "Paused. Orders still count."
 horizontal_alignment = 2
 
@@ -199,6 +251,7 @@ mouse_filter = 2
 
 [node name="Card" type="PanelContainer" parent="Screen/End"]
 layout_mode = 2
+theme_type_variation = &"Toast"
 
 [node name="Lines" type="VBoxContainer" parent="Screen/End/Card"]
 layout_mode = 2
@@ -207,26 +260,21 @@ theme_override_constants/separation = 12
 [node name="Result" type="Label" parent="Screen/End/Card/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 48
-theme_override_colors/font_color = Color(0.102, 0.063, 0.086, 1)
-theme_override_constants/outline_size = 0
+theme_override_font_sizes/font_size = 50
 horizontal_alignment = 1
-
 
 [node name="Tally" type="Label" parent="Screen/End/Card/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.64, 0.74, 1)
 theme_override_font_sizes/font_size = 24
-theme_override_colors/font_color = Color(0.102, 0.063, 0.086, 1)
-theme_override_constants/outline_size = 0
 horizontal_alignment = 1
-
 
 [node name="Again" type="Button" parent="Screen/End/Card/Lines"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 50)
+custom_minimum_size = Vector2(200, 48)
 layout_mode = 2
+size_flags_horizontal = 4
 focus_mode = 0
 text = "Fight again"
-size_flags_horizontal = 4
 

@@ -18,6 +18,7 @@ func test_every_regiment_file_is_complete(t) -> void:
 func test_the_rules_are_complete(t) -> void:
 	var rules: RulesDef = load("res://data/rules.tres")
 	t.check(rules.problems().is_empty(), ", ".join(rules.problems()))
+	t.check(rules.powers.size() == Commander.POWERS.size(), "%d commands for %d keys" % [rules.powers.size(), Commander.POWERS.size()])
 	t.check((load("res://data/battles/meadow_trilith.tres") as BattleDef).rules == rules, "the battle has other rules")
 
 

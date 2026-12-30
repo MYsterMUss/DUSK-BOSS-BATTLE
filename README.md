@@ -1,9 +1,9 @@
-# Boss battle RTS
+# Dusk
 
 A roguelike of regiments against stone giants, in Godot 4.7. You command formations, not single soldiers. Climb six levels with one army.
 The final boss waits at the top.
 
-![The beam of the Trilith burns along a marked lane behind the regiments](docs/battle.jpg)
+![Choosing the way up, with the giant on the summit](docs/climb.jpg)
 
 The inside is explained in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -14,24 +14,30 @@ Direct3D 12 or Metal. It does not run in a browser or on a phone.
 
 ## The climb
 
-![Choosing the way up on level 4](docs/climb.jpg)
-
 1. You start with five regiments. On each level you choose between two foes. An **elite** is harder and gives two rewards
 2. After a victory you take one of three things: a new regiment, reinforcements, or a **boon** that lasts for the whole climb
-3. **The dead stay dead.** A fifth of them is replaced after each level, and men who ran come back. A regiment without survivors is gone. The others gain experience
+3. **The dead stay dead.** Three in ten are replaced after each level, and men who ran come back. A regiment without survivors is gone. The others gain experience
 4. From level 3 on every foe has a trait, for example Furious or Armoured. On level 4 you may rest in a camp instead
 5. On level 6 stands the Trilith. Win, and the climb is won. If the army breaks on any level, it is over and you start again with another way up
 
 The game saves after every step. If you close it during a fight, that fight starts again.
 
-| Foe | What it does | What helps |
-|---|---|---|
-| Cairn | Hops, jumps on you, throws stones | Everybody can reach its stones |
-| Dolmen | Charges down a lane, rears up, shakes the ground | A braced spear square, machines against the capstone |
-| Menhir | Beams from afar, pushes everybody away | Loose ranks, break both wards first |
-| **Trilith**, the final boss | Stomp, slam and beam | See below |
+New kinds of foes come first, so a climb seldom shows the same one twice.
 
-![The Dolmen charges down its lane](docs/charge.jpg)
+| Foe | From level | What it does | What helps |
+|---|---|---|---|
+| Cairn | 1 | Hops, jumps on you, throws stones | Everybody can reach its stones |
+| Dolmen | 1 | Charges down a lane, rears up, shakes the ground | A braced spear square, machines against the capstone |
+| Menhir | 1 | Beams from afar, pushes everybody away | Loose ranks, break both wards first |
+| **Orrery** | 3 | **Flies.** Drops shards in many places, and its wind scatters arrows | Ballistas break the wings. It crashes, and then swords reach it |
+| **Bastion** | 3 | **Marches on your camp.** You lose when it arrives | A tenth of the harm from the front, **three times from behind**. Squares in its way slow it down, lancers ride around it |
+| **Trilith** | 6 | Stomp, slam and beam. The final boss | See below |
+
+The Orrery and the Bastion fight in three phases and leave a trophy that no other foe has.
+
+| ![The Bastion, seen from behind](docs/bastion.jpg) | ![The Orrery drops its shards](docs/orrery.jpg) |
+|---|---|
+| The kiln of the Bastion is open at the back | The Orrery stays out of reach until its wings break |
 
 ## How to play
 
@@ -43,6 +49,7 @@ The game saves after every step. If you close it during a fight, that fight star
 | Move | Right-click. The regiment keeps its width and looks at the boss |
 | Attack a part | Click a ring on the boss, or right-click the stone |
 | Formation | `Z` shieldwall, `X` spear square, `C` loose, `V` wedge, `B` firing line. The same key again ends it |
+| Commands | `R` rally, `T` hold fast, `F` second wind, `G` loose. They cost resolve |
 | Stop | `H`. A shieldwall or a square braces once it stands still |
 | Tactical pause | `Space`. Orders still count |
 | Speed | `Tab`: 0.5x, 1x, 2x |
@@ -67,12 +74,15 @@ ground before the beam burns it. Whenever a part breaks or the core loses a thir
 regiment wavers, below 15 it runs and does not obey. The turquoise **standard** steadies everybody near it, and brings back those who run. A regiment
 that reaches the edge of the field is gone. The battle is lost when nobody obeys any more.
 
+**Commands**: the standard bearers have four, paid with resolve. It grows slowly, and jumps when a part of the giant breaks. Rally brings back
+whoever runs near the standard. Hold fast lets less than half of the harm through for 6 seconds. Without the standard there are no commands.
+
 **Fatigue**: marching, wedges, hills and melee tire. Tired men are slower, reload slower and protect themselves worse. Send fresh ones.
 
 **Your own missiles hurt you**: ballistas shoot flat and wait while friends stand in front of them. The orange arrows show the ground to keep free, and it
 is much longer when the giant is down. Trebuchets shoot over everybody, but a quarter of their stones miss, and they cannot hit anything near them.
 
-![Drawing a front line](docs/orders.jpg)
+**Lancers** are fast and hit hardest in the first moment. Point at a part of the giant to see how much a blow counts from where they stand.
 
 ## Change it
 
@@ -81,6 +91,7 @@ Every number is in `data/`. Open a `.tres` file in the inspector and press F5.
 - **A regiment**: copy a file in `data/regiments/`, then add it to `data/battles/meadow_trilith.tres`
 - **A formation**: `data/formations/`. **Courage, fatigue, charge and brace**: `data/rules.tres`
 - **A foe**: `data/bosses/`. The bodies are in `bosses/`, and blocks can be moved in the editor
+- **The commands**: `data/powers/`
 - **The climb**: `data/run/climb.tres` has the levels, health, damage, healing and the first army. Boons and traits are files beside it
 - **One battle alone**: open `battle/battle.tscn` and press F6
 - **Check the balance** without playing. This prints how 3 battles end:
@@ -95,11 +106,11 @@ The same for whole climbs:
 godot --headless --path . -s tests/climb.gd -- SLOW 1 3
 ```
 
-A simulated player who reacts within half a second (STEADY) won 8 of 8 climbs. One who looks only every two seconds and never pauses (SLOW) won 2 of 16,
-and reached the final boss in 11 of them. An earlier test of a player who sends everybody at once (RUSH) never got beyond level 2. A fight takes about 1 to 4 minutes.
+A simulated player who reacts within half a second (STEADY) won 9 of 9 climbs. One who looks only every two seconds and never pauses (SLOW) won 7 of 20
+and reached the final boss in 13. One who sends everybody at once (RUSH) lost 5 of 5 and never got beyond level 2. `tests/duel.gd` tries one foe alone.
 
-In the single battle against the Trilith a simulated player who follows the advice above (STEADY) won 6 of 6 battles, in 3.6 to 4.3 minutes. The same player without
-formations (LINES) also won 6 of 6, but needed 5.2 to 5.8 minutes. Sending everybody at once (RUSH), or doing nothing (PASSIVE), lost 6 of 6 each. These are
+In the single battle against the Trilith a simulated player who follows the advice above (STEADY) won 6 of 6 battles, in 3.2 to 3.9 minutes. The same player without
+formations (LINES) also won 6 of 6, but needed 4.1 to 5.1 minutes. Sending everybody at once (RUSH), or doing nothing (PASSIVE), lost 6 of 6 each. These are
 simulated players, not people.
 
 ## Tests

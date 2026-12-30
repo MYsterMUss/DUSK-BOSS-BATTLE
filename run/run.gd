@@ -4,18 +4,26 @@ extends Node
 ## this only shows it and saves after every step.
 
 const BATTLE := preload("res://battle/battle.tscn")
-const INK := Color(0.102, 0.063, 0.086)
+const CARD := preload("res://ui/card.tscn")
+const BONE := Color(0.957, 0.898, 0.776)
+const DIM := Color(0.72, 0.64, 0.74)
+const EMBER := Color(1.0, 0.722, 0.302)
+const ROSE := Color(1.0, 0.45, 0.68)
+const TEAL := Color(0.45, 0.90, 0.86)
 
 @export var def: RunDef
+## The fight that the title offers alone.
+@export var single: BattleDef
 @export var save_path := "user://climb.json"
 
 @onready var screen: CanvasLayer = $Screen
-@onready var mountain: Mountain = %Mountain
+@onready var way_up: WayUp = %WayUp
 @onready var title: Label = %Title
 @onready var line: Label = %Line
-@onready var choices: HBoxContainer = %Choices
-@onready var army: HFlowContainer = %Army
-@onready var boons: Label = %Boons
+@onready var facts: HBoxContainer = %Facts
+@onready var choices: VBoxContainer = %Choices
+@onready var army: HBoxContainer = %Army
+@onready var boons: HBoxContainer = %Boons
 
 var state: RunState
 var battle: Battle
@@ -23,9 +31,12 @@ var best := 0
 var wins := 0
 
 var _saved: RunState
+var _helps := false
 
 
 func _ready() -> void:
+	way_up.chosen.connect(_choose)
+	way_up.pointed.connect(_light)
 	_load()
 	show_title()
 
@@ -33,19 +44,30 @@ func _ready() -> void:
 # ---- screens ----
 
 func show_title() -> void:
-	mountain.show_level(0, def.levels())
-	_write("The Climb", "Six levels up, one army, no second chance. The giant waits at the top.")
+	state = null
+	way_up.show_level(_saved.level if _saved else 0, def.levels(), [], _saved.path if _saved else ([] as Array[StringName]))
+	_write("DUSK", "One army. Six levels up.\nNo second chance.")
+	title.add_theme_font_size_override("font_size", 124)
 	_clear()
-	if _saved:
-		var men := _saved.men()
-		_card("Go on", "Level %d of %d" % [_saved.level + 1, def.levels()], ["%d men in %d regiments" % [men, _saved.troops.size()]], func() -> void: resume(_saved))
-	var story: Array[String] = ["A new army and a new way up."]
-	if best > 0: story.append("Best so far: level %d" % best)
-	if wins > 0: story.append("Giants felled: %d" % wins)
-	_card("New climb", "Ends the saved one" if _saved else "", story, func() -> void: start(randi() % 1000000))
-	for c: Button in choices.get_children(): c.custom_minimum_size.y = 190 # leaves room for the help
+	if _saved: _row("Go on", "Level %d, %s" % [_saved.level + 1, def.names[_saved.level]], ["%d men in %d regiments" % [_saved.men(), _saved.troops.size()]], func() -> void: resume(_saved), Glyphs.of(&"camp"))
+	var story := "A new army and a new way up."
+	if best > 0: story += " Best so far: level %d." % best
+	if wins > 0: story += " Giants felled: %d." % wins
+	_row("New climb", "Ends the saved one" if _saved else "", [story], func() -> void: start(randi() % 100000), Glyphs.of(&"trilith"))
+	_row("Single battle", "", ["The full army against the Trilith, outside of any climb."], fight_alone, Glyphs.of(&"dolmen"))
+	_row("How to play", "", HELP if _helps else (["Orders, formations and what kills you."] as Array[String]), _toggle_help, Glyphs.of(&"unknown"))
 	_show_army(null)
-	_help()
+
+
+const HELP: Array[String] = ["Choose regiments with a click, a box or 1 to 0. Right-drag draws their front line.",
+	"Click a ring on the foe to attack that part. Leave the red ground before the blow lands.",
+	"Space pauses, and orders still count. Z X C V B change the formation. R T F G are your commands.",
+	"Keep the standard close: it rallies those who run. The dead stay dead."]
+
+
+func _toggle_help() -> void:
+	_helps = not _helps
+	show_title()
 
 
 func start(seed_: int) -> void:
@@ -60,8 +82,15 @@ func resume(from: RunState) -> void:
 
 func show_stage() -> void:
 	screen.show()
-	mountain.show_level(state.level, def.levels(), state.stage == RunState.Stage.WON)
+	title.add_theme_font_size_override("font_size", 60)
 	_clear()
+	_fact("Climb", str(state.seed_), BONE)
+	_fact("Level", "%d / %d" % [state.level + 1, def.levels()], EMBER)
+	_fact("Men", str(state.men()), TEAL)
+	_fact("Fallen", str(state.fallen), ROSE)
+	var glyphs: Array[StringName] = []
+	if state.stage == RunState.Stage.ROUTE: for w in state.routes(): glyphs.append(&"camp" if w.kind == RunState.Kind.CAMP else w.foe.id)
+	way_up.show_level(state.level, def.levels(), glyphs, state.path, state.stage == RunState.Stage.WON)
 	match state.stage:
 		RunState.Stage.ROUTE: _show_routes()
 		RunState.Stage.REWARD: _show_rewards()
@@ -70,33 +99,32 @@ func show_stage() -> void:
 
 
 func _show_routes() -> void:
-	_write("The top" if state.is_last_level() else "Level %d of %d" % [state.level + 1, def.levels()], "There is no way around it." if state.is_last_level() else "Choose your way up.")
+	_write(def.names[state.level], "There is no way around it." if state.is_last_level() else "Choose your way up.")
 	for route in state.routes():
-		var facts: Array[String] = []
 		if route.kind == RunState.Kind.CAMP:
-			facts = ["No fight and no reward.", "%d%% of the fallen come back." % roundi(def.camp_heal * 100)]
-			_card("Camp", "Rest", facts, func() -> void: rest())
+			_row("Camp", "Rest", ["No fight and no reward. %d%% of the fallen come back." % roundi(def.camp_heal * 100)], rest, Glyphs.of(&"camp"))
 			continue
-		facts.append(route.foe.epithet + ".")
-		if route.foe.hint: facts.append(route.foe.hint)
-		for a in route.affixes: facts.append("%s: %s" % [a.title, a.text])
-		if route.kind == RunState.Kind.ELITE: facts.append("%d%% more health." % roundi((def.elite_health - 1.0) * 100))
-		var pay := {RunState.Kind.FIGHT: "%d reward" % def.picks, RunState.Kind.ELITE: "Elite, %d rewards" % def.elite_picks, RunState.Kind.BOSS: "Final boss"}
-		_card(route.title(), pay[route.kind], facts, func() -> void: fight(route), route.foe)
+		var told: Array[String] = [route.foe.hint]
+		for a in route.affixes: told.append("%s: %s" % [a.title, a.text])
+		var pay := {RunState.Kind.FIGHT: "%d reward" % def.picks, RunState.Kind.ELITE: "Elite, %d%% more health, %d rewards" % [roundi((def.elite_health - 1.0) * 100), def.elite_picks], RunState.Kind.BOSS: "Final boss"}
+		_row(route.title(), pay[route.kind], told, func() -> void: fight(route), null, route.foe)
 
 
 func _show_rewards() -> void:
-	_write("Victory", "%d men are left. Take %s." % [state.men(), "one" if state.picks_left == 1 else "one, then another"])
+	_write("Victory", "Take one." if state.picks_left == 1 else "Take one, then another.")
 	for r in state.rewards():
-		_card(r.title(), "Trophy" if r.boon and r.boon == state.trophy else "Boon" if r.boon else "New regiment" if r.recruit else "Healing", [r.text()], func() -> void: take(r))
+		var is_trophy := r.boon != null and r.boon == state.trophy
+		var colour := Ramp.colour(r.recruit.cloth, 5) if r.recruit else EMBER if is_trophy else ROSE if r.boon else TEAL
+		_row(r.title(), "Trophy" if is_trophy else "Boon" if r.boon else "New regiment" if r.recruit else "Healing", [r.text()], func() -> void: take(r), _soldier(r.recruit) if r.recruit else _badge(colour, 0 if r.boon else 1))
 
 
 func _show_end() -> void:
 	var won := state.stage == RunState.Stage.WON
-	_write("The giant has fallen" if won else "The climb is over", "%d fights won, %d men lost on the way, %d walk home." % [state.kills, state.fallen, state.men()] if won
-		else "The army broke on level %d of %d. %d fights won, %d men lost." % [state.level + 1, def.levels(), state.kills, state.fallen])
-	_card("New climb", "", ["A new army and a new way up."], func() -> void: start(randi() % 1000000))
-	_card("Title", "", ["Back to the foot of the mountain."], show_title)
+	_write("The giant has fallen" if won else "The climb is over", "%d fights won. %d men walk home." % [state.kills, state.men()] if won
+		else "Level %d of %d. %d fights won." % [state.level + 1, def.levels(), state.kills])
+	_row("New climb", "", ["A new army and a new way up."], func() -> void: start(randi() % 100000), Glyphs.of(&"trilith"))
+	_row("The same climb again", "Number %d" % state.seed_, ["The same foes and offers, from the first level."], func() -> void: start(state.seed_), Glyphs.of(&"unknown"))
+	_row("Title", "", ["Back to the foot of the mountain."], show_title, Glyphs.of(&"camp"))
 
 
 # ---- what the player does ----
@@ -115,13 +143,24 @@ func take(r: RunState.Reward) -> void:
 
 func fight(route: RunState.Route) -> void:
 	if battle: return
-	screen.hide()
-	battle = BATTLE.instantiate()
-	battle.def = state.battle_def(route)
+	_open(state.battle_def(route))
 	battle.ended.connect(_on_ended.bind(route))
+	battle.said.emit("Level %d of %d. Place your army, then start." % [state.level + 1, def.levels()])
+
+
+func fight_alone() -> void:
+	if battle: return
+	_open(single)
+	battle.said.emit("Place your army, then start.")
+
+
+func _open(with: BattleDef) -> void:
+	screen.hide()
+	_clear() # the portraits would be drawn behind the battle
+	battle = BATTLE.instantiate()
+	battle.def = with
 	battle.left.connect(_on_left)
 	add_child(battle)
-	battle.said.emit("Level %d of %d. Place your army, then start." % [state.level + 1, def.levels()])
 
 
 ## Saved at once, so closing the game does not undo a defeat.
@@ -136,7 +175,13 @@ func _on_left() -> void:
 	battle.queue_free()
 	await battle.tree_exited
 	battle = null
-	show_stage()
+	screen.show()
+	if state: show_stage()
+	else: show_title()
+
+
+func _choose(way: int) -> void:
+	if way < choices.get_child_count(): (choices.get_child(way) as Button).pressed.emit()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -144,20 +189,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var n: int = event.physical_keycode - KEY_1
 	if n < 0 or n >= choices.get_child_count(): return
 	get_viewport().set_input_as_handled()
-	(choices.get_child(n) as Button).pressed.emit()
+	_choose(n)
 
 
 # ---- drawing ----
-
-func _help() -> void:
-	const LINES: Array[String] = ["Choose regiments with a click, a box or 1 to 0.", "Right-drag draws their front line. Right-click moves them.",
-		"Click a ring on the foe to attack that part. Break what covers the core.", "Leave the red ground before the blow lands.", "Space pauses, and orders still count.",
-		"Z X C V B change the formation.", "Keep the turquoise standard close: it rallies those who run.", "The dead stay dead. Men who ran come back after a victory."]
-	var box := VBoxContainer.new()
-	box.custom_minimum_size.x = 270
-	box.add_theme_constant_override("separation", 8)
-	army.add_child(box)
-	for l in LINES: _text(box, l, 20, Color(1.0, 0.95, 0.80)).custom_minimum_size.x = 820
 
 func _write(big: String, small: String) -> void:
 	title.text = big
@@ -165,47 +200,105 @@ func _write(big: String, small: String) -> void:
 
 
 func _clear() -> void:
-	for c in choices.get_children():
-		choices.remove_child(c)
-		c.queue_free()
+	for box: Node in [choices, facts, army, boons]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
 
 
-func _card(big: String, small: String, facts: Array[String], does: Callable, foe: BossDef = null) -> void:
+## The sign on the mountain and its row light up together.
+func _light(way: int) -> void:
+	for k in choices.get_child_count(): (choices.get_child(k) as Button).set_pressed_no_signal(k == way)
+
+
+func _fact(name_: String, value: String, colour: Color) -> void:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	facts.add_child(p)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", -5)
+	p.add_child(box)
+	for one: Array in [[name_, 16, DIM], [value, 28, colour]]: _text(box, one[0], one[1], one[2]).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _row(big: String, small: String, told: Array[String], does: Callable, picture: Texture2D = null, foe: BossDef = null) -> void:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(262, 372)
-	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	b.focus_mode = Control.FOCUS_NONE
+	b.toggle_mode = true
 	b.pressed.connect(does)
+	var number := choices.get_child_count()
+	b.mouse_entered.connect(func() -> void: way_up.hot = number)
+	b.mouse_exited.connect(func() -> void: way_up.hot = -1)
 	choices.add_child(b)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 14)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	b.add_child(row)
+	if foe: row.add_child(_portrait(foe))
+	elif picture:
+		var image := TextureRect.new()
+		image.texture = picture
+		image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.custom_minimum_size = Vector2(90, 60)
+		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(image)
 	var lines := VBoxContainer.new()
-	lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lines.add_theme_constant_override("separation", 6)
-	b.add_child(lines)
-	if foe: lines.add_child(_portrait(foe))
-	_text(lines, big, 28)
-	if small: _text(lines, small, 20, Color(0.70, 0.16, 0.30))
-	for f in facts: _text(lines, f, 19)
-	var key := _text(b, str(choices.get_child_count()), 18, Color(0.45, 0.36, 0.30))
-	key.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_theme_constant_override("separation", -1)
+	row.add_child(lines)
+	_text(lines, big, 29, BONE)
+	if small: _text(lines, small, 18, EMBER)
+	for f in told: if f: _text(lines, f, 18, DIM)
+	_text(row, str(number + 1), 20, Color(0.45, 0.37, 0.49)).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	# a button does not grow with what is inside it
+	var fit := func() -> void: b.custom_minimum_size.y = row.get_combined_minimum_size().y + 16.0
+	row.minimum_size_changed.connect(fit)
+	fit.call()
 
 
-func _text(into: Control, text: String, size_: int, colour := INK) -> Label:
+func _text(into: Control, text: String, size_: int, colour := BONE) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_size_override("font_size", size_)
 	l.add_theme_color_override("font_color", colour)
-	l.add_theme_constant_override("outline_size", 0)
-	if into is VBoxContainer: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if into is VBoxContainer and into.get_parent() is HBoxContainer: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	into.add_child(l)
 	return l
 
 
-## The foe itself, seen once by a camera of its own.
+## One man of a regiment, cut out of the sheet and dyed in its colours.
+func _soldier(of: RegimentDef) -> Texture2D:
+	var sheet := (load("res://art/sheet.png") as Texture2D).get_image()
+	var im := Image.create_empty(20, 20, false, Image.FORMAT_RGBA8)
+	for y in 20:
+		for x in 20:
+			var p := sheet.get_pixel(x, of.sprite_row * 20 + y)
+			if p.a < 0.5: continue
+			var row := int(p.g * 32.0)
+			im.set_pixel(x, y, Ramp.colour(of.cloth if row == Ramp.AMBER else row, mini(7, int(p.r * 8.0) + 1)))
+	return ImageTexture.create_from_image(im)
+
+
+## A gem for a boon, a cross for healing.
+func _badge(colour: Color, kind: int) -> Texture2D:
+	const SHAPES: Array[Array] = [["....oo....", "...o##o...", "..o####o..", ".o######o.", "o########o", "o########o", ".o######o.", "..o####o..", "...o##o...", "....oo...."], ["...oooo...", "...o##o...", "...o##o...", "oooo##oooo", "o########o", "o########o", "oooo##oooo", "...o##o...", "...o##o...", "...oooo..."]]
+	var im := Image.create_empty(20, 14, false, Image.FORMAT_RGBA8)
+	for y in 10: for x in 10:
+		var c: String = SHAPES[kind][y][x]
+		if c != ".": im.set_pixel(x + 5, y + 2, colour.darkened(0.55) if c == "o" else colour.lightened(0.45) if x + y < 8 else colour)
+	return ImageTexture.create_from_image(im)
+
+
+## The foe itself, seen by a camera of its own.
 func _portrait(foe: BossDef) -> Control:
 	var frame := SubViewportContainer.new()
-	frame.custom_minimum_size = Vector2(234, 150)
+	frame.custom_minimum_size = Vector2(150, 118)
 	frame.stretch = true
 	frame.stretch_shrink = 2
 	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -217,48 +310,61 @@ func _portrait(foe: BossDef) -> Control:
 	var air := WorldEnvironment.new()
 	air.environment = Environment.new()
 	air.environment.background_mode = Environment.BG_COLOR
-	air.environment.background_color = Color(0.30, 0.22, 0.34)
+	air.environment.background_color = Color(0.36, 0.17, 0.36)
 	view.add_child(air)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-40, 35, 0)
 	view.add_child(sun)
 	var body := foe.scene.instantiate()
 	view.add_child(body)
-	var high := 0.0
-	for b: Node in body.find_children("*", "MeshInstance3D", true, false): if b is StoneBlock: high = maxf(high, _height_of(b, body) + b.size.y * 0.5)
+	var box := AABB()
+	for b: Node in body.find_children("*", "MeshInstance3D", true, false):
+		if b is StoneBlock:
+			var one := _place_of(b, body) * AABB(-b.size * 0.5, b.size)
+			box = box.merge(one) if box.has_volume() else one
 	var camera := Camera3D.new()
 	camera.fov = 30.0
 	view.add_child(camera)
-	camera.look_at_from_position(Vector3(0.75, 0.55, 2.1) * high + Vector3(0, high * 0.3, 0), Vector3(0, high * 0.5, 0))
+	var far := maxf(box.size.y, box.size.x * 0.72)
+	camera.look_at_from_position(box.get_center() + Vector3(0.75, 0.55, 2.0) * far, box.get_center(), Vector3.UP)
 	return frame
 
 
 ## The frame is not in the tree yet, so nothing knows its global place.
-func _height_of(node: Node3D, root: Node) -> float:
-	var at := Vector3.ZERO
+func _place_of(node: Node3D, root: Node) -> Transform3D:
+	var at := Transform3D.IDENTITY
 	var n: Node = node
 	while n != root:
 		at = (n as Node3D).transform * at
 		n = n.get_parent()
-	return at.y
+	return at
 
 
 func _show_army(from: RunState) -> void:
-	for c in army.get_children(): c.queue_free()
-	boons.text = ""
 	if from == null: return
-	for t in from.troops:
-		var s: Button = preload("res://ui/sign.tscn").instantiate()
-		s.custom_minimum_size = Vector2(158, 50)
-		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		army.add_child(s)
-		(s.get_node("%Text") as Label).text = t.def.title + (" +%d" % t.experience if t.experience > 0 else "")
-		(s.get_node("%Number") as Label).text = str(t.men)
-		(s.get_node("%Bar") as SegmentBar).fill = Ramp.colour(t.def.cloth, 5)
-		(s.get_node("%Bar") as SegmentBar).share = float(t.men) / from.full(t)
-	var names: Array[String] = []
-	for b in from.boons: if not b.title in names: names.append(b.title)
-	boons.text = "Boons: " + ", ".join(names.map(func(n: String) -> String: return n + (" x2" if from.boons.filter(func(b: BoonDef) -> bool: return b.title == n).size() > 1 else ""))) if names else ""
+	for k in from.troops.size():
+		var t := from.troops[k]
+		var c: Button = CARD.instantiate()
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.custom_minimum_size.x = minf(150.0, floorf((get_viewport().get_visible_rect().size.x - 16.0) / maxi(8, from.troops.size())) - 5.0)
+		army.add_child(c)
+		(c.get_node("%Key") as Control).self_modulate = Ramp.colour(t.def.cloth, 5)
+		(c.get_node("%KeyText") as Label).text = str((k + 1) % 10)
+		(c.get_node("%Text") as Label).text = t.def.title
+		(c.get_node("%Status") as Label).text = "Veteran %d" % t.experience if t.experience > 0 else "Fresh"
+		(c.get_node("%Number") as Label).text = "%d/%d" % [t.men, from.full(t)] if t.men < from.full(t) else str(t.men)
+		(c.get_node("%Bar") as SegmentBar).fill = Ramp.colour(t.def.cloth, 5)
+		(c.get_node("%Bar") as SegmentBar).share = float(t.men) / from.full(t)
+		for bar: String in ["%Spirit", "%Stamina"]: (c.get_node(bar) as Control).hide()
+	var seen: Array[BoonDef] = []
+	for b in from.boons:
+		if b in seen: continue
+		seen.append(b)
+		var p := PanelContainer.new()
+		p.tooltip_text = b.text
+		boons.add_child(p)
+		var n := from.boons.count(b)
+		_text(p, b.title + (" x%d" % n if n > 1 else ""), 17, EMBER if b in def.relics() else ROSE)
 
 
 # ---- save ----

@@ -12,6 +12,7 @@ extends CanvasLayer
 @onready var parts: HBoxContainer = %Parts
 @onready var speeds: HBoxContainer = %Speeds
 @onready var news: Label = %News
+@onready var command: Control = %Command
 @onready var hint: Label = %Hint
 @onready var cards: HBoxContainer = %Cards
 @onready var forms: HBoxContainer = %Forms
@@ -21,6 +22,7 @@ extends CanvasLayer
 var _part_signs: Dictionary[BossPart, Button] = {}
 var _cards: Dictionary[Regiment, Button] = {}
 var _forms: Dictionary[StringName, Button] = {}
+var _powers: Dictionary[PowerDef, Button] = {}
 var _news_until := 0
 
 
@@ -39,14 +41,20 @@ func _ready() -> void:
 		_part_signs[p] = b
 	for n in battle.regiments.size():
 		var r := battle.regiments[n]
-		var b := _sign(cards, r.def.title, Ramp.colour(r.def.cloth, 5, battle.def.land))
-		b.custom_minimum_size.x = minf(134.0, floorf((1264.0 - 5.0 * battle.regiments.size()) / battle.regiments.size()))
-		if b.custom_minimum_size.x < 134.0: for text: String in ["%Text", "%Number"]: (b.get_node(text) as Label).add_theme_font_size_override("font_size", 17)
+		var b: Button = preload("res://ui/card.tscn").instantiate()
+		cards.add_child(b)
+		var colour := Ramp.colour(r.def.cloth, 5, battle.def.land)
+		(b.get_node("%Key") as Control).self_modulate = colour
+		(b.get_node("%KeyText") as Label).text = str((n + 1) % 10)
+		(b.get_node("%Text") as Label).text = r.def.title
+		(b.get_node("%Bar") as SegmentBar).fill = colour
+		(b.get_node("%Stamina") as SegmentBar).fill = Signs.STAMINA
+		b.custom_minimum_size.x = minf(140.0, floorf((1270.0 - 5.0 * battle.regiments.size()) / battle.regiments.size()))
 		b.tooltip_text = "Key %d" % ((n + 1) % 10)
 		b.pressed.connect(func() -> void: commander.select([r], Input.is_key_pressed(KEY_SHIFT)))
-		(b.get_node("%Spirit") as SegmentBar).show()
 		_cards[r] = b
 	_make_forms()
+	_make_powers()
 	(%Pause as Button).pressed.connect(func() -> void: if battle.started and not battle.over: battle.clock.paused = not battle.clock.paused)
 	for i in BattleClock.SPEEDS.size():
 		var b := speeds.get_child(i + 1) as Button
@@ -77,6 +85,29 @@ func _make_forms() -> void:
 		_forms[id] = b
 
 
+## One button for each command of the standard.
+func _make_powers() -> void:
+	for k in battle.powers.known.size():
+		var p := battle.powers.known[k]
+		var b := Button.new()
+		b.text = "%s   %s" % [OS.get_keycode_string(Commander.POWERS[k]), p.title]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.tooltip_text = p.text
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 20)
+		b.pressed.connect(func() -> void: commander.order_power(p))
+		(%Powers as Container).add_child(b)
+		var cost := Label.new()
+		cost.text = str(int(p.cost))
+		cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		cost.add_theme_font_size_override("font_size", 20)
+		cost.add_theme_color_override("font_color", Color(0.45, 0.9, 0.86))
+		cost.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+		cost.offset_right = -10
+		b.add_child(cost)
+		_powers[p] = b
+
+
 func say(text: String, seconds := 4.0) -> void:
 	news.text = text
 	_news_until = Time.get_ticks_msec() + int(seconds * 1000)
@@ -96,7 +127,8 @@ func _sign(into: Container, text: String, colour: Color) -> Button:
 
 
 func _process(_delta: float) -> void:
-	news.visible = Time.get_ticks_msec() < _news_until
+	(%NewsBox as Control).visible = Time.get_ticks_msec() < _news_until
+	_show_powers()
 	for p in battle.boss.parts:
 		if p.def.vital:
 			core_bar.share = p.share()
@@ -105,7 +137,8 @@ func _process(_delta: float) -> void:
 			continue
 		var b := _part_signs[p]
 		(b.get_node("%Bar") as SegmentBar).share = p.share()
-		(b.get_node("%Number") as Label).text = "broken" if p.is_broken() else "cracked" if p.condition == BossPart.Condition.CRACKED else ""
+		(b.get_node("%Number") as Label).text = "broken" if p.is_broken() else "%d%%" % ceili(p.share() * 100.0)
+		(b.get_node("%Bar") as SegmentBar).fill = Color(1.0, 0.5, 0.22) if p.condition == BossPart.Condition.CRACKED else Color(1.0, 0.72, 0.2)
 		b.disabled = p.is_broken()
 	for r in _cards:
 		var b := _cards[r]
@@ -113,7 +146,11 @@ func _process(_delta: float) -> void:
 		var spirit := b.get_node("%Spirit") as SegmentBar
 		spirit.share = r.spirit.leadership / 100.0
 		spirit.fill = Signs.COURAGE[r.spirit.courage()]
+		(b.get_node("%Stamina") as SegmentBar).share = r.spirit.stamina / 100.0
 		(b.get_node("%Number") as Label).text = str(r.count())
+		var status := b.get_node("%Status") as Label
+		status.text = r.doing() if r.is_alive() else "Gone"
+		status.add_theme_color_override("font_color", Color(0.37, 0.9, 0.88) if r.power() else Color(1.0, 0.45, 0.4) if r.is_blocked or not r.obeys() else Color(0.68, 0.6, 0.72))
 		b.set_pressed_no_signal(r.selected)
 		b.disabled = not r.obeys()
 	forms.visible = not commander.selected.is_empty() and not battle.over
@@ -127,6 +164,14 @@ func _process(_delta: float) -> void:
 func _go_on() -> void:
 	if battle.left.has_connections(): battle.left.emit()
 	else: get_tree().reload_current_scene()
+
+
+func _show_powers() -> void:
+	var powers := battle.powers
+	command.visible = not battle.over and not powers.known.is_empty()
+	(%Resolve as Label).text = str(int(powers.resolve)) if powers.bearer() else "no standard"
+	(%ResolveBar as SegmentBar).share = powers.resolve / Powers.MOST
+	for p in _powers: _powers[p].disabled = not powers.can(p, commander.selected)
 
 
 func _advice() -> String:

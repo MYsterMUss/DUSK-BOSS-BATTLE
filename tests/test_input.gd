@@ -177,3 +177,36 @@ func test_formations_change_during_the_tactical_pause(t) -> void:
 	c.select([b.regiments[3]])
 	_key(t, KEY_V)
 	t.check(b.regiments[3].form.id == &"wedge" and b.regiments[3].is_marching(), "the order was not taken")
+
+
+func test_the_keys_of_the_commands_work_and_the_buttons_know_when(t) -> void:
+	var b: Battle = t.battle()
+	var hud: Hud = b.get_node("Hud")
+	await t.process_frame
+	var rally := b.powers.known[0]
+	t.check(hud._powers.size() == 4 and hud._powers[rally].disabled, "commands before the battle")
+	b.begin()
+	b.powers.resolve = 50.0
+	await t.process_frame
+	t.check(not hud._powers[rally].disabled, "50 resolve is enough")
+	_key(t, KEY_R)
+	t.check(is_equal_approx(b.powers.resolve, 50.0 - rally.cost), "R did nothing")
+	await t.process_frame
+	t.check(hud._powers[rally].disabled, "it cannot be paid twice")
+	hud._powers[rally].pressed.emit()
+	t.check(is_equal_approx(b.powers.resolve, 50.0 - rally.cost) and "resolve" in hud.news.text, "it says %s" % hud.news.text)
+
+
+func test_the_cards_say_what_each_regiment_does(t) -> void:
+	var b: Battle = t.battle()
+	var hud: Hud = b.get_node("Hud")
+	var status := func(n: int) -> String: return (hud._cards[b.regiments[n]].get_node("%Status") as Label).text
+	b.begin()
+	b.boss.state = Boss.State.WAIT
+	b.regiments[0].attack(b.boss.part(&"LEGS"))
+	b.regiments[1].move_to(Placement.new(b.regiments[1].form, Vector2(0, 50), Vector2(0, -1), 20))
+	b.regiments[2].spirit.leadership = 0.0
+	b.tick(1.0 / 30.0)
+	await t.process_frame
+	await t.process_frame
+	t.check([status.call(0), status.call(1), status.call(2), status.call(3)] == ["To legs", "Moving", "Running!", "Line"], "%s, %s, %s, %s" % [status.call(0), status.call(1), status.call(2), status.call(3)])

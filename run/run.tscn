@@ -1,68 +1,121 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://run/run.gd" id="run"]
-[ext_resource type="Script" path="res://run/mountain.gd" id="mountain"]
+[ext_resource type="Script" path="res://run/way_up.gd" id="way"]
 [ext_resource type="Resource" path="res://data/run/climb.tres" id="def"]
+[ext_resource type="Resource" path="res://data/battles/meadow_trilith.tres" id="single"]
 [ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
+[ext_resource type="Material" path="res://art/dusk_sky.tres" id="sky"]
+[ext_resource type="Material" path="res://art/dusk_front.tres" id="front"]
 
 [node name="Run" type="Node"]
 script = ExtResource("run")
 def = ExtResource("def")
+single = ExtResource("single")
 
 [node name="Screen" type="CanvasLayer" parent="."]
 
-[node name="Back" type="ColorRect" parent="Screen"]
+[node name="Back" type="Control" parent="Screen"]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.15, 0.11, 0.17, 1)
 theme = ExtResource("theme")
 
-[node name="Mountain" type="Control" parent="Screen/Back"]
+[node name="WayUp" type="Control" parent="Screen/Back"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 9
-anchor_bottom = 1.0
-offset_right = 376.0
 clip_contents = true
-script = ExtResource("mountain")
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("way")
+
+[node name="Sky" type="ColorRect" parent="Screen/Back/WayUp"]
+material = ExtResource("sky")
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Stage" type="Control" parent="Screen/Back/WayUp"]
+layout_mode = 0
+
+[node name="Front" type="ColorRect" parent="Screen/Back/WayUp"]
+material = ExtResource("front")
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Head" type="VBoxContainer" parent="Screen/Back"]
+layout_mode = 1
+offset_left = 30.0
+offset_top = 14.0
+offset_right = 700.0
+offset_bottom = 130.0
+mouse_filter = 2
+theme_override_constants/separation = -6
+
+[node name="Title" type="Label" parent="Screen/Back/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.043, 0.035, 0.11, 1)
+theme_override_constants/outline_size = 12
+theme_override_font_sizes/font_size = 60
+
+[node name="Line" type="Label" parent="Screen/Back/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8, 0.52, 1)
+theme_override_colors/font_outline_color = Color(0.043, 0.035, 0.11, 1)
+theme_override_constants/outline_size = 9
+theme_override_font_sizes/font_size = 25
 
 [node name="Side" type="VBoxContainer" parent="Screen/Back"]
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 11
+anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 400.0
-offset_top = 22.0
-offset_right = -24.0
-offset_bottom = -16.0
-theme_override_constants/separation = 8
+offset_left = -540.0
+offset_top = 18.0
+offset_right = -20.0
+offset_bottom = -112.0
+mouse_filter = 2
+theme_override_constants/separation = 9
 
-[node name="Title" type="Label" parent="Screen/Back/Side"]
+[node name="Facts" type="HBoxContainer" parent="Screen/Back/Side"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 52
+mouse_filter = 2
+theme_override_constants/separation = 7
 
-[node name="Line" type="Label" parent="Screen/Back/Side"]
+[node name="Choices" type="VBoxContainer" parent="Screen/Back/Side"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-autowrap_mode = 3
+mouse_filter = 2
+theme_override_constants/separation = 9
 
-[node name="Choices" type="HBoxContainer" parent="Screen/Back/Side"]
+[node name="Foot" type="VBoxContainer" parent="Screen/Back"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -104.0
+offset_right = -8.0
+offset_bottom = -8.0
+mouse_filter = 2
+alignment = 2
+theme_override_constants/separation = 5
+
+[node name="Boons" type="HBoxContainer" parent="Screen/Back/Foot"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 14
+mouse_filter = 2
+theme_override_constants/separation = 5
 
-[node name="Army" type="HFlowContainer" parent="Screen/Back/Side"]
+[node name="Army" type="HBoxContainer" parent="Screen/Back/Foot"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
-
-[node name="Boons" type="Label" parent="Screen/Back/Side"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-autowrap_mode = 3
+mouse_filter = 2
+theme_override_constants/separation = 5

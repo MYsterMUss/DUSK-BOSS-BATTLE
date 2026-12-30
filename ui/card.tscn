@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/segment_bar.gd" id="bar"]
+
+[sub_resource type="StyleBoxFlat" id="key"]
+bg_color = Color(1, 1, 1, 1)
+anti_aliasing = false
+
+[node name="Card" type="Button"]
+custom_minimum_size = Vector2(118, 66)
+focus_mode = 0
+toggle_mode = true
+clip_contents = true
+
+[node name="Top" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 24.0
+mouse_filter = 2
+
+[node name="Key" type="PanelContainer" parent="Top"]
+unique_name_in_owner = true
+self_modulate = Color(1, 1, 1, 1)
+layout_mode = 2
+size_flags_vertical = 4
+custom_minimum_size = Vector2(16, 18)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("key")
+
+[node name="KeyText" type="Label" parent="Top/Key"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.082, 0.059, 0.118, 1)
+theme_override_font_sizes/font_size = 17
+
+[node name="Text" type="Label" parent="Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+theme_override_font_sizes/font_size = 18
+
+[node name="Second" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 22.0
+offset_right = -8.0
+offset_bottom = 42.0
+mouse_filter = 2
+
+[node name="Status" type="Label" parent="Second"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+theme_override_colors/font_color = Color(0.68, 0.6, 0.72, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="Number" type="Label" parent="Second"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Bar" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -22.0
+offset_right = -8.0
+offset_bottom = -13.0
+mouse_filter = 2
+script = ExtResource("bar")
+
+[node name="Spirit" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -13.0
+offset_right = -8.0
+offset_bottom = -8.0
+mouse_filter = 2
+script = ExtResource("bar")
+
+[node name="Stamina" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -9.0
+offset_right = -8.0
+offset_bottom = -5.0
+mouse_filter = 2
+script = ExtResource("bar")
