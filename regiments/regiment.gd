@@ -388,7 +388,7 @@ func _look_around() -> void:
 func _feel(dt: float) -> void:
 	spirit.tire(dt, maxf(1.0, form.speed) if is_marching() else 0.0, is_fighting(), _climbed)
 	_climbed = 0.0
-	spirit.feel(dt, battle.boss.terror_at(middle) if battle.boss else 0.0, _near_commander, float(count()) / def.unit_count)
+	spirit.feel(dt, battle.boss.terror_at(middle) if battle.boss else 0.0, _near_commander, float(count()) / def.unit_count, battle.boss != null or not is_fighting() and not is_struck())
 	if spirit.breaks():
 		order = Order.ROUT
 		target = null

@@ -56,3 +56,37 @@ func test_each_side_runs_away_from_the_other_and_only_ours_are_counted(t) -> voi
 	t.check(b.regiments[0].middle.y > 26.0 and b.enemies[0].middle.y < -26.0, "they run to the enemy")
 	t.until(b, func() -> bool: return not b.regiments[0].is_alive() and not b.enemies[0].is_alive())
 	t.check(b.fled == 120, "%d fled" % b.fled)
+
+
+func test_an_enemy_that_breaks_gives_resolve_and_heart_once(t) -> void:
+	var b: Battle = t.skirmish(["spear_guard", "standard_bearers"], ["foe_spears", "foe_swords"], 70.0)
+	b.begin()
+	b.powers.resolve = 10.0
+	b.regiments[0].spirit.leadership = 50.0
+	b.enemies[0].spirit.leadership = 0.0
+	b.tick(1.0 / 30.0)
+	t.check(b.powers.resolve > 10.0 + b.def.rules.resolve_for_part - 0.1, "resolve is %.1f" % b.powers.resolve)
+	t.check(b.regiments[0].spirit.leadership > 60.0, "it gives no heart")
+	b.enemies[0].rally()
+	b.powers.resolve = 10.0
+	b.enemies[0].spirit.leadership = 0.0
+	b.tick(1.0 / 30.0)
+	t.check(b.powers.resolve < 11.0, "it pays twice")
+
+
+func test_nobody_takes_heart_in_the_middle_of_a_melee(t) -> void:
+	var s := Spirit.new(load("res://data/rules.tres"), 80.0, 1.0)
+	s.leadership = 50.0
+	s.feel(10.0, 0.0, false, 1.0, false)
+	t.check(s.leadership == 50.0, "it recovers to %.0f" % s.leadership)
+	s.feel(10.0, 0.0, false, 1.0)
+	t.check(s.leadership > 60.0, "it does not recover in peace")
+
+
+func test_a_melee_ends_with_somebody_running(t) -> void:
+	var b: Battle = t.skirmish(["swordsmen"], ["foe_spears"], 20.0)
+	b.begin()
+	b.regiments[0].attack(b.enemies[0])
+	b.enemies[0].attack(b.regiments[0])
+	t.check(t.until(b, func() -> bool: return b.over, 120.0), "after two minutes they still stand there")
+	t.check(b.regiments[0].count() + b.enemies[0].count() > 60, "they fought to the last man")

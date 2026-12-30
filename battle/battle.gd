@@ -27,6 +27,8 @@ var random := RandomNumberGenerator.new()
 var regiments: Array[Regiment] = []
 ## The other army, or nobody. Then there is a boss.
 var enemies: Array[Regiment] = []
+## Regiments that broke once already. A second time gives nobody heart, or one that comes back could be milked.
+var _broken: Array[Regiment] = []
 var boss: Boss
 var powers: Powers
 var to_sun := Vector3.UP
@@ -333,8 +335,17 @@ func _on_part_broke(part: BossPart) -> void:
 	said.emit("%s broken! The %s is open. Charge while it is down!" % [part.def.title, behind.def.title.to_lower()] if behind else "%s broken! It goes down." % part.def.title)
 
 
+## When a regiment breaks, the other army takes heart, and the hero gains resolve. Against a giant only its parts count.
+func _hearten(broken: Regiment) -> void:
+	if boss or broken in _broken: return
+	_broken.append(broken)
+	if broken.hostile: powers.gain(def.rules.resolve_for_part)
+	for r in foes_of(broken): if r.is_alive(): r.spirit.shock(-def.rules.cheer)
+
+
 func _on_lost(r: Regiment, how: String) -> void:
 	said.emit("%s: %s" % [r.def.title, how])
+	_hearten(r)
 	if r.def.aura_radius > 0.0 and r.def.leader_health <= 0.0: for other in friends_of(r): if other.obeys(): other.spirit.shock(def.rules.commander_shock)
 	_look_for_the_end()
 
@@ -343,6 +354,7 @@ func _on_routed(r: Regiment) -> void:
 	if r.hostile: said.emit("%s: they run!" % r.def.title)
 	else: said.emit("%s: they run! Bring %s to rally them." % [r.def.title, def.hero.title if def.hero else "the standard"] if r.def.aura_radius <= 0.0 else "%s: the guard runs!" % r.def.title)
 	for other in friends_of(r): if other != r and other.obeys() and other.middle.distance_to(r.middle) < def.rules.rout_radius: other.spirit.shock(def.rules.rout_shock)
+	_hearten(r)
 	_look_for_the_end()
 
 
