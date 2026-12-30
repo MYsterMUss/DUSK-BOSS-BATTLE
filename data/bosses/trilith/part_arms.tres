@@ -12,3 +12,4 @@ armor = 50.0
 melee = 0
 foot_radius = 3.2
 advice = "Broken arms end the slam."
+posture = 12000.0

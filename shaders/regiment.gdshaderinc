@@ -14,5 +14,6 @@ Soldier soldier(int i) {
 	s.face = s.moving > 0.5 ? normalize(a.zw - a.xy) : c.xy;
 	s.up = s.mode > 0.5 ? 13.0 * long * long * t * (1.0 - t) : 0.0; // thrown: up and down again under gravity
 	s.turn = s.mode > 0.5 ? (t < 1.0 ? c.z * (battle_time - b.x) : (s.seed > 0.5 ? 1.5 : -1.5)) : 0.0;
+	if (s.mode > 2.5) s.up = -90.0; // he has left the field
 	return s;
 }

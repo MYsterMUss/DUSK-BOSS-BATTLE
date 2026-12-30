@@ -1,19 +1,21 @@
 # Architecture
 
-How the project is built, and where the next milestones attach. State: milestone 1 of 5.
+How the project is built, and where the next milestones attach. State: milestone 2 of 5, and the run (the climb), which takes the place of the campaign in milestone 5.
 
 ## Folders
 
 ```
-boss_rts/
-  battle/     battle.tscn is the main scene. battle.gd holds the rules, battle_clock.gd pause and speed, strike_area.gd the ground a blow covers
-  regiments/  regiment.gd (orders, fighting), soldiers.gd (the numbers), placement.gd (where a formation stands), regiment_view.gd (drawing)
-  bosses/     boss.gd (state machine), boss_part.gd, boss_rig.gd (base for movement), stone_block.gd, trilith/ (scene and rig of one boss)
-  command/    commander.gd (mouse, keys, orders), camera_rig.gd
+./
+  battle/     battle.tscn is one fight. battle.gd holds the rules, battle_clock.gd pause and speed, strike_area.gd the ground a blow covers
+  run/        run.tscn is the main scene: run.gd (screens, save), run_state.gd (army, levels, rewards), way_up.gd (the mountain with its signs),
+              painting.gd (paints the mountain, once), glyphs.gd (signs of the foes)
+  regiments/  regiment.gd (orders, fighting), spirit.gd (courage, stamina), soldiers.gd (the numbers), placement.gd (where a formation stands), regiment_view.gd (drawing)
+  bosses/     boss.gd (state machine), boss_part.gd, boss_rig.gd (base for movement), stone_block.gd, trilith/, cairn/, dolmen/, menhir/, orrery/, bastion/ (scene and rig of each)
+  command/    commander.gd (mouse, keys, orders), powers.gd (the commands of the standard), camera_rig.gd
   field/      battlefield.gd (height, river, paths, trees, all from a seed)
   effects/    gpu_ring.gd (many short-lived things), shots.gd, effects.gd (dust, lamps, beam, rubble)
   shaders/    see "Shaders"
-  data/       schema/ (what a file may contain), regiments/, formations/, bosses/, battles/. All numbers of the game live here
+  data/       schema/ (what a file may contain), rules.tres, regiments/, formations/, bosses/, battles/. All numbers of the game live here
   art/        pictures made by tools/make_art.mjs, meshes built in code, materials
   ui/         HUD, theme, font
   tests/      run.gd, test_*.gd, captain.gd (a simulated player), tune.gd (plays battles and prints the result)
@@ -51,7 +53,7 @@ A pause sets `Engine.time_scale` to 0. Camera, orders and signs use real time an
 A soldier is 12 numbers: where he started, where he goes, when he left, when he arrives, his state, where he looks. An order writes
 them once. The shader works out where he is in every frame, and `Soldiers.at()` does the same sum when a rule needs to know.
 
-- A marching regiment costs the processor nothing. 3,120 soldiers in battle: 0.29 ms a frame (processor only, measured without a screen)
+- A marching regiment costs the processor nothing. 3,120 soldiers in battle: 0.5 ms a frame (processor only, measured without a screen)
 - The numbers go to the graphics card as one small picture for each regiment, and only when they changed
 - **If you change the sum, change it in both places**: `regiments/soldiers.gd` and `shaders/regiment.gdshaderinc`
 
@@ -59,24 +61,90 @@ them once. The shader works out where he is in every frame, and `Soldiers.at()` 
 
 | Resource | Holds | Read since |
 |---|---|---|
-| `RegimentDef` | role, numbers, body, melee, shooting, look | M1. `melee_defense`, `charge_bonus`, `brace_multiplier`, `friendly_fire_radius`, `base_leadership`, `fatigue_drain` wait for M2, `xp_veterancy_level` for M5 |
-| `FormationDef` | spacing, usual width, smallest width and depth | M1 has `line` and `battery`. M2 adds the five battle formations |
-| `BossDef` | scene, parts, attacks, movement, stagger | M1 |
-| `BossPartDef` | health, armour, what guards it, who can reach it, when it cracks, when the boss goes down | M1 |
-| `BossAttackDef` | circle or lane, size, range, warning time, harm, the part it needs | M1 |
-| `BattleDef` | land, seed, boss, army, deployment line | M1 |
+| `RegimentDef` | role, numbers, body, melee, shooting, spirit, look, the formations it knows | M1, M2. `xp_veterancy_level` waits for M5 |
+| `FormationDef` | shape, spacing, protection, brace, speed, attack, charge, reload | M1 `line` and `battery`, M2 the five battle formations |
+| `RulesDef` | steps and effects of courage and fatigue, rally, charge, brace. One file for a battle: `data/rules.tres` | M2 |
+| `BossDef` | scene, parts, attacks, movement, terror, stagger | M1, terror M2 |
+| `BossPartDef` | health, armour, posture (M2), what guards it, who can reach it, when it cracks, when the boss goes down | M1 |
+| `BossAttackDef` | circle or lane, size, range, warning time, harm, shock to leadership (M2), the part it needs | M1 |
+| `RunDef`, `BoonDef`, `AffixDef` | the climb: `data/run/` | the run |
+| `BattleDef` | land, seed, boss, army, rules, deployment line | M1 |
 
-`RegimentDef.problems()` and `BossDef.problems()` say what is wrong with a file. The tests call them for every file.
+`problems()` of `RegimentDef`, `FormationDef`, `RulesDef` and `BossDef` says what is wrong with a file. The tests call them for every file.
+
+## The run
+
+`RunState` is one climb without any screen, so tests and `tests/climb.gd` play whole runs. `Run` only shows it.
+
+```
+ROUTE ─ fight() ─> Battle ─ ended ─> after_battle() ─> REWARD ─ take() ─> ROUTE, one level up
+   └─ camp() ─> one level up              ├─ the last level was won ─> WON
+                                          └─ lost ─> LOST
+```
+
+- `battle_def()` builds a `BattleDef` from copies. The files in `data/` are never changed: scaling, traits, boons and experience go into the copies
+- A regiment keeps its place in `BattleDef.army`, so `after_battle()` reads the survivors by number
+- `met` puts new foes first, `path` is what the mountain shows on the levels below, `trophy` is what the last giant left behind
+- All chance comes from the seed, the level and a word (`_dice`). Nothing about it is saved, and loading does not change what is offered
+- `Battle.left` tells the run that the player has read the result. Without a listener the battle starts again, so it also works alone
+- A new foe: a scene, a rig and files as below, then add it to `foes` in `data/run/climb.tres`. Its last part must be called `CORE`
+
+## Spirit
+
+`Spirit` holds leadership and stamina of one regiment and knows nothing else. `Regiment._feel()` tells it about terror, commanders, marching and hills,
+`Regiment.suffer()` about losses, `Battle` about routs nearby and broken parts.
+
+```
+STEADY 70 ─ SHAKEN 40 ─ WAVERING 15 ─> ROUTING ─ leadership 40 ─> obeys again, usual formation, looks at the boss
+                                          └─ reaches the edge of the field ─> gone (Soldiers.Mode.GONE)
+```
+
+- `Regiment.obeys()` is false while it runs. Every order asks it, so use it and not `is_alive()` for anything a player commands
+- `ROUTING` lasts until the rally, even while leadership rises on the way
+- The battle is lost when no regiment obeys
+
+## Formations
+
+A `Placement` carries its `FormationDef`, so the preview, the order and the soldiers use the same shape. `Regiment.form` is the present one.
+In melee a formation either wraps around the limb (`wraps`) or keeps its shape and brings its front there. A square stays where it is while the limb is
+within its spears: moving would end the brace.
+
+- **Brace**: a formation with `brace` that has stood for `brace_seconds`. Its men are heavier, and `BossPart.jolt()` gives the blow back. That also wears
+  down `posture`: at zero the boss staggers
+- **Charge**: contact after a run of `charge_run`. The bonus fades over `charge_seconds`
+
+## Commands of the standard
+
+`Powers` holds resolve and decides who feels a command, `Regiment.feel_power()` does the rest. A `PowerDef` is numbers only, so a new command is a new file
+in `data/powers/`, a place in `powers` of `data/rules.tres` and a key in `Commander.POWERS`.
+
+## Giants that break the rules
+
+Each of these is a switch in `BossDef`, `BossPartDef` or `BossAttackDef`, so another giant can use it:
+
+- **Side**: `BossPart.side()` says what a blow is worth from there (`front_harm`, `rear_harm`, `front_guard`). A regiment that attacks a part which is weak from
+  behind walks around the boss first (`Regiment._go_around()`)
+- **Flight**: `flies`. `Boss.is_low()` decides whether melee reaches it. It falls for `fall_seconds`, and the ground shows where. If nobody can shoot any more, it
+  comes down, so no army is without a chance
+- **March**: `marches`. It walks to `BattleDef.camp`, and `Battle.lose_camp()` ends the battle. Braced regiments in front of it (`is_in_the_way()`) slow it down
+- **Phases**: `phase_at` and `from_phase`. They never go back
+- **Attacks**: `copies` land together, `at_once` hits a whole lane, `lands` brings a flyer down, `Aim.BEHIND` strikes at its own back
+
+## Missiles
+
+`Shots` draws them and brings the harm when they land. `Battle.line_of_fire()` gives the ground that a flat shot crosses below head height. Each machine
+checks it before it shoots, and whoever steps into it later is hit. High shots never check, but `scatter` of them come down around the foot of the
+target and hurt friends within `friendly_fire_radius`. The commander draws the same line and the same arc.
 
 ## The boss
 
 ```
 WAIT ─ battle starts ─> ADVANCE ─ enough soldiers in reach ─> WINDUP ─ warning over ─> STRIKE ─> RECOVER ─> ADVANCE
-                           any state ─ a part breaks, or the core passes a notch ─> STAGGER ─ 5 s ─> ADVANCE
+                           any state ─ a part breaks, the core passes a notch, or posture is gone ─> STAGGER ─ 5 s ─> ADVANCE
                            any state ─ the last vital part breaks ─> DEAD
 ```
 
-`Boss` knows only rules. It takes the attack that would hit most soldiers. The area is fixed when the warning starts, and the same
+An attack can also `charge` (the boss runs down the lane itself) or be `thrown` (a stone flies there). `Boss` knows only rules. It takes the attack that would hit most soldiers. The area is fixed when the warning starts, and the same
 `StrikeArea` draws the warning and does the harm. `BossRig` only shows the state, so a new boss is a scene, a rig and `.tres` files.
 
 A part goes from INTACT to CRACKED (less armour) to SHATTERED (its blocks fall off, except those marked `core_piece`).
@@ -92,6 +160,8 @@ A part goes from INTACT to CRACKED (less armour) to SHATTERED (its blocks fall o
 | `machine.gdshader` | Siege machines, from the same soldier numbers |
 | `plant.gdshader`, `puff.gdshader`, `shot.gdshader`, `beam.gdshader` | Trees and grass, smoke and sparks, arrows, the beam |
 | `stone.gdshader` | Blocks: cracks, glow, carvings |
+| `prop.gdshader` | Things that only stand there: the tents of the camp |
+| `dusk.gdshader` | The sky, the aurora and the clouds of the climb. It fits every window, the mountain is never cut |
 | `ink.gdshader` | Over the finished picture: dark lines, a light rim inside the outline of the boss, haze. `ROUGHNESS` is used as a name tag for what a pixel belongs to |
 
 Readable on purpose: once the battle starts, `land_mute` takes 32% of the colour out of the land and only the land. Regiments wear
@@ -106,11 +176,13 @@ The 3D picture is about 360 pixels high (`scaling_3d_mode` nearest). The HUD sta
 - ARMS and LEGS have one health bar each, but a ring on every limb
 - Muted land, boss rim and telegraphs belong to milestone 4 in the brief. They sit in shaders that milestone 1 needs anyway
 
+- The brief gives leadership 15 to 39 no effect of its own. Here wavering costs 20% of the attack and 25% more reload time, see `data/rules.tres`
+- Ballistas hold their fire when friends block the line, because a crew that shoots its own men on purpose feels like a bug
+
 ## Where the next milestones attach
 
 | | Attaches to |
 |---|---|
-| **M2** Leadership, fatigue, five formations, brace, two kinds of artillery | A `Spirit` object in `Regiment.tick()`. More `FormationDef` files, with effects on harm and spacing. `mass` and `brace_multiplier` in `Regiment.suffer()`. Line of sight in `Regiment._shoot()` |
-| **M3** Strider, Worm, terrain | Two folders beside `bosses/trilith/`. New shapes in `StrikeArea` for walls and coils. Zones read from `Battlefield` |
+| **M3** Strider, Worm, terrain | Two folders beside `bosses/trilith/`, and a sign in `run/glyphs.gd` for each. New shapes in `StrikeArea` for walls and coils. Zones read from `Battlefield` |
 | **M4** Portal, buildings, keep, scorch, hitstop | A phase before `Battle.begin()`. A second loss condition in `_finish()`. A damage picture read by `land.gdshader`. Hitstop in `BattleClock` |
-| **M5** Map, experience, upgrades, trailer | A scene that writes a `BattleDef` and starts `battle.tscn` with it |
+| **M5** Trailer | The map, experience and upgrades are in `run/` now. A trailer can script `Commander.order_*` in `battle.tscn` |

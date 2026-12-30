@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossAttackDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"quake"
+shape = 0
+aim = 0
+radius = 14.0
+max_range = 14.0
+windup = 2.4
+active = 0.15
+recover = 1.6
+cooldown = 14.0
+damage = 60.0
+knockback = 6.0
+shock = 14.0
+worth = 20
+warning = "The ground shakes. Step back."

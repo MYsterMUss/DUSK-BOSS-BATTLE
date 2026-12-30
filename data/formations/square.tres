@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FormationDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"square"
+title = "Spear square"
+advice = "Spears to all sides. Once it stands still, blows of the giant come back to it. Keep it away from beams."
+shape = 1
+file_spacing = 1.1
+rank_spacing = 1.1
+all_round = true
+blow_harm = 0.6
+beam_harm = 1.5
+brace = 1.0
+speed = 0.75
+attack = 1.0
+charge = 0.0
+wraps = false

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"marching_songs"
+title = "Marching songs"
+text = "Everybody tires 30% more slowly."
+multiply = Dictionary[StringName, float]({&"fatigue_drain": 0.7})
+most = 2

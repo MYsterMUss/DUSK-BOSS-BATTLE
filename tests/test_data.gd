@@ -12,15 +12,32 @@ func test_every_regiment_file_is_complete(t) -> void:
 		t.check(def.problems().is_empty(), "%s: %s" % [def.resource_path, ", ".join(def.problems())])
 		t.check(not seen.has(def.id), "%s exists twice" % def.id)
 		seen[def.id] = true
-	t.check(seen.size() >= 4, "only %d regiments" % seen.size())
+	t.check(seen.size() >= 6, "only %d regiments" % seen.size())
 
 
-func test_the_boss_file_fits_its_scene(t) -> void:
-	var def: BossDef = load("res://data/bosses/trilith/trilith.tres")
-	t.check(def.problems().is_empty(), ", ".join(def.problems()))
-	var scene := def.scene.instantiate()
-	for p in def.parts: t.check(scene.find_child(String(p.id), true, false) is BossPart, "no node for %s" % p.id)
-	scene.free()
+func test_the_rules_are_complete(t) -> void:
+	var rules: RulesDef = load("res://data/rules.tres")
+	t.check(rules.problems().is_empty(), ", ".join(rules.problems()))
+	t.check(rules.powers.size() == Commander.POWERS.size(), "%d commands for %d keys" % [rules.powers.size(), Commander.POWERS.size()])
+	t.check((load("res://data/battles/meadow_trilith.tres") as BattleDef).rules == rules, "the battle has other rules")
+
+
+func test_every_boss_file_fits_its_scene(t) -> void:
+	for id in DirAccess.get_directories_at("res://data/bosses"):
+		var def: BossDef = load("res://data/bosses/%s/%s.tres" % [id, id])
+		t.check(def.problems().is_empty(), "%s: %s" % [id, ", ".join(def.problems())])
+		var scene := def.scene.instantiate()
+		for p in def.parts: t.check(scene.find_child(String(p.id), true, false) is BossPart, "%s: no node for %s" % [id, p.id])
+		scene.free()
+
+
+func test_the_climb_and_its_boons_are_complete(t) -> void:
+	var run: RunDef = load("res://data/run/climb.tres")
+	t.check(run.problems().is_empty(), ", ".join(run.problems()))
+	for file in DirAccess.get_files_at("res://data/run/boons"):
+		var boon: BoonDef = load("res://data/run/boons/" + file)
+		t.check(boon.problems().is_empty(), "%s: %s" % [file, ", ".join(boon.problems())])
+		t.check(boon in run.boons, "%s is never offered" % file)
 
 
 func test_no_regiment_wears_a_colour_of_the_land(t) -> void:

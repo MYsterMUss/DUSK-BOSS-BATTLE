@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BossPartDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"LEGS"
+title = "Legs"
+kind = 3
+hp = 50000.0
+armor = 45.0
+melee = 0
+foot_radius = 2.8
+carries = true
+posture = 10000.0
+advice = "Break them and it cannot charge any more. Braced squares wear it down."

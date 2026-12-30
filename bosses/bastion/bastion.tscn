@@ -1,0 +1,243 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://bosses/boss.gd" id="boss"]
+[ext_resource type="Script" path="res://bosses/bastion/bastion_rig.gd" id="rig"]
+[ext_resource type="Script" path="res://bosses/boss_part.gd" id="part"]
+[ext_resource type="Script" path="res://bosses/stone_block.gd" id="block"]
+[ext_resource type="Material" path="res://art/stone.tres" id="stone"]
+
+[node name="Bastion" type="Node3D" node_paths=PackedStringArray("rig")]
+script = ExtResource("boss")
+rig = NodePath("Rig")
+
+[node name="Rig" type="Node" parent="." node_paths=PackedStringArray("body", "skids", "kiln_lamp")]
+script = ExtResource("rig")
+body = NodePath("../Body")
+skids = NodePath("../SKIDS")
+kiln_lamp = NodePath("../Body/CORE/Lamp")
+
+[node name="SKIDS" type="Node3D" parent="."]
+script = ExtResource("part")
+
+[node name="Left" type="Node3D" parent="SKIDS"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0, 0)
+
+[node name="Rail" type="MeshInstance3D" parent="SKIDS/Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.6, 1.6, 12.4)
+look = 5
+glows = true
+core_piece = true
+
+[node name="Front" type="MeshInstance3D" parent="SKIDS/Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 4.6)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(3.2, 2.7, 4.4)
+look = 8
+carved = true
+
+[node name="Mid" type="MeshInstance3D" parent="SKIDS/Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(3.2, 2.7, 4.2)
+look = 11
+
+[node name="Rear" type="MeshInstance3D" parent="SKIDS/Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -4.5)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(3.2, 2.7, 4.2)
+look = 14
+
+[node name="Right" type="Node3D" parent="SKIDS"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0, 0)
+
+[node name="Rail" type="MeshInstance3D" parent="SKIDS/Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.6, 1.6, 12.4)
+look = 17
+glows = true
+core_piece = true
+
+[node name="Front" type="MeshInstance3D" parent="SKIDS/Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 4.6)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(3.2, 2.7, 4.4)
+look = 20
+carved = true
+
+[node name="Mid" type="MeshInstance3D" parent="SKIDS/Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(3.2, 2.7, 4.2)
+look = 23
+
+[node name="Rear" type="MeshInstance3D" parent="SKIDS/Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -4.5)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(3.2, 2.7, 4.2)
+look = 26
+
+[node name="Body" type="Node3D" parent="."]
+
+[node name="Hull" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0.6)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(12.6, 8.2, 6.4)
+look = 29
+
+[node name="Upper" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13, 0.6)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(11.4, 5.2, 5.6)
+look = 32
+carved = true
+
+[node name="Roof" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 16.4, 0.4)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(13, 1.8, 7.2)
+look = 35
+
+[node name="Mortar0" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 18.2, 0.2)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(2, 2.4, 2)
+look = 38
+
+[node name="Mortar1" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(0.95534, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.95534, 0, 18.2, 0.2)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(2, 2.4, 2)
+look = 41
+
+[node name="Mortar2" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(0.82534, 0, 0.56464, 0, 1, 0, -0.56464, 0, 0.82534, 4.2, 18.2, 0.2)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(2, 2.4, 2)
+look = 44
+
+[node name="Tower0" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(0.9998, 0.02, 0, -0.02, 0.9998, 0, 0, 0, 1, -5.6, 11, -1.8)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(2.8, 14, 3.2)
+look = 47
+
+[node name="Tower1" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(0.9998, -0.02, 0, 0.02, 0.9998, 0, 0, 0, 1, 5.6, 11, -1.8)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(2.8, 14, 3.2)
+look = 50
+
+[node name="KilnLeft" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, 7, -4)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.8, 8, 2.8)
+look = 53
+
+[node name="KilnRight" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 7, -4)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.8, 8, 2.8)
+look = 56
+
+[node name="KilnTop" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.6, -4)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(9, 1.8, 2.8)
+look = 59
+
+[node name="Chimney" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15.6, -3.4)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(3.2, 6.6, 2.6)
+look = 2
+
+[node name="FACE" type="Node3D" parent="Body"]
+script = ExtResource("part")
+
+[node name="ShutLeft" type="MeshInstance3D" parent="Body/FACE"]
+transform = Transform3D(0.995, -0.00698, 0.09959, 0, 0.99755, 0.06994, -0.09983, -0.06959, 0.99257, -3.3, 8.4, 4.8)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(6.6, 11.6, 1.7)
+look = 5
+carved = true
+
+[node name="ShutRight" type="MeshInstance3D" parent="Body/FACE"]
+transform = Transform3D(0.995, 0.00698, -0.09959, 0, 0.99755, 0.06994, 0.09983, -0.06959, 0.99257, 3.3, 8.4, 4.8)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(6.6, 11.6, 1.7)
+look = 8
+carved = true
+
+[node name="Brow" type="MeshInstance3D" parent="Body/FACE"]
+transform = Transform3D(1, 0, 0, 0, 0.98877, 0.14944, 0, -0.14944, 0.98877, 0, 14.9, 4.6)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(12, 2.2, 2)
+look = 11
+
+[node name="RamLeft" type="MeshInstance3D" parent="Body/FACE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 4, 7.2)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.7, 1.7, 5.6)
+look = 14
+
+[node name="RamRight" type="MeshInstance3D" parent="Body/FACE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 4, 7.2)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(1.7, 1.7, 5.6)
+look = 17
+
+[node name="Slit" type="MeshInstance3D" parent="Body/FACE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.6, 5.7)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(7.4, 0.7, 0.9)
+look = 20
+glows = true
+
+[node name="CORE" type="Node3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.6)
+script = ExtResource("part")
+
+[node name="Kiln" type="MeshInstance3D" parent="Body/CORE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.8, 0)
+script = ExtResource("block")
+material_override = ExtResource("stone")
+size = Vector3(5.6, 7, 1.8)
+look = 23
+glows = true
+core_piece = true
+
+[node name="Lamp" type="OmniLight3D" parent="Body/CORE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.5, -4)
+light_color = Color(1, 0.36, 0.66, 1)
+light_energy = 0.8
+omni_range = 20.0
+omni_attenuation = 0.8

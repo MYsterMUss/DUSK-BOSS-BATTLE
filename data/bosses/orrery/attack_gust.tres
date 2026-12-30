@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BossAttackDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"gust"
+shape = 1
+aim = 1
+at_once = true
+from_phase = 2
+length = 44.0
+width = 15.0
+min_range = 6.0
+max_range = 48.0
+windup = 1.7
+active = 0.3
+recover = 0.8
+cooldown = 10.0
+damage = 30.0
+knockback = 13.0
+shock = 9.0
+worth = 15
+warning = "A gust! Leave the lane."

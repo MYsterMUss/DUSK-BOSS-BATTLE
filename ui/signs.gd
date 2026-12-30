@@ -1,11 +1,13 @@
 class_name Signs
 extends Control
-## Drawn over the world: a ring on every part of the boss that can be aimed at, and the selection box.
+## Drawn over the world: a ring on every part of the boss that can be aimed at, the spirit of each regiment, and the selection box.
 
 @export var battle: Battle
 @export var rig: CameraRig
 
 const RING := 17.0
+const COURAGE: Array[Color] = [Color(0.56, 0.86, 0.35), Color(1.0, 0.86, 0.32), Color(1.0, 0.5, 0.15), Color(1.0, 1.0, 1.0)]
+const STAMINA := Color(0.45, 0.78, 1.0)
 
 ## Set by the commander while the player drags.
 var box := Rect2(): set = set_box
@@ -56,10 +58,29 @@ func limb_at(screen: Vector2) -> int:
 	return ring.limb if ring else -1
 
 
+## How much of a blow from the chosen regiments counts, when the side matters.
+func _how_well(p: BossPart) -> String:
+	if p.def.front_harm == 1.0 and p.def.rear_harm == 1.0: return ""
+	for r in battle.regiments:
+		if r.selected: return "  x%.1f from here" % p.side(r.middle, r.def.arc_type == RegimentDef.Arc.HIGH_ARC)
+	return ""
+
+
 func _draw() -> void:
 	const INK := Color(0.10, 0.06, 0.09)
 	const PALE := Color(1.0, 0.97, 0.82)
 	var font := get_theme_default_font()
+	if battle.started and not battle.over:
+		for r in battle.regiments:
+			if not r.is_alive(): continue
+			var top := battle.field.on_ground(r.middle, 11.0 if r.def.aura_radius > 0.0 else 7.6)
+			if rig.camera.is_position_behind(top): continue
+			var flag := rig.camera.unproject_position(top).round() - Vector2(20, 9)
+			draw_rect(Rect2(flag, Vector2(40, 11)), INK)
+			draw_rect(Rect2(flag + Vector2(2, 2), Vector2(roundf(36.0 * r.spirit.leadership / 100.0), 4)), COURAGE[r.spirit.courage()])
+			draw_rect(Rect2(flag + Vector2(2, 7), Vector2(roundf(36.0 * r.spirit.stamina / 100.0), 2)), STAMINA)
+			if r.power(): draw_rect(Rect2(flag - Vector2(3, 3), Vector2(46, 17)), Color(0.37, 0.9, 0.88), false, 2.0)
+			if r.is_braced(): draw_rect(Rect2(flag - Vector2(1, 1), Vector2(42, 13)), Color(0.35, 0.68, 1.0), false, 2.0)
 	for ring in _rings:
 		var p := ring.part
 		var at := ring.at
@@ -70,11 +91,12 @@ func _draw() -> void:
 		draw_arc(at, r, 0, TAU, 40, INK, 9.0)
 		draw_arc(at, r, 0, TAU, 40, Color(0.32, 0.26, 0.30), 4.0)
 		draw_arc(at, r, -PI / 2, -PI / 2 + TAU * maxf(p.share(), 0.02), 40, PALE if hot else colour, 4.0)
+		if p.def.posture > 0.0 and p.posture < p.def.posture * 0.98: draw_arc(at, r + 7.0, -PI / 2, -PI / 2 + TAU * maxf(0.0, 1.0 - p.posture / p.def.posture), 40, Color(0.35, 0.68, 1.0), 3.0)
 		draw_circle(at, 3.5, INK)
 		draw_circle(at, 2.0, PALE if hot or aimed else colour)
 		if aimed: for k in 4: draw_line(at + Vector2.from_angle(k * PI / 2) * (r + 4), at + Vector2.from_angle(k * PI / 2) * (r + 10), PALE, 3.0)
 		if hot:
-			var text := p.def.title
+			var text := p.def.title + _how_well(p)
 			var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 			draw_string_outline(font, at + Vector2(-wide / 2, -r - 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 8, INK)
 			draw_string(font, at + Vector2(-wide / 2, -r - 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, PALE)

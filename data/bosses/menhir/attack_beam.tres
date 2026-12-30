@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BossAttackDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"beam"
+shape = 1
+aim = 1
+length = 28.0
+width = 4.5
+min_range = 10.0
+max_range = 95.0
+windup = 2.2
+active = 2.2
+recover = 0.9
+cooldown = 8.0
+damage = 210.0
+knockback = 4.0
+shock = 18.0
+worth = 8
+warning = "Beam! Clear the marked lane."

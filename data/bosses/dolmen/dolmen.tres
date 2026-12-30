@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="BossDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_def.gd" id="def"]
+[ext_resource type="PackedScene" path="res://bosses/dolmen/dolmen.tscn" id="scene"]
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="pd"]
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="ad"]
+[ext_resource type="Resource" path="res://data/bosses/dolmen/part_legs.tres" id="p_legs"]
+[ext_resource type="Resource" path="res://data/bosses/dolmen/part_shell.tres" id="p_shell"]
+[ext_resource type="Resource" path="res://data/bosses/dolmen/part_core.tres" id="p_core"]
+[ext_resource type="Resource" path="res://data/bosses/dolmen/attack_charge.tres" id="a_charge"]
+[ext_resource type="Resource" path="res://data/bosses/dolmen/attack_stomp.tres" id="a_stomp"]
+[ext_resource type="Resource" path="res://data/bosses/dolmen/attack_quake.tres" id="a_quake"]
+
+[resource]
+script = ExtResource("def")
+id = &"dolmen"
+title = "The Dolmen"
+epithet = "A stone table that charges"
+pips = 1
+scene = ExtResource("scene")
+parts = Array[ExtResource("pd")]([ExtResource("p_legs"), ExtResource("p_shell"), ExtResource("p_core")])
+attacks = Array[ExtResource("ad")]([ExtResource("a_charge"), ExtResource("a_stomp"), ExtResource("a_quake")])
+walk_speed = 3.6
+lame_speed = 0.3
+turn_speed = 0.8
+keep_distance = 9.0
+footfall_radius = 2.2
+footfall_damage = 45.0
+terror = 0.9
+terror_radius = 34.0
+stagger_seconds = 5.0
+stagger_damage = 2.5
+hint = "Bring machines for the capstone, spears for its charge."

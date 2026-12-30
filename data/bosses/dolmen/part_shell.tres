@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BossPartDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"SHELL"
+title = "Capstone"
+kind = 0
+hp = 26000.0
+armor = 75.0
+melee = 1
+foot_radius = 5.5
+advice = "Thick stone. Machines crack it, swords only while it is down."

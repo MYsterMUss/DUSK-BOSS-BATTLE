@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BossAttackDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"ram"
+shape = 1
+aim = 1
+needs_part = &"SKIDS"
+charges = true
+front_only = true
+length = 13.0
+width = 14.0
+min_range = 4.0
+max_range = 20.0
+windup = 1.9
+active = 0.8
+recover = 1.2
+cooldown = 15.0
+damage = 110.0
+knockback = 10.0
+shock = 7.0
+worth = 15
+warning = "It rams! Clear the road, or brace."

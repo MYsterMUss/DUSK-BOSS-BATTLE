@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/power_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"second_wind"
+title = "Second wind"
+text = "The chosen regiments are fresh again, and hit harder for 8 seconds."
+cost = 35.0
+reach = 1
+stamina = 60.0
+seconds = 8.0
+strength = 1.25

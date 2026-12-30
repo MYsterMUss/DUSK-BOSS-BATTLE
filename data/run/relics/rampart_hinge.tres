@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"rampart_hinge"
+title = "Rampart hinge"
+text = "Spears and swords have 20 more armour, and stand almost twice as firm when they brace."
+roles = Array[int]([0, 1])
+multiply = Dictionary[StringName, float]({&"brace_multiplier": 1.8})
+add = Dictionary[StringName, float]({&"armor": 20.0})
+most = 1

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="FormationDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"line"
+title = "Line"
+file_spacing = 2.1
+rank_spacing = 3.0
+default_ratio = 3.0
+min_files = 4
+min_ranks = 2

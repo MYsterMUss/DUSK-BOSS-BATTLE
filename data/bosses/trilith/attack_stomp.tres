@@ -18,3 +18,5 @@ cooldown = 9.0
 damage = 130.0
 knockback = 9.0
 worth = 25
+shock = 6.0
+warning = "It raises a leg. Get out of the ring."

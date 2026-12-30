@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"stout_hearts"
+title = "Stout hearts"
+text = "Everybody has 7 more leadership."
+add = Dictionary[StringName, float]({&"base_leadership": 7.0})
+most = 2

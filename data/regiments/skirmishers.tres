@@ -1,7 +1,10 @@
 [gd_resource type="Resource" script_class="RegimentDef" format=3]
 
 [ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
 [ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/loose.tres" id="loose"]
+[ext_resource type="Resource" path="res://data/formations/firing_line.tres" id="firing_line"]
 
 [resource]
 script = ExtResource("def")
@@ -9,6 +12,7 @@ id = &"skirmishers"
 title = "Archers"
 role = 2
 formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("loose"), ExtResource("firing_line")])
 unit_count = 100
 hp_per_soldier = 65.0
 armor = 8.0
@@ -23,7 +27,8 @@ attack_range = 52.0
 reload_seconds = 3.6
 armor_piercing = 0.05
 friendly_fire_radius = 0.6
-base_leadership = 50.0
+base_leadership = 72.0
 fatigue_drain = 0.8
 sprite_row = 2
 cloth = 25
+scatter = 0.1

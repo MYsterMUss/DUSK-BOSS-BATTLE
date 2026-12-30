@@ -5,6 +5,9 @@ extends Node3D
 
 signal part_broke(part: BossPart)
 signal went_down
+## A braced regiment has worn this part down.
+signal lost_balance(part: BossPart)
+signal phase_began(phase: int)
 signal died
 
 enum State { WAIT, ADVANCE, WINDUP, STRIKE, RECOVER, STAGGER, DEAD }
@@ -18,6 +21,12 @@ var state := State.WAIT
 var state_time := 0.0
 var attack: BossAttackDef
 var area: StrikeArea
+## The other circles of an attack that lands in several places.
+var more: Array[StrikeArea] = []
+## 1 to 3, see BossDef.phase_at. It never goes back.
+var phase := 1
+## Braced regiments stand in its way.
+var is_pinned := false
 ## Where it is on the ground, and where it looks: 0 is towards +z.
 var flat := Vector2.ZERO
 var yaw := 0.0
@@ -29,6 +38,11 @@ var _ready_at: Dictionary[StringName, float] = {}
 var _decide := 0.0
 var _burn := 0.0
 var _goal: Regiment
+## Seconds until a flying boss hits the ground, and where.
+var _fall := 0.0
+## Whether it was in the air a moment ago. The part that carried it may be broken by now.
+var _in_the_air := false
+var _crash: StrikeArea
 
 
 func setup(d: BossDef, b: Battle, at: Vector2) -> void:
@@ -55,6 +69,28 @@ func part(id: StringName) -> BossPart:
 
 func is_down() -> bool:
 	return state == State.STAGGER
+
+
+## Swords can reach that high.
+func is_low() -> bool:
+	if not def.flies: return true
+	if _fall > 0.0: return false
+	return is_down() or state in [State.STRIKE, State.RECOVER] and attack.lands or is_lame() or not battle.has_shooters() # nobody can shoot: it comes down to end it
+
+
+## The part that carries it is broken.
+func is_lame() -> bool:
+	return parts.any(func(p: BossPart) -> bool: return p.def.carries and p.is_broken())
+
+
+## Health of all parts together, 1 to 0.
+func health() -> float:
+	var left := 0.0
+	var all := 0.0
+	for p in parts:
+		left += p.hp
+		all += p.def.hp
+	return left / all
 
 
 func is_fighting() -> bool:
@@ -98,26 +134,50 @@ func wake() -> void:
 
 func stagger() -> void:
 	if state == State.DEAD: return
+	if _in_the_air:
+		_fall = def.fall_seconds
+		_crash = StrikeArea.circle(flat, def.crash_radius)
 	area = null
+	more.clear()
 	_go(State.STAGGER)
 	went_down.emit()
+
+
+func lose_balance(p: BossPart) -> void:
+	if is_down() or state == State.DEAD: return
+	stagger()
+	lost_balance.emit(p)
+
+
+## Leadership a second that a regiment here loses.
+func terror_at(p: Vector2) -> float:
+	if is_down() or not is_fighting(): return 0.0
+	return def.terror * maxf(0.0, 1.0 - p.distance_to(flat) / def.terror_radius)
 
 
 func tick(dt: float) -> void:
 	state_time += dt
 	speed = move_toward(speed, 0.0, dt * 6.0)
+	if is_fighting(): _look_at_phase()
+	if _fall > 0.0:
+		_fall -= dt
+		if _fall <= 0.0: battle.crash(_crash, def.crash_damage)
 	match state:
 		State.ADVANCE: _advance(dt)
 		State.WINDUP:
-			if attack.aim == BossAttackDef.Aim.TARGET: _turn_to(area.centre(), dt * 1.5)
+			if attack.aim == BossAttackDef.Aim.TARGET: _turn_to(area.b if attack.charges else area.centre(), dt * (4.0 if attack.charges else 1.5))
 			if state_time >= attack.windup:
 				_burn = 0.0
 				_go(State.STRIKE)
-				if area.shape == BossAttackDef.Shape.CIRCLE: battle.land_blow(area, attack)
+				if area.shape == BossAttackDef.Shape.CIRCLE:
+					var a := attack # a blow on braced spears can bring the boss down, and the others still land
+					for where in marks(): battle.land_blow(where, a)
+				elif attack.at_once: battle.sweep(area, attack)
 		State.STRIKE:
-			if area.shape == BossAttackDef.Shape.LANE: _burn_lane(dt)
+			if area.shape == BossAttackDef.Shape.LANE and not attack.at_once: _burn_lane(dt)
 			if state_time >= attack.active:
 				area = null
+				more.clear()
 				_go(State.RECOVER)
 		State.RECOVER: if state_time >= attack.recover: _go(State.ADVANCE)
 		State.STAGGER: if state_time >= def.stagger_seconds: _go(State.ADVANCE)
@@ -126,16 +186,37 @@ func tick(dt: float) -> void:
 	rotation.y = yaw
 	rig.pose(dt)
 	var hot := 1.0 if state == State.STAGGER or state == State.STRIKE else progress() if state == State.WINDUP else 0.0
+	_in_the_air = not is_low()
+	for p in parts: p.recover(dt)
 	for p in parts: p.show_state(dt, hot, battle.pointed_part == p)
 
 
-## Marks for the ground: the area, how much time has passed, and its kind.
-func telegraph() -> Array:
-	return [area, progress() if state == State.WINDUP else 1.0] if area and state in [State.WINDUP, State.STRIKE] else []
+## Every place the present attack hits.
+func marks() -> Array[StrikeArea]:
+	var out: Array[StrikeArea] = []
+	if area: out.append(area)
+	out.append_array(more)
+	return out
+
+
+## Marks for the ground: each an area and how much of the warning has passed, 0 to 1.
+func telegraph() -> Array[Array]:
+	var out: Array[Array] = []
+	if state in [State.WINDUP, State.STRIKE]: for a in marks(): out.append([a, progress() if state == State.WINDUP else 1.0])
+	if _fall > 0.0: out.append([_crash, 1.0 - _fall / def.fall_seconds])
+	return out
+
+
+## Ground that nobody should stand on now.
+func danger() -> Array[StrikeArea]:
+	var out: Array[StrikeArea] = []
+	for mark in telegraph(): out.append(mark[0])
+	return out
 
 
 func footfall(at: Vector2) -> void:
-	battle.foot_down(at, def.footfall_radius, def.footfall_damage)
+	var walks_on := parts.filter(func(p: BossPart) -> bool: return p.def.carries)
+	battle.foot_down(at, def.footfall_radius, def.footfall_damage, walks_on[0] if walks_on else null)
 
 
 func _go(next: State) -> void:
@@ -150,12 +231,31 @@ func _advance(dt: float) -> void:
 		_decide = 0.45
 		if _choose(): return
 		_goal = battle.nearest_regiment(flat)
+	if def.marches: return _march(dt)
 	if _goal == null or not _goal.is_alive(): return
-	var lame := parts.any(func(p: BossPart) -> bool: return p.def.carries and p.is_broken())
+	var lame := is_lame()
 	var off := _turn_to(_goal.middle, dt)
 	if flat.distance_to(_goal.middle) > def.keep_distance and off < 0.8:
 		speed = move_toward(speed, def.walk_speed * (def.lame_speed if lame else 1.0), dt * 8.0)
 	flat = battle.field.inside(flat + forward() * speed * dt)
+
+
+## Straight to the camp. Only braced regiments in front of it and broken legs slow it down.
+func _march(dt: float) -> void:
+	_turn_to(battle.def.camp, dt)
+	is_pinned = battle.is_in_the_way(flat, forward())
+	speed = move_toward(speed, def.walk_speed * (def.lame_speed if is_lame() else 1.0) * (def.pinned_speed if is_pinned else 1.0), dt * 8.0)
+	flat = battle.field.inside(flat + forward() * speed * dt)
+	if flat.distance_to(battle.def.camp) < def.keep_distance: battle.lose_camp()
+
+
+func _look_at_phase() -> void:
+	var left := health()
+	var now := 1
+	for limit in def.phase_at: if left < limit: now += 1
+	if now <= phase: return
+	phase = now
+	phase_began.emit(phase)
 
 
 ## Turns towards a point. Returns how far off it still is.
@@ -171,7 +271,7 @@ func _choose() -> bool:
 	var left := maxi(1, battle.soldiers_left() / 4) # few are worth a blow when few are left
 	var now := battle.clock.now
 	for a in def.attacks:
-		if now < _ready_at[a.id] or a.needs_part != &"" and part(a.needs_part).is_broken(): continue
+		if now < _ready_at[a.id] or a.needs_part != &"" and part(a.needs_part).is_broken() or a.from_phase > phase: continue
 		for option in _options(a):
 			var hits := battle.count_in(option)
 			var score := hits * battle.random.randf_range(0.85, 1.15)
@@ -180,7 +280,8 @@ func _choose() -> bool:
 				attack = a
 				area = option
 	if best == 0.0: return false
-	_ready_at[attack.id] = now + attack.cooldown
+	more = _others(attack, area)
+	_ready_at[attack.id] = now + attack.cooldown * pow(def.phase_haste, phase - 1)
 	_go(State.WINDUP)
 	battle.windup_began(attack)
 	return true
@@ -191,10 +292,17 @@ func _options(a: BossAttackDef) -> Array[StrikeArea]:
 	if a.aim == BossAttackDef.Aim.SELF:
 		out.append(StrikeArea.circle(flat, a.radius))
 		return out
+	if a.aim == BossAttackDef.Aim.BEHIND:
+		out.append(StrikeArea.circle(flat - forward() * a.max_range, a.radius))
+		return out
 	for r in battle.regiments:
 		if not r.is_alive(): continue
 		var way := r.middle - flat
 		if way.length() < 0.5: continue
+		if a.front_only and absf(way.angle_to(forward())) > 0.6: continue
+		if a.charges or a.at_once:
+			if way.length() > a.min_range and way.length() < a.max_range: out.append(StrikeArea.lane(flat, battle.field.inside(flat + way.normalized() * a.length), a.width))
+			continue
 		if a.shape == BossAttackDef.Shape.CIRCLE:
 			if way.length() - r.spread < a.max_range:
 				out.append(StrikeArea.circle(flat + way.normalized() * clampf(way.length(), a.min_range, a.max_range), a.radius))
@@ -204,9 +312,26 @@ func _options(a: BossAttackDef) -> Array[StrikeArea]:
 	return out
 
 
+## The other circles of an attack with copies: on other regiments first, never on top of each other.
+func _others(a: BossAttackDef, first: StrikeArea) -> Array[StrikeArea]:
+	var out: Array[StrikeArea] = []
+	if a.copies < 2: return out
+	var near := battle.regiments.filter(func(r: Regiment) -> bool:
+		var far := r.middle.distance_to(flat)
+		return r.is_alive() and far > a.min_range - r.spread and far < a.max_range + r.spread)
+	for n in a.copies * 6:
+		if out.size() >= a.copies - 1 or near.is_empty(): break
+		var r: Regiment = near[n % near.size()]
+		var at := battle.field.inside(r.middle + Vector2.from_angle(battle.random.randf() * TAU) * battle.random.randf() * r.spread * 0.8)
+		if at.distance_to(first.a) < a.radius * 1.5 or out.any(func(o: StrikeArea) -> bool: return at.distance_to(o.a) < a.radius * 1.5): continue
+		out.append(StrikeArea.circle(at, a.radius))
+	return out
+
+
 func _burn_lane(dt: float) -> void:
 	beam_tip = area.a.lerp(area.b, progress())
-	_turn_to(beam_tip, dt)
+	if attack.charges: flat = beam_tip
+	else: _turn_to(beam_tip, dt)
 	_burn -= dt
 	if _burn > 0.0: return
 	_burn += 0.1
@@ -217,6 +342,8 @@ func _on_part_broke(p: BossPart) -> void:
 	var dies := parts.all(func(q: BossPart) -> bool: return q.is_broken() or not q.def.vital)
 	if dies:
 		area = null
+		more.clear()
+		_fall = 0.0
 		_go(State.DEAD)
 	elif p.def.stagger_at.has(0.0): stagger()
 	part_broke.emit(p) # whoever listens sees the new state

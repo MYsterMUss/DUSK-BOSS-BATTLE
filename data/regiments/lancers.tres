@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
+[ext_resource type="Resource" path="res://data/formations/line_riders.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/wedge_riders.tres" id="wedge"]
+
+[resource]
+script = ExtResource("def")
+id = &"lancers"
+title = "Lancers"
+role = 3
+formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("wedge")])
+unit_count = 50
+hp_per_soldier = 150.0
+armor = 30.0
+mass = 2.2
+move_speed = 9.5
+melee_attack = 24.0
+anti_large_bonus = 0.0
+melee_reach = 3.2
+melee_defense = 20.0
+charge_bonus = 55.0
+brace_multiplier = 1.0
+armor_piercing = 0.35
+base_leadership = 80.0
+fatigue_drain = 1.2
+sprite_row = 5
+cloth = 17

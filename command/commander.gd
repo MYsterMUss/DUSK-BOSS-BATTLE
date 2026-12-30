@@ -1,7 +1,7 @@
 class_name Commander
 extends Node3D
 ## Turns mouse and keys into orders. It uses the same functions as any other caller (tests, later an AI ally):
-## order_line, order_point, order_attack, order_halt. Everything works during the tactical pause.
+## order_line, order_point, order_attack, order_formation, order_halt. Everything works during the tactical pause.
 
 signal selection_changed
 
@@ -10,6 +10,10 @@ signal selection_changed
 @export var signs: Signs
 
 const DRAG := 7.0 ## pixels before a press becomes a drag
+## The five battle formations and their keys.
+const FORMATIONS: Dictionary[Key, StringName] = { KEY_Z: &"shieldwall", KEY_X: &"square", KEY_C: &"loose", KEY_V: &"wedge", KEY_B: &"firing_line" }
+## Keys for the commands of the standard, in the order of RulesDef.powers.
+const POWERS: Array[Key] = [KEY_R, KEY_T, KEY_F, KEY_G]
 
 @onready var preview: MultiMeshInstance3D = $Preview
 @onready var arrows: MeshInstance3D = $Arrows
@@ -51,12 +55,33 @@ func order_attack(regiments: Array[Regiment], part: BossPart, limb := -1) -> voi
 	for r in _able(regiments): r.attack(part, limb)
 
 
+## Everybody who knows this formation takes it. If they all have it already, they go back to their usual one.
+func order_formation(regiments: Array[Regiment], id: StringName) -> void:
+	var able := _able(regiments).filter(func(r: Regiment) -> bool: return r.def.knows(id) != null)
+	var back := able.all(func(r: Regiment) -> bool: return r.form.id == id)
+	var plan: Dictionary[Regiment, Placement] = {}
+	for r: Regiment in able:
+		var next := r.def.formation if back else r.def.knows(id)
+		if next == r.form: continue
+		if r.order == Regiment.Order.ATTACK: r.attack_in(next)
+		else: plan[r] = r.in_formation(next)
+	_give(_legal(plan))
+
+
+## A command of the standard bearers. Says why when it cannot be given.
+func order_power(p: PowerDef) -> void:
+	if battle.powers.use(p, _able(selected)) or not battle.fighting(): return
+	if battle.powers.bearer() == null: battle.said.emit("There is nobody left to give commands.")
+	elif battle.powers.resolve < p.cost: battle.said.emit("%s needs %d resolve." % [p.title, p.cost])
+	else: battle.said.emit("Choose a regiment first." if p.reach == PowerDef.Reach.CHOSEN else "Nobody is near enough.")
+
+
 func order_halt(regiments: Array[Regiment]) -> void:
 	for r in _able(regiments): r.halt()
 
 
 func _able(regiments: Array[Regiment]) -> Array[Regiment]:
-	return regiments.filter(func(r: Regiment) -> bool: return r.is_alive())
+	return regiments.filter(func(r: Regiment) -> bool: return r.obeys())
 
 
 ## Before the battle nobody may stand north of the line in the BattleDef. The preview shows it, too.
@@ -64,7 +89,7 @@ func _legal(plan: Dictionary[Regiment, Placement]) -> Dictionary[Regiment, Place
 	if battle.started: return plan
 	for r in plan:
 		var north := INF
-		for p in plan[r].places(r.def, r.count()): north = minf(north, p.y)
+		for p in plan[r].places(r.count()): north = minf(north, p.y)
 		plan[r].middle.y += maxf(0.0, battle.def.deploy_from - north)
 	return plan
 
@@ -79,7 +104,7 @@ func select(regiments: Array[Regiment], add := false) -> void:
 	var next: Array[Regiment] = selected.duplicate() if add else ([] as Array[Regiment])
 	for r in regiments:
 		if add and r in next: next.erase(r)
-		elif r.is_alive(): next.append(r)
+		elif r.obeys(): next.append(r)
 	for r in selected: r.selected = false
 	selected = next
 	for r in selected: r.selected = true
@@ -191,11 +216,13 @@ func _cancel_plan() -> void:
 
 
 func _on_key(event: InputEventKey) -> void:
-	var number := event.physical_keycode - KEY_1 + 1
-	if number >= 1 and number <= 9:
+	var number := 10 if event.physical_keycode == KEY_0 else event.physical_keycode - KEY_1 + 1
+	if number >= 1 and number <= 10:
 		if event.ctrl_pressed: groups[number] = selected.duplicate()
 		elif groups.has(number): select(Array(groups[number], TYPE_OBJECT, &"Node3D", Regiment))
 		elif number <= battle.regiments.size(): select([battle.regiments[number - 1]])
+	elif POWERS.find(event.physical_keycode) in range(battle.powers.known.size()) and not event.ctrl_pressed: order_power(battle.powers.known[POWERS.find(event.physical_keycode)])
+	elif FORMATIONS.has(event.physical_keycode) and not event.ctrl_pressed: order_formation(selected, FORMATIONS[event.physical_keycode])
 	elif event.is_action(&"tactical_pause"):
 		if not battle.started: battle.begin()
 		elif not battle.over: battle.clock.paused = not battle.clock.paused
@@ -219,13 +246,13 @@ func _process(_delta: float) -> void:
 		hovered = under
 		if hovered: hovered.hovered = true
 	battle.pointed_part = part_at(_mouse) if under == null or signs.part_at(_mouse) else null
-	if selected.any(func(r: Regiment) -> bool: return not r.is_alive()): select(_able(selected))
+	if selected.any(func(r: Regiment) -> bool: return not r.obeys()): select(_able(selected))
 	_draw_arrows()
 
 
 func _show_plan() -> void:
 	var spots := PackedVector2Array()
-	for r in _plan: spots.append_array(_plan[r].places(r.def, r.count()))
+	for r in _plan: spots.append_array(_plan[r].places(r.count()))
 	preview.multimesh.instance_count = spots.size()
 	for i in spots.size():
 		preview.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI / 4), battle.field.on_ground(spots[i], 0.15)))
@@ -237,18 +264,28 @@ func _draw_arrows() -> void:
 	var strips: Array[Array] = []
 	const MOVE := Color(1.0, 0.86, 0.32)
 	const ATTACK := Color(1.0, 0.25, 0.16)
+	const BRACE := Color(0.35, 0.68, 1.0)
+	var dots: Array[Array] = []
 	for r in _plan: # which way they will look
 		var p := _plan[r]
-		var front := p.middle + p.forward * (r.def.formation.depth(p.files, r.count()) * 0.5 + 1.2)
+		var front := p.middle + p.forward * (p.form.depth(p.files, r.count()) * 0.5 + 1.2)
 		strips.append([front, front + p.forward * 4.0, MOVE])
 	if _plan.is_empty():
 		for r in selected:
-			if not r.is_alive(): continue
-			if r.order == Regiment.Order.ATTACK and r.target: strips.append([r.middle, r.target.foot(r.limb), ATTACK])
+			if not r.obeys(): continue
+			if r.order == Regiment.Order.ATTACK and r.target and r.def.is_ranged(): dots.append([r, r.target])
+			elif r.order == Regiment.Order.ATTACK and r.target: strips.append([r.middle, r.target.foot(r.limb), ATTACK])
 			elif r.order == Regiment.Order.MOVE and r.middle.distance_to(r.placement.middle) > 2.5: strips.append([r.middle, r.placement.middle, MOVE])
-	if strips.is_empty(): return
+			if r.is_braced():
+				var deep := r.form.depth(r.placement.files, r.count()) * 0.5 + 0.8
+				var ways: Array[Vector2] = [r.placement.forward]
+				if r.form.all_round: ways.append_array([-r.placement.forward, r.placement.right(), -r.placement.right()])
+				var from := r.middle if r.placement.ring <= 0.0 else r.middle - r.placement.forward * deep
+				for way in ways: strips.append([from + way * deep, from + way * (deep + 2.4), BRACE])
+	if strips.is_empty() and dots.is_empty(): return
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for s in strips: _arrow(mesh, s[0], s[1], s[2])
+	for d in dots: _arc(mesh, d[0], d[1])
 	mesh.surface_end()
 
 
@@ -265,3 +302,25 @@ func _arrow(mesh: ImmediateMesh, a: Vector2, b: Vector2, colour: Color) -> void:
 		var q := a.lerp(neck, (i + 1.0) / steps)
 		for v: Vector2 in [p - side * 0.35, p + side * 0.35, q + side * 0.35, p - side * 0.35, q + side * 0.35, q - side * 0.35]: corner.call(v)
 	for v: Vector2 in [neck - side * 1.3, neck + side * 1.3, b]: corner.call(v)
+
+
+## Dots along the way the missiles take. A flat shot also shows the ground that has to stay free: grey when friends stand on it.
+func _arc(mesh: ImmediateMesh, r: Regiment, part: BossPart) -> void:
+	const SIEGE := Color(1.0, 0.55, 0.12)
+	const SHUT := Color(0.62, 0.6, 0.62)
+	var colour := SHUT if r.is_blocked else SIEGE
+	var from := battle.field.on_ground(r.middle, Regiment.MUZZLE)
+	var goal := part.heart(part.nearest_limb(r.middle))
+	var far := from.distance_to(goal)
+	var side := rig.camera.global_basis.x * 0.32
+	var up := rig.camera.global_basis.y * 0.32
+	var n := maxi(4, int(far / 2.6))
+	for k in range(1, n):
+		var t := float(k) / n
+		var p := from.lerp(goal, t) + Vector3(0, far * Shots.arc(r.def) * 4.0 * t * (1.0 - t), 0)
+		mesh.surface_set_color(colour)
+		for v: Vector3 in [p - side - up, p + side - up, p + side + up, p - side - up, p + side + up, p - side + up]: mesh.surface_add_vertex(v)
+	if r.def.arc_type != RegimentDef.Arc.FLAT_LOS: return
+	for i in r.soldiers.ranks:
+		var line := battle.line_of_fire(battle.field.on_ground(r.soldiers.at(i, battle.clock.now), Regiment.MUZZLE), goal, r.def.friendly_fire_radius)
+		if line: _arrow(mesh, line.a, line.b, colour)

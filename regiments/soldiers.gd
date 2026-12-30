@@ -6,7 +6,7 @@ extends RefCounted
 ## Twelve numbers for each soldier, three pixels of the data picture (see shaders/regiment.gdshaderinc):
 ## start x, start z, goal x, goal z | start time, end time, mode, seed | facing x, facing z, turn, free
 const STRIDE := 12
-enum Mode { MARCH, THROWN, FALLEN }
+enum Mode { MARCH, THROWN, FALLEN, GONE }
 
 var count := 0
 var data := PackedFloat32Array()
@@ -46,6 +46,19 @@ func at(i: int, now: float) -> Vector2:
 	return Vector2(lerpf(data[o], data[o + 2], t), lerpf(data[o + 1], data[o + 3], t))
 
 
+## On his feet and at his place.
+func is_standing(i: int, now: float) -> bool:
+	return mode(i) == Mode.MARCH and data[i * STRIDE + 5] <= now
+
+
+func is_up(i: int) -> bool:
+	return hp[i] > 0.0 and mode(i) == Mode.MARCH
+
+
+func seed_of(i: int) -> float:
+	return data[i * STRIDE + 7]
+
+
 func goal(i: int) -> Vector2:
 	return Vector2(data[i * STRIDE + 2], data[i * STRIDE + 3])
 
@@ -63,10 +76,20 @@ func march(i: int, place: Vector2, now: float, speed: float, facing: Vector2) ->
 	return end
 
 
+## He has left the field alive. Nobody draws him any more.
+func vanish(i: int) -> void:
+	var here := goal(i)
+	_write(i, here, here, 0.0, 0.0, Mode.GONE, Vector2(0, 1), 0.0)
+
+
 func throw(i: int, place: Vector2, now: float, seconds: float, turn: float) -> void:
 	var dies := hp[i] <= 0.0
 	_write(i, at(i, now), place, now, now + seconds, Mode.FALLEN if dies else Mode.THROWN, Vector2(data[i * STRIDE + 8], data[i * STRIDE + 9]), turn)
 	if not dies: _landing.append(Vector2(i, now + seconds + 0.7)) # and a moment to get up
+
+
+func is_anybody_in_the_air() -> bool:
+	return not _landing.is_empty()
 
 
 ## Numbers of the soldiers who are back on their feet.
@@ -100,16 +123,18 @@ func close_ranks() -> PackedInt32Array:
 
 
 ## Give the places out again so that paths cross as little as possible: the foremost take the front rank,
-## and in each rank the leftmost take the left end.
-func sort_ranks(now: float, forward: Vector2, files: int) -> void:
+## and in each rank the leftmost take the left end. sizes: how many stand in each rank.
+func sort_ranks(now: float, forward: Vector2, sizes: PackedInt32Array) -> void:
 	var right := Vector2(-forward.y, forward.x)
 	var keys := {}
 	for i in ranks: keys[i] = at(i, now)
 	var order := Array(ranks)
 	order.sort_custom(func(a: int, b: int) -> bool: return forward.dot(keys[a]) > forward.dot(keys[b]))
 	ranks.clear()
-	for start in range(0, order.size(), files):
-		var rank := order.slice(start, start + files)
+	var start := 0
+	for n in sizes:
+		var rank := order.slice(start, start + n)
+		start += n
 		rank.sort_custom(func(a: int, b: int) -> bool: return right.dot(keys[a]) < right.dot(keys[b]))
 		ranks.append_array(PackedInt32Array(rank))
 

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"great_banner"
+title = "Great banner"
+text = "The standard is seen from 40% further away."
+roles = Array[int]([6])
+multiply = Dictionary[StringName, float]({&"aura_radius": 1.4})
+most = 2

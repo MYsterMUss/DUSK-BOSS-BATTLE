@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/formation_def.gd" id="form_def"]
+[ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+[ext_resource type="Resource" path="res://data/formations/shieldwall.tres" id="shieldwall"]
+[ext_resource type="Resource" path="res://data/formations/loose.tres" id="loose"]
+[ext_resource type="Resource" path="res://data/formations/wedge.tres" id="wedge"]
+
+[resource]
+script = ExtResource("def")
+id = &"standard_bearers"
+title = "Standard"
+role = 6
+formation = ExtResource("form")
+formations = Array[ExtResource("form_def")]([ExtResource("shieldwall"), ExtResource("loose"), ExtResource("wedge")])
+unit_count = 24
+hp_per_soldier = 160.0
+armor = 60.0
+mass = 1.2
+move_speed = 7.0
+melee_attack = 22.0
+anti_large_bonus = 0.0
+melee_reach = 2.0
+melee_defense = 30.0
+charge_bonus = 16.0
+brace_multiplier = 1.6
+armor_piercing = 0.15
+base_leadership = 95.0
+fatigue_drain = 0.7
+sprite_row = 4
+cloth = 27
+aura_radius = 26.0

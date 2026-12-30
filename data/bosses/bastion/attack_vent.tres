@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BossAttackDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"vent"
+shape = 0
+aim = 2
+from_phase = 2
+radius = 8.5
+max_range = 10.0
+windup = 1.9
+active = 0.2
+recover = 0.8
+cooldown = 9.0
+damage = 95.0
+knockback = 8.0
+shock = 8.0
+worth = 10
+warning = "The kiln vents! Step away from its back."
