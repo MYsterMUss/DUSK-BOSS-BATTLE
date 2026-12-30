@@ -58,6 +58,14 @@ func limb_at(screen: Vector2) -> int:
 	return ring.limb if ring else -1
 
 
+## How much of a blow from the chosen regiments counts, when the side matters.
+func _how_well(p: BossPart) -> String:
+	if p.def.front_harm == 1.0 and p.def.rear_harm == 1.0: return ""
+	for r in battle.regiments:
+		if r.selected: return "  x%.1f from here" % p.side(r.middle, r.def.arc_type == RegimentDef.Arc.HIGH_ARC)
+	return ""
+
+
 func _draw() -> void:
 	const INK := Color(0.10, 0.06, 0.09)
 	const PALE := Color(1.0, 0.97, 0.82)
@@ -87,7 +95,7 @@ func _draw() -> void:
 		draw_circle(at, 2.0, PALE if hot or aimed else colour)
 		if aimed: for k in 4: draw_line(at + Vector2.from_angle(k * PI / 2) * (r + 4), at + Vector2.from_angle(k * PI / 2) * (r + 10), PALE, 3.0)
 		if hot:
-			var text := p.def.title
+			var text := p.def.title + _how_well(p)
 			var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 			draw_string_outline(font, at + Vector2(-wide / 2, -r - 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 8, INK)
 			draw_string(font, at + Vector2(-wide / 2, -r - 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, PALE)

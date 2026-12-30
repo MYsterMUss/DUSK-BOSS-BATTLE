@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="BossDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_def.gd" id="def"]
+[ext_resource type="PackedScene" path="res://bosses/orrery/orrery.tscn" id="scene"]
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="pd"]
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="ad"]
+[ext_resource type="Resource" path="res://data/run/relics/orrery_feather.tres" id="relic"]
+[ext_resource type="Resource" path="res://data/bosses/orrery/part_wings.tres" id="p_wings"]
+[ext_resource type="Resource" path="res://data/bosses/orrery/part_talons.tres" id="p_talons"]
+[ext_resource type="Resource" path="res://data/bosses/orrery/part_core.tres" id="p_core"]
+[ext_resource type="Resource" path="res://data/bosses/orrery/attack_shards.tres" id="a_shards"]
+[ext_resource type="Resource" path="res://data/bosses/orrery/attack_dive.tres" id="a_dive"]
+[ext_resource type="Resource" path="res://data/bosses/orrery/attack_gust.tres" id="a_gust"]
+[ext_resource type="Resource" path="res://data/bosses/orrery/attack_whirl.tres" id="a_whirl"]
+
+[resource]
+script = ExtResource("def")
+id = &"orrery"
+title = "The Orrery"
+epithet = "A crown of rings that flies"
+relic = ExtResource("relic")
+scene = ExtResource("scene")
+parts = Array[ExtResource("pd")]([ExtResource("p_wings"), ExtResource("p_talons"), ExtResource("p_core")])
+attacks = Array[ExtResource("ad")]([ExtResource("a_shards"), ExtResource("a_dive"), ExtResource("a_gust"), ExtResource("a_whirl")])
+hint = "Bring ballistas. Swords wait until it falls."
+first_level = 3
+pips = 2
+phase_at = PackedFloat32Array(0.8, 0.45)
+phase_haste = 0.85
+flies = true
+altitude = 16.0
+fall_seconds = 1.1
+crash_radius = 10.0
+crash_damage = 110.0
+wind = 0.35
+walk_speed = 4.6
+lame_speed = 0.6
+turn_speed = 0.8
+keep_distance = 12.0
+footfall_damage = 0.0
+terror = 0.9
+terror_radius = 36.0
+stagger_seconds = 7.0
+stagger_damage = 2.5

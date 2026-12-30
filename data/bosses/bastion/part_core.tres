@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossPartDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"CORE"
+title = "Kiln"
+kind = 2
+hp = 125000.0
+armor = 15.0
+melee = 0
+foot_radius = 3.6
+front_harm = 0.1
+rear_harm = 3.0
+front_guard = &"FACE"
+cracked_at = 0.4
+stagger_at = PackedFloat32Array(0.5)
+vital = true
+advice = "Three times the harm from behind, a tenth from the front. Riders get there first."

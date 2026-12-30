@@ -8,6 +8,8 @@ extends Resource
 @export var field_seed := 1
 @export var boss: BossDef
 @export var boss_at := Vector2(0, -46)
+## What a marching boss is after: the camp of the army.
+@export var camp := Vector2(0, 80)
 ## Before the battle starts, regiments may stand anywhere south of this line.
 @export var deploy_from := -4.0
 @export var rules: RulesDef

@@ -78,6 +78,7 @@ func _show_routes() -> void:
 			_card("Camp", "Rest", facts, func() -> void: rest())
 			continue
 		facts.append(route.foe.epithet + ".")
+		if route.foe.hint: facts.append(route.foe.hint)
 		for a in route.affixes: facts.append("%s: %s" % [a.title, a.text])
 		if route.kind == RunState.Kind.ELITE: facts.append("%d%% more health." % roundi((def.elite_health - 1.0) * 100))
 		var pay := {RunState.Kind.FIGHT: "%d reward" % def.picks, RunState.Kind.ELITE: "Elite, %d rewards" % def.elite_picks, RunState.Kind.BOSS: "Final boss"}
@@ -87,7 +88,7 @@ func _show_routes() -> void:
 func _show_rewards() -> void:
 	_write("Victory", "%d men are left. Take %s." % [state.men(), "one" if state.picks_left == 1 else "one, then another"])
 	for r in state.rewards():
-		_card(r.title(), "Boon" if r.boon else "New regiment" if r.recruit else "Healing", [r.text()], func() -> void: take(r))
+		_card(r.title(), "Trophy" if r.boon and r.boon == state.trophy else "Boon" if r.boon else "New regiment" if r.recruit else "Healing", [r.text()], func() -> void: take(r))
 
 
 func _show_end() -> void:

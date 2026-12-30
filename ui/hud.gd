@@ -101,7 +101,7 @@ func _process(_delta: float) -> void:
 		if p.def.vital:
 			core_bar.share = p.share()
 			core_bar.fill = Color(1.0, 0.36, 0.66) if p.is_open() else Color(0.52, 0.42, 0.50)
-			condition.text = "Core broken" if p.is_broken() else "Down" if battle.boss.is_down() else "Core open" if p.is_open() else "Core covered"
+			condition.text = _march_text() if battle.boss.def.marches and not p.is_broken() else "Core broken" if p.is_broken() else "Down" if battle.boss.is_down() else "Core open" if p.is_open() else "Core covered"
 			continue
 		var b := _part_signs[p]
 		(b.get_node("%Bar") as SegmentBar).share = p.share()
@@ -139,6 +139,12 @@ func _advice() -> String:
 	return "Right-drag draws the front line. Click a ring on the boss to attack that part."
 
 
+## How far it still has to go is what counts against a boss that marches.
+func _march_text() -> String:
+	var far := maxf(0.0, battle.boss.flat.distance_to(battle.def.camp) - battle.boss.def.keep_distance)
+	return "%s%d m to your camp" % ["Down, " if battle.boss.is_down() else "Pinned, " if battle.boss.is_pinned else "", roundi(far)]
+
+
 func _show_speed() -> void:
 	var clock := battle.clock
 	(%Pause as Button).set_pressed_no_signal(clock.paused)
@@ -149,6 +155,6 @@ func _show_speed() -> void:
 func _on_ended(won: bool) -> void:
 	await get_tree().create_timer(3.0, true, false, true).timeout
 	if battle.left.has_connections(): (%Again as Button).text = "Go on"
-	(%Result as Label).text = "%s has fallen" % battle.def.boss.title if won else "The army is broken"
+	(%Result as Label).text = "%s has fallen" % battle.def.boss.title if won else battle.why if battle.why else "The army is broken"
 	(%Tally as Label).text = "%d soldiers walk home. It took %d:%02d." % [battle.soldiers_left(), int(battle.clock.now) / 60, int(battle.clock.now) % 60] if won else "%d percent of the core was left." % roundi(battle.boss.part(&"CORE").share() * 100.0)
 	end.show()

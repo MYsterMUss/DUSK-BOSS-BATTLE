@@ -15,6 +15,9 @@
 [ext_resource type="Resource" path="res://data/bosses/dolmen/dolmen.tres" id="dolmen"]
 [ext_resource type="Resource" path="res://data/bosses/menhir/menhir.tres" id="menhir"]
 [ext_resource type="Resource" path="res://data/bosses/trilith/trilith.tres" id="trilith"]
+[ext_resource type="Resource" path="res://data/bosses/orrery/orrery.tres" id="orrery"]
+[ext_resource type="Resource" path="res://data/bosses/bastion/bastion.tres" id="bastion"]
+[ext_resource type="Resource" path="res://data/regiments/lancers.tres" id="lancers"]
 [ext_resource type="Resource" path="res://data/run/affixes/furious.tres" id="furious"]
 [ext_resource type="Resource" path="res://data/run/affixes/towering.tres" id="towering"]
 [ext_resource type="Resource" path="res://data/run/affixes/crushing.tres" id="crushing"]
@@ -43,7 +46,7 @@ script = ExtResource("def")
 health = PackedFloat32Array(0.75, 0.9, 1.15, 1.45, 1.75, 1.25)
 damage = PackedFloat32Array(1.1, 1.5, 2.0, 2.5, 3.0, 2.1)
 lands = Array[String](["meadow", "meadow", "dunes", "dunes", "snow", "snow"])
-foes = Array[ExtResource("s_boss_def")]([ExtResource("cairn"), ExtResource("dolmen"), ExtResource("menhir")])
+foes = Array[ExtResource("s_boss_def")]([ExtResource("cairn"), ExtResource("dolmen"), ExtResource("menhir"), ExtResource("orrery"), ExtResource("bastion")])
 final_boss = ExtResource("trilith")
 affixes = Array[ExtResource("s_affix_def")]([ExtResource("furious"), ExtResource("towering"), ExtResource("crushing"), ExtResource("dreadful"), ExtResource("armoured"), ExtResource("swift")])
 affix_from = 3
@@ -52,7 +55,7 @@ picks = 1
 elite_picks = 2
 camp_levels = PackedInt32Array(4)
 start = Array[ExtResource("s_regiment_def")]([ExtResource("spear_guard"), ExtResource("swordsmen"), ExtResource("skirmishers"), ExtResource("ballista_battery"), ExtResource("standard_bearers")])
-recruits = Array[ExtResource("s_regiment_def")]([ExtResource("spear_guard"), ExtResource("swordsmen"), ExtResource("skirmishers"), ExtResource("ballista_battery"), ExtResource("trebuchet_battery")])
+recruits = Array[ExtResource("s_regiment_def")]([ExtResource("spear_guard"), ExtResource("swordsmen"), ExtResource("skirmishers"), ExtResource("ballista_battery"), ExtResource("trebuchet_battery"), ExtResource("lancers")])
 most_regiments = 10
 rules = ExtResource("rules")
 boons = Array[ExtResource("s_boon_def")]([ExtResource("keen_swords"), ExtResource("ash_spears"), ExtResource("needle_heads"), ExtResource("long_draw"), ExtResource("greased_winches"), ExtResource("iron_shot"), ExtResource("steady_aim"), ExtResource("thick_mail"), ExtResource("marching_songs"), ExtResource("stout_hearts"), ExtResource("great_banner"), ExtResource("war_horns"), ExtResource("deep_roots"), ExtResource("victory_cry"), ExtResource("field_surgeons")])

@@ -28,3 +28,4 @@ terror = 0.8
 terror_radius = 30.0
 stagger_seconds = 5.0
 stagger_damage = 2.0
+hint = "Anybody can hurt it. A good first fight."

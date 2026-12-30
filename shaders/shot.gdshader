@@ -27,6 +27,12 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = heavy > 1.5 ? mix(vec3(0.24, 0.21, 0.25), vec3(0.52, 0.49, 0.54), step(UV.x + UV.y, 0.9)) : heavy > 0.5 ? mix(vec3(0.35, 0.16, 0.06), vec3(0.95, 0.93, 0.88), step(UV.y, 0.25)) : vec3(0.92, 0.80, 0.52);
+	if (heavy > 1.5) { // a rough ball, lit from above
+		vec2 p = (floor(UV * 9.0) + 0.5) / 4.5 - 1.0;
+		float far = length(p) + 0.12 * step(0.55, fract(sin(dot(floor(UV * 4.5), vec2(12.99, 78.2))) * 437.5));
+		if (far > 1.0) discard;
+		float light = 0.5 - p.y * 0.35 - p.x * 0.25;
+		ALBEDO = far > 0.80 ? vec3(0.10, 0.07, 0.10) : light > 0.68 ? vec3(0.62, 0.58, 0.63) : light > 0.38 ? vec3(0.40, 0.36, 0.42) : vec3(0.23, 0.20, 0.25);
+	} else ALBEDO = heavy > 0.5 ? mix(vec3(0.35, 0.16, 0.06), vec3(0.95, 0.93, 0.88), step(UV.y, 0.25)) : vec3(0.92, 0.80, 0.52);
 	ROUGHNESS = 1.0;
 }

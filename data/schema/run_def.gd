@@ -46,10 +46,16 @@ func levels() -> int:
 	return health.size()
 
 
+func relics() -> Array[BoonDef]:
+	var out: Array[BoonDef] = []
+	for f in foes: if f.relic: out.append(f.relic)
+	return out
+
+
 func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	if damage.size() != levels() or lands.size() != levels(): out.append("health, damage and lands need one entry for each level")
-	if foes.size() < 2 or final_boss == null: out.append("a choice needs two foes, and the climb a final boss")
+	if foes.filter(func(f: BossDef) -> bool: return f.first_level <= 1).size() < 2 or final_boss == null: out.append("a choice needs two foes, and the climb a final boss")
 	if start.is_empty() or start.size() > most_regiments: out.append("the first army is empty or too large")
 	if affixes.size() < 2 or boons.size() < 3: out.append("too few affixes or boons")
 	if rules == null: out.append("no rules")

@@ -3,6 +3,7 @@ class_name Machines
 
 static var _ballista: ArrayMesh
 static var _trebuchet: ArrayMesh
+static var _tent: ArrayMesh
 
 
 static func ballista() -> ArrayMesh:
@@ -49,6 +50,22 @@ static func trebuchet() -> ArrayMesh:
 	plank.call(Vector3(-0.35, 4.9, -5.4), Vector3(0.35, 4.9, -5.4), 0.7, Ramp.ROCK, 0.9)
 	_trebuchet = tool.commit()
 	return _trebuchet
+
+
+## A tent of the camp: two slopes of cloth over a ridge pole.
+static func tent() -> ArrayMesh:
+	if _tent: return _tent
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var plank := _plank.bind(tool)
+	for s: float in [-1.0, 1.0]:
+		for k in 7:
+			var t := k / 7.0
+			plank.call(Vector3(s * lerpf(2.4, 0.15, t), lerpf(0.2, 3.1, t), -2.6), Vector3(s * lerpf(2.4, 0.15, t), lerpf(0.2, 3.1, t), 2.6), 0.62, Ramp.BONE if k % 3 else Ramp.TEAL, 0.35 + t * 0.4)
+		plank.call(Vector3(s * 0.1, 0.0, s * 2.7), Vector3(s * 0.1, 3.7, s * 2.7), 0.2, Ramp.WOOD, 0.5)
+	plank.call(Vector3(0, 3.45, -3.0), Vector3(0, 3.45, 3.0), 0.24, Ramp.WOOD, 0.8)
+	_tent = tool.commit()
+	return _tent
 
 
 static func _plank(a: Vector3, b: Vector3, thick: float, row: int, seed_: float, tool: SurfaceTool) -> void:

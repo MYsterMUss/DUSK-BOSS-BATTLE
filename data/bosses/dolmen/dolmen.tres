@@ -30,3 +30,4 @@ terror = 0.9
 terror_radius = 34.0
 stagger_seconds = 5.0
 stagger_damage = 2.5
+hint = "Bring machines for the capstone, spears for its charge."

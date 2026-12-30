@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BossDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_def.gd" id="def"]
+[ext_resource type="PackedScene" path="res://bosses/bastion/bastion.tscn" id="scene"]
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="pd"]
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="ad"]
+[ext_resource type="Resource" path="res://data/run/relics/rampart_hinge.tres" id="relic"]
+[ext_resource type="Resource" path="res://data/bosses/bastion/part_face.tres" id="p_face"]
+[ext_resource type="Resource" path="res://data/bosses/bastion/part_skids.tres" id="p_skids"]
+[ext_resource type="Resource" path="res://data/bosses/bastion/part_core.tres" id="p_core"]
+[ext_resource type="Resource" path="res://data/bosses/bastion/attack_ram.tres" id="a_ram"]
+[ext_resource type="Resource" path="res://data/bosses/bastion/attack_mortars.tres" id="a_mortars"]
+[ext_resource type="Resource" path="res://data/bosses/bastion/attack_vent.tres" id="a_vent"]
+
+[resource]
+script = ExtResource("def")
+id = &"bastion"
+title = "The Bastion"
+epithet = "A gate on the march"
+relic = ExtResource("relic")
+scene = ExtResource("scene")
+parts = Array[ExtResource("pd")]([ExtResource("p_face"), ExtResource("p_skids"), ExtResource("p_core")])
+attacks = Array[ExtResource("ad")]([ExtResource("a_ram"), ExtResource("a_mortars"), ExtResource("a_vent")])
+hint = "It marches on your camp. Get behind it: riders are fastest."
+first_level = 3
+pips = 3
+phase_at = PackedFloat32Array(0.8, 0.65)
+phase_haste = 0.85
+marches = true
+pinned_speed = 0.35
+starts_at = Vector2(0, -60)
+walk_speed = 1.0
+lame_speed = 0.45
+turn_speed = 0.35
+keep_distance = 12.0
+footfall_radius = 5.5
+footfall_damage = 45.0
+terror = 0.8
+terror_radius = 30.0
+stagger_seconds = 6.0
+stagger_damage = 1.6

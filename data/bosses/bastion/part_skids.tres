@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BossPartDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"SKIDS"
+title = "Skids"
+kind = 3
+hp = 46000.0
+armor = 45.0
+melee = 0
+foot_radius = 3.4
+carries = true
+posture = 9000.0
+advice = "Break them and it crawls. Braced squares in its way slow it down, too."

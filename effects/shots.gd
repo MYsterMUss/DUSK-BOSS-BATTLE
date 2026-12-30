@@ -10,6 +10,7 @@ class Volley:
 	var part: BossPart
 	var by: RegimentDef
 	var power: float
+	var side: float
 	var points: PackedVector3Array
 	## Ground on which friends are hurt when it lands.
 	var danger: Array[StrikeArea] = []
@@ -26,6 +27,8 @@ func volley(from: PackedVector3Array, part: BossPart, limb: int, shooter: Regime
 	var v := Volley.new()
 	v.part = part
 	v.by = def
+	v.side = part.side(shooter.middle, not flat)
+	var astray := minf(0.9, def.scatter + (0.0 if battle.boss.is_low() else battle.boss.def.wind * def.wind_share))
 	var hits := 0
 	for start in from:
 		var goal := part.aim(battle.random)
@@ -33,7 +36,7 @@ func volley(from: PackedVector3Array, part: BossPart, limb: int, shooter: Regime
 			var line := battle.line_of_fire(start, part.heart(limb), def.friendly_fire_radius)
 			if line: v.danger.append(line)
 			hits += 1
-		elif battle.random.randf() < def.scatter:
+		elif battle.random.randf() < astray:
 			var spot := part.foot(limb) + Vector2.from_angle(battle.random.randf() * TAU) * (part.def.foot_radius + battle.random.randf() * WIDE)
 			goal = battle.field.on_ground(spot)
 			v.danger.append(StrikeArea.circle(spot, def.friendly_fire_radius))
@@ -68,4 +71,4 @@ func tick(now: float) -> void:
 		var heavy := v.by.crew > 0
 		for p in v.points: battle.effects.sparks(p, 5 if heavy else 1, 9.0 if heavy else 5.0)
 		if heavy: for p in v.points: battle.effects.chips(p, 5)
-		if not v.part.is_broken(): v.part.hurt(v.power, v.by.armor_piercing)
+		if not v.part.is_broken(): v.part.hurt(v.power, v.by.armor_piercing, v.side)

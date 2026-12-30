@@ -28,6 +28,8 @@ var boss: Boss
 var to_sun := Vector3.UP
 var started := false
 var over := false
+## Set when the battle ends in a way that is not plain.
+var why := ""
 var won := false
 ## Soldiers who ran off the field, and soldiers our own missiles killed.
 var fled := 0
@@ -51,6 +53,8 @@ func _ready() -> void:
 	boss.setup(def.boss, self, def.boss_at)
 	boss.part_broke.connect(_on_part_broke)
 	boss.lost_balance.connect(func(p: BossPart) -> void: said.emit("The spears hold! It stumbles over its %s." % p.def.title.to_lower()))
+	boss.phase_began.connect(func(n: int) -> void: if not over: said.emit("%s rages. Phase %d!" % [def.boss.title, n]))
+	if def.boss.marches: _pitch_camp()
 	boss.died.connect(_finish.bind(true))
 	for p in boss.parts: p.cracked.connect(func() -> void: said.emit("%s: cracked. Its armour is weaker now." % p.def.title))
 	for place in def.army:
@@ -113,6 +117,22 @@ func land_blow(area: StrikeArea, attack: BossAttackDef) -> void:
 	effects.burst(area.centre(), area.radius * 0.75)
 	effects.dust(area.centre(), area.radius, 30)
 	effects.lamp(field.on_ground(area.centre(), 4.0), 20.0, 0.45)
+
+
+## A whole lane at once: a gust.
+func sweep(area: StrikeArea, attack: BossAttackDef) -> void:
+	_hurt_all(area, attack.damage, attack.knockback, attack, null)
+	effects.shake = maxf(effects.shake, 0.4)
+	for k in 7: effects.dust(area.a.lerp(area.b, (k + 0.5) / 7.0), area.radius * 0.8, 9)
+
+
+## A flying boss hits the ground.
+func crash(area: StrikeArea, damage: float) -> void:
+	_hurt_all(area, damage, 9.0, null, null)
+	field.fell(area.a, area.radius, effects)
+	effects.shake = 1.5
+	effects.burst(area.a, area.radius * 0.8)
+	effects.dust(area.a, area.radius * 1.3, 40)
 
 
 func burn(area: StrikeArea, attack: BossAttackDef) -> void:
@@ -182,6 +202,15 @@ func count_in(area: StrikeArea) -> int:
 	return n
 
 
+func has_shooters() -> bool:
+	return regiments.any(func(r: Regiment) -> bool: return r.obeys() and r.def.is_ranged())
+
+
+## Braced regiments right in front of a boss that marches.
+func is_in_the_way(at: Vector2, way: Vector2) -> bool:
+	return regiments.any(func(r: Regiment) -> bool: return r.is_braced() and (r.middle - at).dot(way) > 0.0 and r.middle.distance_to(at + way * 7.0) < r.spread + 5.0)
+
+
 func soldiers_left() -> int:
 	var n := 0
 	for r in regiments: if r.def.crew == 0: n += r.count()
@@ -200,13 +229,14 @@ func nearest_regiment(from: Vector2) -> Regiment:
 ## Regiments that fight at the same limb share the circle around it. Returns the direction and the part of the circle for one of them.
 func place_around(me: Regiment) -> Vector2:
 	var foot := me.target.foot(me.limb)
+	var behind := me.target.def.rear_harm > 1.0
 	var here: Array[Regiment] = regiments.filter(func(r: Regiment) -> bool: return r.is_alive() and not r.def.is_ranged() and r.order == Regiment.Order.ATTACK and r.target == me.target and r.limb == me.limb)
-	if here.size() < 2: return Vector2((me.middle - foot).angle(), 4.2)
+	if here.size() < 2: return Vector2((-boss.forward()).angle(), 2.6) if behind else Vector2((me.middle - foot).angle(), 4.2)
 	var mean := Vector2.ZERO
 	for r in here: mean += (r.middle - foot).normalized()
-	var centre := mean.angle()
+	var centre := (-boss.forward()).angle() if behind else mean.angle()
 	here.sort_custom(func(a: Regiment, b: Regiment) -> bool: return wrapf((a.middle - foot).angle() - centre, -PI, PI) < wrapf((b.middle - foot).angle() - centre, -PI, PI))
-	var sector := minf(4.2, TAU * 0.95 / here.size())
+	var sector := minf(2.6, 3.4 / here.size()) if behind else minf(4.2, TAU * 0.95 / here.size())
 	return Vector2(centre + (here.find(me) - (here.size() - 1) * 0.5) * sector, sector)
 
 
@@ -214,7 +244,7 @@ func place_around(me: Regiment) -> Vector2:
 
 func windup_began(attack: BossAttackDef) -> void:
 	if attack.warning: said.emit(attack.warning)
-	if attack.thrown: shots.hurl(boss.rig.emitter(), field.on_ground(boss.area.centre()), clock.now + attack.windup * 0.4, clock.now + attack.windup)
+	if attack.thrown: for a in boss.marks(): shots.hurl(boss.rig.emitter(), field.on_ground(a.centre()), clock.now + attack.windup * 0.4, clock.now + attack.windup)
 
 
 func _on_part_broke(part: BossPart) -> void:
@@ -242,6 +272,29 @@ func _on_routed(r: Regiment) -> void:
 	_look_for_the_end()
 
 
+## The boss has reached the camp.
+func lose_camp() -> void:
+	if over: return
+	why = "The camp is lost"
+	effects.shake = 1.4
+	effects.burst(def.camp, 9.0)
+	effects.dust(def.camp, 12.0, 40)
+	said.emit("It tramples your camp!")
+	_finish(false)
+
+
+func _pitch_camp() -> void:
+	const TENTS: Array[Vector3] = [Vector3(0, 0, 0.2), Vector3(-7, 1, 1.1), Vector3(7, 2, -0.7), Vector3(-3.5, 5.5, 2.2), Vector3(4, 6, 0.6)]
+	for t in TENTS: # x, z and how it is turned
+		var tent := MeshInstance3D.new()
+		tent.mesh = Machines.tent()
+		tent.material_override = preload("res://art/prop.tres")
+		(tent.material_override as ShaderMaterial).set_shader_parameter("ramps", load("res://art/ramps_%s.png" % def.land))
+		add_child(tent)
+		tent.position = field.on_ground(def.camp + Vector2(t.x, t.y))
+		tent.rotation.y = t.z
+
+
 ## Lost when nobody obeys any more.
 func _look_for_the_end() -> void:
 	if regiments.all(func(r: Regiment) -> bool: return not r.obeys()): _finish(false)
@@ -266,8 +319,7 @@ func _finish(victory: bool) -> void:
 func _show_marks() -> void:
 	var areas := PackedVector4Array()
 	var looks := PackedVector4Array()
-	var mark := boss.telegraph()
-	if not mark.is_empty():
+	for mark in boss.telegraph().slice(0, 8):
 		var a: StrikeArea = mark[0]
 		areas.append(Vector4(a.a.x, a.a.y, a.b.x, a.b.y))
 		looks.append(Vector4(a.radius, mark[1], 1.0 if a.shape == BossAttackDef.Shape.CIRCLE else 2.0, 0.0))

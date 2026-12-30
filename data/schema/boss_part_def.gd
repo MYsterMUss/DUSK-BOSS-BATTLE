@@ -15,6 +15,11 @@ enum Melee { ALWAYS, WHILE_STAGGERED, NEVER }
 ## Cannot be hurt while this part still stands. Empty: always open.
 @export var guarded_by: StringName
 @export var melee := Melee.ALWAYS
+## Harm counts this many times when it comes from the front or from the rear of the boss.
+@export var front_harm := 1.0
+@export var rear_harm := 1.0
+## When this part is broken, a blow from the front counts fully. Empty: it never does.
+@export var front_guard: StringName
 ## Distance from the middle of the part at which soldiers stand to hit it.
 @export var foot_radius := 2.6
 ## Below this share of its health the part shows cracks and loses part of its armour.

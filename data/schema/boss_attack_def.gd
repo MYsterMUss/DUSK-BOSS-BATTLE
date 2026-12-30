@@ -3,7 +3,7 @@ extends Resource
 ## One attack. The ground shows its area for `windup` seconds before it lands.
 
 enum Shape { CIRCLE, LANE }
-enum Aim { SELF, TARGET }
+enum Aim { SELF, TARGET, BEHIND }
 
 @export var id: StringName
 @export var shape := Shape.CIRCLE
@@ -13,6 +13,16 @@ enum Aim { SELF, TARGET }
 
 ## Lanes only: the boss runs down the lane itself instead of burning it with a beam.
 @export var charges := false
+## Lanes only: the whole lane is hit in one moment, from the boss outwards. Like a gust of wind.
+@export var at_once := false
+## Only at what stands in front of the boss.
+@export var front_only := false
+## Circles only: this many land together, each on another regiment if there are enough.
+@export_range(1, 6) var copies := 1
+## A flying boss comes down for it, and can be reached until it has recovered.
+@export var lands := false
+## The boss does not use it before this phase.
+@export_range(1, 3) var from_phase := 1
 ## Circles only: a stone flies there and lands with the blow.
 @export var thrown := false
 ## What the player reads when the warning starts. Empty: nothing.
@@ -45,4 +55,4 @@ enum Aim { SELF, TARGET }
 
 
 func is_beam() -> bool:
-	return shape == Shape.LANE and not charges
+	return shape == Shape.LANE and not charges and not at_once

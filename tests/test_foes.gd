@@ -19,12 +19,14 @@ func test_every_lesser_foe_can_be_beaten_by_the_first_army(t) -> void:
 		b.free()
 
 
-func test_every_lesser_foe_uses_all_it_can_do(t) -> void:
-	for id: String in ["cairn", "dolmen", "menhir"]:
+func test_every_foe_uses_all_it_can_do(t) -> void:
+	for id: String in ["cairn", "dolmen", "menhir", "orrery", "bastion"]:
 		var b := _meet(t, id)
 		b.begin()
 		for p in b.boss.parts: p.hp = 1e9
+		b.boss.phase = 3 # everything is allowed
 		(b.get_node("Commander") as Commander).order_attack(b.regiments, b.boss.default_part())
+		if id == "bastion": b.regiments[0].move_to(Placement.new(b.regiments[0].form, Vector2(0, -40), Vector2(0, -1), 20)) # somebody has to stand in its way
 		var seen := {}
 		for i in 30 * 90:
 			b.tick(1.0 / 30.0)

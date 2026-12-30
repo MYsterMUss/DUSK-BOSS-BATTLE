@@ -45,6 +45,10 @@ var stage := Stage.ROUTE
 var picks_left := 0
 var troops: Array[Troop] = []
 var boons: Array[BoonDef] = []
+## Kinds of foes already fought in this run: new ones come first.
+var met: Array[StringName] = []
+## What the last foe left behind. It is among the rewards until it is taken or the army goes up.
+var trophy: BoonDef
 var kills := 0
 var fallen := 0
 
@@ -73,7 +77,9 @@ func routes() -> Array[Route]:
 	if is_last_level():
 		out.append(_route(Kind.BOSS, def.final_boss, 0, dice))
 		return out
-	var foes := _shuffled(def.foes, dice)
+	var open := def.foes.filter(func(f: BossDef) -> bool: return f.first_level <= level + 1)
+	var foes := _shuffled(open.filter(func(f: BossDef) -> bool: return not f.id in met), dice)
+	foes.append_array(_shuffled(open.filter(func(f: BossDef) -> bool: return f.id in met), dice))
 	var usual := 1 if level + 1 >= def.affix_from else 0
 	out.append(_route(Kind.FIGHT, foes[0], usual, dice))
 	out.append(_route(Kind.FIGHT if level == 0 else Kind.ELITE, foes[1], usual if level == 0 else usual + 1, dice))
@@ -105,7 +111,7 @@ func battle_def(route: Route) -> BattleDef:
 	b.land = def.lands[level]
 	b.field_seed = route.field_seed
 	b.boss = foe_of(route)
-	b.boss_at = Vector2(0, -34)
+	b.boss_at = b.boss.starts_at
 	b.rules = def.rules.duplicate()
 	for boon in boons: for key in boon.rules_multiply: b.rules.set(key, b.rules.get(key) * boon.rules_multiply[key])
 	b.army = _line_up()
@@ -128,6 +134,7 @@ func foe_of(route: Route) -> BossDef:
 		foe.walk_speed *= a.walk
 		foe.terror *= a.terror
 	foe.footfall_damage *= damage
+	foe.crash_damage *= damage
 	var parts: Array[BossPartDef] = []
 	for p in foe.parts:
 		var q: BossPartDef = p.duplicate()
@@ -216,6 +223,8 @@ func after_battle(battle: Battle, route: Route) -> void:
 		stage = Stage.LOST
 		return
 	kills += 1
+	if not route.foe.id in met: met.append(route.foe.id)
+	trophy = route.foe.relic if not route.foe.relic in boons else null
 	if route.kind == Kind.BOSS:
 		stage = Stage.WON
 		return
@@ -238,6 +247,10 @@ func rewards() -> Array[Reward]:
 		r.recruit = def.recruits[dice.randi() % def.recruits.size()]
 		out.append(r)
 	if strength() < def.refill_below: out.append(Reward.new())
+	if trophy and not trophy in boons:
+		var r := Reward.new()
+		r.boon = trophy
+		out.append(r)
 	var open := def.boons.filter(func(b: BoonDef) -> bool: return boons.count(b) < b.most and troops.any(func(t: Troop) -> bool: return b.suits(t.def)))
 	for b: BoonDef in _shuffled(open, dice):
 		if out.size() >= 3: break
@@ -288,6 +301,7 @@ func _heal(share: float) -> void:
 func _go_up() -> void:
 	level += 1
 	picks_left = 0
+	trophy = null
 	stage = Stage.ROUTE
 
 
@@ -314,7 +328,7 @@ func _shuffled(from: Array, dice: RandomNumberGenerator) -> Array:
 func to_dict() -> Dictionary:
 	return {
 		seed = seed_, level = level, stage = stage, picks = picks_left, kills = kills, fallen = fallen,
-		boons = boons.map(func(b: BoonDef) -> String: return b.id),
+		boons = boons.map(func(b: BoonDef) -> String: return b.id), met = met.map(func(id: StringName) -> String: return id), trophy = String(trophy.id) if trophy else "",
 		troops = troops.map(func(t: Troop) -> Dictionary: return { id = String(t.def.id), men = t.men, experience = t.experience }),
 	}
 
@@ -330,8 +344,11 @@ static func from_dict(d: RunDef, from: Dictionary) -> RunState:
 	r.kills = int(from.get("kills", 0))
 	r.fallen = int(from.get("fallen", 0))
 	if r.level < 0 or r.level >= d.levels() or not from.get("boons") is Array or not from.get("troops") is Array: return null
+	for f in d.foes:
+		if from.get("met") is Array and String(f.id) in from.met: r.met.append(f.id)
+		if f.relic and String(f.relic.id) == str(from.get("trophy", "")): r.trophy = f.relic
 	for id: Variant in from.boons:
-		var found := d.boons.filter(func(b: BoonDef) -> bool: return String(b.id) == str(id))
+		var found := (d.boons + d.relics()).filter(func(b: BoonDef) -> bool: return String(b.id) == str(id))
 		if found.is_empty(): return null
 		r.boons.append(found[0])
 	for one: Variant in from.troops:

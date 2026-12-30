@@ -347,8 +347,23 @@ func _chase(fresh: bool) -> void:
 	view.show_fight(foot, target.def.foot_radius + def.melee_reach, not def.is_ranged() and target.is_reachable() and target.is_open())
 
 
+## A part that is weak from behind: around the boss first, in a wide bow. Null when the regiment is behind it.
+func _go_around(fresh: bool) -> Placement:
+	if target.def.rear_harm <= 1.0: return null
+	var boss := battle.boss
+	var mine := (middle - boss.flat).normalized()
+	var off := mine.angle_to(-boss.forward())
+	if absf(off) < 0.95: return null
+	var files := form.default_files(count())
+	var at := battle.field.inside(boss.flat + mine.rotated(signf(off) * minf(absf(off), 0.8)) * (17.0 + form.depth(files, count()) * 0.5))
+	if not fresh and placement.ring <= 0.0 and placement.middle.distance_to(at) < 3.0: return placement
+	return Placement.new(form, at, (at - middle).normalized() if at.distance_to(middle) > 1.0 else placement.forward, files)
+
+
 ## The place for melee, or null when it is there already.
 func _close_in(foot: Vector2, fresh: bool) -> Placement:
+	var bow := _go_around(fresh)
+	if bow: return bow if bow != placement else null
 	var place := battle.place_around(self)
 	var side := Vector2.from_angle(place.x)
 	var out := target.def.foot_radius + 0.6 + (0.0 if target.is_reachable() else form.wait_distance) # wait outside until it goes down
@@ -416,7 +431,7 @@ func _melee(dt: float, now: float) -> void:
 		battle.charge_hit(self, foot)
 	_hit_at = now
 	var each := (def.melee_attack + def.anti_large_bonus) * form.attack + def.charge_bonus * form.charge * _charge
-	part.hurt(hands * each * spirit.attack() * STRIKE_EVERY, def.armor_piercing)
+	part.hurt(hands * each * spirit.attack() * STRIKE_EVERY, def.armor_piercing, part.side(middle))
 
 
 func set_selected(on: bool) -> void:

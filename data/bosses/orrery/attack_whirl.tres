@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BossAttackDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"whirl"
+shape = 0
+aim = 0
+from_phase = 3
+radius = 14.0
+max_range = 14.0
+windup = 1.9
+active = 0.2
+recover = 1.0
+cooldown = 10.0
+damage = 110.0
+knockback = 9.0
+shock = 8.0
+worth = 15
+warning = "Its rings spin wide. Get away from it."

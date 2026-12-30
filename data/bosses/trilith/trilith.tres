@@ -31,3 +31,4 @@ stagger_seconds = 5.0
 stagger_damage = 3.0
 terror = 1.2
 terror_radius = 40.0
+hint = "Bring everything."
