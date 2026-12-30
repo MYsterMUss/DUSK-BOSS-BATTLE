@@ -25,7 +25,7 @@ Every climb and every single battle begins with this choice. The hero stands on 
 | **Maelis**, the Grovekeeper | The Rootbound: courage and patience | Rally from afar. **The fallen get up.** Blows come back threefold. Mist that blinds the giant | Thorn wardens hold the line | More leadership, more of the fallen return |
 | **Caelum**, the Nightreader | The Star Wardens: precision and time | **A falling star.** A dome of glass. Time slows for the giant. Its weakness shows | Star callers burn through armour | Longer reach, fewer strays |
 | **Iora**, the Sun Knight | Dawn Choir | Rally nearby troops. Shield them. Call down a sun lance. Strengthen attacks and charges | Sun Blades cut through armour | More armour for all |
-| **Vesk**, the Thorn King | Briar Court | Move faster. Bind and expose the giant. Reload shooters. Rally and heal nearby troops | Briar Bows shoot from farther away | Faster movement for all |
+| **Vesk**, the Thorn King | Briar Court | Move faster. Bind and expose the giant. Reload shooters. Rally and heal nearby troops | Briar Bows shoot from farther away | Faster movement and reloading |
 
 If the hero falls there are no more commands in that battle, and everybody loses heart. After a victory the hero is back, even if the whole guard fell.
 Each hero also has two boons that nobody else is offered.
