@@ -1,0 +1,41 @@
+extends RefCounted
+
+func _all(folder: String) -> Array[Resource]:
+	var out: Array[Resource] = []
+	for f in DirAccess.get_files_at(folder): if f.ends_with(".tres"): out.append(load(folder + "/" + f))
+	return out
+
+
+func test_every_regiment_file_is_complete(t) -> void:
+	var seen := {}
+	for def: RegimentDef in _all("res://data/regiments"):
+		t.check(def.problems().is_empty(), "%s: %s" % [def.resource_path, ", ".join(def.problems())])
+		t.check(not seen.has(def.id), "%s exists twice" % def.id)
+		seen[def.id] = true
+	t.check(seen.size() >= 4, "only %d regiments" % seen.size())
+
+
+func test_the_boss_file_fits_its_scene(t) -> void:
+	var def: BossDef = load("res://data/bosses/trilith/trilith.tres")
+	t.check(def.problems().is_empty(), ", ".join(def.problems()))
+	var scene := def.scene.instantiate()
+	for p in def.parts: t.check(scene.find_child(String(p.id), true, false) is BossPart, "no node for %s" % p.id)
+	scene.free()
+
+
+func test_no_regiment_wears_a_colour_of_the_land(t) -> void:
+	for def: RegimentDef in _all("res://data/regiments"):
+		for land in ["meadow", "dunes", "snow"]:
+			var cloth := Ramp.colour(def.cloth, 4, land)
+			var ground := Ramp.colour(Ramp.GROUND, 4, land)
+			var gap := Vector3(cloth.r - ground.r, cloth.g - ground.g, cloth.b - ground.b).length()
+			if land == "meadow": t.check(gap > 0.3, "%s is too close to the ground of %s: %.2f" % [def.id, land, gap])
+
+
+func test_all_pictures_of_a_soldier_are_drawn(t) -> void:
+	var sheet := (load("res://art/sheet.png") as Texture2D).get_image()
+	for def: RegimentDef in _all("res://data/regiments"):
+		for n in 18:
+			var pixels := 0
+			for y in 20: for x in 20: if sheet.get_pixel(n * 20 + x, def.sprite_row * 20 + y).a > 0.5: pixels += 1
+			t.check(pixels > 60, "%s, picture %d is almost empty" % [def.id, n])

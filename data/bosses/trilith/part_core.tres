@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BossPartDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"CORE"
+title = "Core"
+kind = 2
+hp = 175000.0
+armor = 0.0
+guarded_by = &"CHEST"
+melee = 1
+foot_radius = 4.0
+cracked_at = 0.4
+stagger_at = PackedFloat32Array(0.66, 0.33)
+vital = true
+advice = "Shoot it at any time. Swords and spears reach it only while the giant is down."

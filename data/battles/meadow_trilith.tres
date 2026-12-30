@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="BattleDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/battle_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/regiment_placement.gd" id="pl"]
+[ext_resource type="Resource" path="res://data/bosses/trilith/trilith.tres" id="boss"]
+[ext_resource type="Resource" path="res://data/regiments/ballista_battery.tres" id="ballista_battery"]
+[ext_resource type="Resource" path="res://data/regiments/skirmishers.tres" id="skirmishers"]
+[ext_resource type="Resource" path="res://data/regiments/spear_guard.tres" id="spear_guard"]
+[ext_resource type="Resource" path="res://data/regiments/swordsmen.tres" id="swordsmen"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("pl")
+def = ExtResource("spear_guard")
+at = Vector2(-26, 8)
+files = 0
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("pl")
+def = ExtResource("spear_guard")
+at = Vector2(0, 6)
+files = 0
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("pl")
+def = ExtResource("spear_guard")
+at = Vector2(26, 8)
+files = 0
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("pl")
+def = ExtResource("swordsmen")
+at = Vector2(-13, 18)
+files = 0
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("pl")
+def = ExtResource("swordsmen")
+at = Vector2(13, 18)
+files = 0
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("pl")
+def = ExtResource("skirmishers")
+at = Vector2(-38, 20)
+files = 0
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("pl")
+def = ExtResource("skirmishers")
+at = Vector2(38, 20)
+files = 0
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("pl")
+def = ExtResource("ballista_battery")
+at = Vector2(-12, 32)
+files = 4
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("pl")
+def = ExtResource("ballista_battery")
+at = Vector2(12, 32)
+files = 4
+
+[resource]
+script = ExtResource("def")
+title = "Meadow ford"
+land = "meadow"
+field_seed = 3
+boss = ExtResource("boss")
+boss_at = Vector2(0, -32)
+army = Array[ExtResource("pl")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8")])

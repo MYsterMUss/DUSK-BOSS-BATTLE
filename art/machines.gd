@@ -1,0 +1,37 @@
+class_name Machines
+## Models of siege machines, built from planks. The colour of a corner holds the ramp row and a seed.
+
+static var _ballista: ArrayMesh
+
+
+static func ballista() -> ArrayMesh:
+	if _ballista: return _ballista
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var plank := func(a: Vector3, b: Vector3, thick: float, row: int, seed_: float) -> void:
+		var along := b - a
+		var up := Vector3.UP if absf(along.normalized().y) < 0.9 else Vector3.BACK
+		var frame := Basis.looking_at(along.normalized(), up)
+		var part := Cards.block(Vector3(thick, thick, along.length()), 0)
+		var arrays := part.surface_get_arrays(0)
+		for i in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			tool.set_color(Color(row / 32.0, seed_, 0.0))
+			tool.set_normal(frame * (arrays[Mesh.ARRAY_NORMAL][i] as Vector3))
+			tool.add_vertex(frame * (arrays[Mesh.ARRAY_VERTEX][i] as Vector3) + (a + b) * 0.5)
+	const W := Ramp.WOOD
+	const M := Ramp.METAL
+	for s: float in [-1.0, 1.0]:
+		plank.call(Vector3(s * 0.9, 0.45, -1.6), Vector3(s * 0.9, 0.45, 1.5), 0.32, W, 0.3 + s * 0.1)
+		plank.call(Vector3(s * 0.9, 0.5, -1.0), Vector3(s * 0.35, 1.7, 0.1), 0.26, W, 0.6)
+		plank.call(Vector3(s * 0.4, 1.95, 1.2), Vector3(s * 2.5, 2.05, 0.35), 0.24, W, 0.9) # the bow
+		plank.call(Vector3(s * 2.5, 2.05, 0.35), Vector3(0, 1.95, -1.1), 0.07, Ramp.BONE, 0.5) # the string
+		for z: float in [-1.1, 1.1]: # wheels
+			for k in 4:
+				var turn := k * PI / 4
+				var spoke := Vector3(0, sin(turn), cos(turn)) * 0.62
+				plank.call(Vector3(s * 1.25, 0.62, z) - spoke, Vector3(s * 1.25, 0.62, z) + spoke, 0.24, W, 0.15 + k * 0.05)
+	plank.call(Vector3(0, 1.85, -2.0), Vector3(0, 1.85, 1.7), 0.42, W, 0.7)
+	plank.call(Vector3(0, 2.15, -1.0), Vector3(0, 2.15, 2.4), 0.16, M, 0.9) # the bolt
+	plank.call(Vector3(-0.6, 1.9, 1.2), Vector3(0.6, 1.9, 1.2), 0.5, M, 0.4)
+	_ballista = tool.commit()
+	return _ballista

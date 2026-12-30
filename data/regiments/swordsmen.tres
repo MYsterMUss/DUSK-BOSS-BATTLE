@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+
+[resource]
+script = ExtResource("def")
+id = &"swordsmen"
+title = "Swordsmen"
+role = 0
+formation = ExtResource("form")
+unit_count = 120
+hp_per_soldier = 120.0
+armor = 45.0
+mass = 1.2
+move_speed = 5.4
+melee_attack = 22.0
+anti_large_bonus = 0.0
+melee_reach = 2.0
+melee_defense = 30.0
+charge_bonus = 16.0
+brace_multiplier = 1.0
+armor_piercing = 0.15
+base_leadership = 70.0
+fatigue_drain = 1.1
+sprite_row = 1
+cloth = 18

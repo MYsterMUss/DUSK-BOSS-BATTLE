@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossAttackDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"beam"
+shape = 1
+aim = 1
+length = 34.0
+width = 5.0
+min_range = 14.0
+max_range = 95.0
+windup = 2.2
+active = 2.4
+recover = 1.0
+cooldown = 12.0
+damage = 320.0
+knockback = 5.0
+worth = 10

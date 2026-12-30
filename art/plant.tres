@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/plant.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://art/ramps_meadow.png" id="t0"]
+[ext_resource type="Texture2D" path="res://art/noise.png" id="t1"]
+[ext_resource type="Texture2D" path="res://art/sheet.png" id="t2"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/ramps = ExtResource("t0")
+shader_parameter/noise_picture = ExtResource("t1")
+shader_parameter/sheet = ExtResource("t2")
+shader_parameter/sway = 1.6

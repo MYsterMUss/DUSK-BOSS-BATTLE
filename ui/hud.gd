@@ -1,0 +1,113 @@
+class_name Hud
+extends CanvasLayer
+## Signs around the battle: health of the boss, speed, the regiments and what is happening.
+
+@export var battle: Battle
+@export var commander: Commander
+
+@onready var title: Label = %Title
+@onready var pips: Label = %Pips
+@onready var condition: Label = %Condition
+@onready var core_bar: SegmentBar = %CoreBar
+@onready var parts: HBoxContainer = %Parts
+@onready var speeds: HBoxContainer = %Speeds
+@onready var news: Label = %News
+@onready var hint: Label = %Hint
+@onready var cards: HBoxContainer = %Cards
+@onready var start: Button = %Start
+@onready var end: Control = %End
+
+var _part_signs: Dictionary[BossPart, Button] = {}
+var _cards: Dictionary[Regiment, Button] = {}
+var _news_until := 0
+
+
+func _ready() -> void:
+	if not battle.is_node_ready(): await battle.ready
+	var def := battle.def.boss
+	title.text = def.title
+	pips.text = "◆".repeat(def.pips) + "◇".repeat(3 - def.pips)
+	for p in battle.boss.parts:
+		if p.def.vital:
+			core_bar.notches = p.def.stagger_at
+			continue
+		var b := _sign(parts, p.def.title, Color(1.0, 0.72, 0.2))
+		b.tooltip_text = p.def.advice
+		b.pressed.connect(func() -> void: _aim(p))
+		_part_signs[p] = b
+	for n in battle.regiments.size():
+		var r := battle.regiments[n]
+		var b := _sign(cards, r.def.title, Ramp.colour(r.def.cloth, 5, battle.def.land))
+		b.tooltip_text = "Key %d" % (n + 1)
+		b.pressed.connect(func() -> void: commander.select([r], Input.is_key_pressed(KEY_SHIFT)))
+		_cards[r] = b
+	(%Pause as Button).pressed.connect(func() -> void: if battle.started and not battle.over: battle.clock.paused = not battle.clock.paused)
+	for i in BattleClock.SPEEDS.size():
+		var b := speeds.get_child(i + 1) as Button
+		b.pressed.connect(func() -> void: if battle.started: battle.clock.set_speed(BattleClock.SPEEDS[i]))
+	start.pressed.connect(battle.begin)
+	(%Again as Button).pressed.connect(func() -> void: get_tree().reload_current_scene())
+	battle.said.connect(say)
+	battle.began.connect(func() -> void: start.hide())
+	battle.ended.connect(_on_ended)
+	battle.clock.changed.connect(_show_speed)
+	_show_speed()
+
+
+func say(text: String, seconds := 4.0) -> void:
+	news.text = text
+	_news_until = Time.get_ticks_msec() + int(seconds * 1000)
+
+
+func _aim(p: BossPart) -> void:
+	if commander.selected.is_empty(): say("Choose a regiment first.")
+	else: commander.order_attack(commander.selected, p)
+
+
+func _sign(into: Container, text: String, colour: Color) -> Button:
+	var b: Button = preload("res://ui/sign.tscn").instantiate()
+	into.add_child(b)
+	(b.get_node("%Text") as Label).text = text
+	(b.get_node("%Bar") as SegmentBar).fill = colour
+	return b
+
+
+func _process(_delta: float) -> void:
+	news.visible = Time.get_ticks_msec() < _news_until
+	for p in battle.boss.parts:
+		if p.def.vital:
+			core_bar.share = p.share()
+			core_bar.fill = Color(1.0, 0.36, 0.66) if p.is_open() else Color(0.52, 0.42, 0.50)
+			condition.text = "Core broken" if p.is_broken() else "Down" if battle.boss.is_down() else "Core open" if p.is_open() else "Core covered"
+			continue
+		var b := _part_signs[p]
+		(b.get_node("%Bar") as SegmentBar).share = p.share()
+		(b.get_node("%Number") as Label).text = "broken" if p.is_broken() else "cracked" if p.condition == BossPart.Condition.CRACKED else ""
+		b.disabled = p.is_broken()
+	for r in _cards:
+		var b := _cards[r]
+		(b.get_node("%Bar") as SegmentBar).share = float(r.count()) / r.def.unit_count
+		(b.get_node("%Number") as Label).text = str(r.count())
+		b.set_pressed_no_signal(r.selected)
+		b.disabled = not r.is_alive()
+	hint.text = _advice()
+
+
+func _advice() -> String:
+	if battle.pointed_part and not battle.over: return battle.pointed_part.def.advice
+	if commander.selected.is_empty(): return "Click a regiment, or drag a box around several."
+	return "Right-drag draws the front line. Click a ring on the boss to attack that part."
+
+
+func _show_speed() -> void:
+	var clock := battle.clock
+	(%Pause as Button).set_pressed_no_signal(clock.paused)
+	for i in BattleClock.SPEEDS.size(): (speeds.get_child(i + 1) as Button).set_pressed_no_signal(not clock.paused and is_equal_approx(clock.speed, BattleClock.SPEEDS[i]))
+	(%PauseSign as Control).visible = clock.paused and battle.started and not battle.over
+
+
+func _on_ended(won: bool) -> void:
+	await get_tree().create_timer(3.0, true, false, true).timeout
+	(%Result as Label).text = "%s has fallen" % battle.def.boss.title if won else "The army is gone"
+	(%Tally as Label).text = "%d soldiers walk home. It took %d:%02d." % [battle.soldiers_left(), int(battle.clock.now) / 60, int(battle.clock.now) % 60] if won else "%d percent of the core was left." % roundi(battle.boss.part(&"CORE").share() * 100.0)
+	end.show()

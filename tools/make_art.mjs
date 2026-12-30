@@ -1,0 +1,92 @@
+// Draws the pictures the game reads: node tools/make_art.mjs
+// A pixel of the sheet does not hold a colour. Red is a step on a ramp, green is a material, so light, land and
+// regiment decide the colour later. The plants, ramps and noise come from ../gergasi, the soldiers are drawn here.
+import { createRequire } from "node:module";
+import { deflateSync, crc32 } from "node:zlib";
+import { writeFileSync } from "node:fs";
+const require = createRequire(import.meta.url), here = new URL("../art/", import.meta.url);
+for (const f of ["math", "palettes", "sprites"]) require(`../../gergasi/js/${f}.js`);
+const G = globalThis.Gergasi, { MAT } = G, W = 512, H = 256, CELL = 20;
+
+const png = (name, w, h, pixels) => {
+  const rows = Buffer.alloc(h * (w * 4 + 1));
+  for (let y = 0; y < h; y++) Buffer.from(pixels.buffer, pixels.byteOffset + y * w * 4, w * 4).copy(rows, y * (w * 4 + 1) + 1);
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]), out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4);
+    return out;
+  };
+  const head = Buffer.alloc(13); head.writeUInt32BE(w); head.writeUInt32BE(h, 4); head.set([8, 6, 0, 0, 0], 8);
+  writeFileSync(new URL(name, here), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(rows, { level: 9 })), chunk("IEND", Buffer.alloc(0))]));
+};
+
+const sheet = new Uint8Array(W * H * 4);
+const put = (x, y, mat, step) => sheet.set([Math.max(0, Math.min(7, Math.round(step))) * 32 + 16, mat * 8 + 4, 0, 255], (y * W + x) * 4);
+
+// ---- soldiers: one row for each kind, 9 pictures from the front, then 9 from the back ----
+const FRAMES = ["stand", "walk1", "walk2", "walk3", "walk4", "ready", "strike", "after", "fall"];
+const KINDS = ["spear", "sword", "archer", "crew"]; // the order is `sprite_row` in a RegimentDef
+const soldier = (kind, frame, back) => {
+  const mat = new Uint8Array(CELL * CELL).fill(255), step = new Uint8Array(CELL * CELL);
+  const dot = (x, y, m, s) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < CELL && y < CELL) { mat[y * CELL + x] = MAT[m]; step[y * CELL + x] = s; } };
+  const box = (x, y, w, h, m, s) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j, m, s); };
+  const line = (x0, y0, x1, y1, m, s) => { const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) dot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, m, s); };
+  const walk = { walk1: [2, -1], walk2: [1, 0], walk3: [-1, 2], walk4: [0, 1] }[frame] || [0, 0], fall = frame === "fall", ready = frame === "ready", strike = frame === "strike";
+  const bob = frame === "walk2" || frame === "walk4" ? 1 : 0, x = 8 + (strike ? 1 : ready ? -1 : 0), y = 7 - bob, cloth = "amber"; // "amber" stands for the colour of the regiment
+  const weapon = () => {
+    if (kind === "spear") {
+      if (strike || frame === "after") { line(x - 2, y + 5, x + 9, y + 3, "wood", 5); box(x + 9, y + 2, 2, 2, "metal", 7); }
+      else if (ready) { line(x - 5, y + 6, x + 6, y + 2, "wood", 5); box(x + 6, y + 1, 2, 2, "metal", 7); }
+      else { line(x + 6, y - 5, x + 5, y + 10, "wood", 5); box(x + 6, y - 7, 1, 3, "metal", 7); }
+    } else if (kind === "sword") {
+      if (strike) { line(x + 5, y + 5, x + 10, y + 5, "metal", 7); line(x + 5, y + 6, x + 9, y + 6, "metal", 5); dot(x + 5, y + 4, "gold", 5); dot(x + 5, y + 7, "gold", 5); }
+      else if (ready) { line(x + 5, y + 2, x + 8, y - 5, "metal", 7); line(x + 6, y + 2, x + 9, y - 4, "metal", 5); dot(x + 5, y + 3, "gold", 5); }
+      else { line(x + 6, y + 5, x + 9, y - 1, "metal", 6); dot(x + 5, y + 5, "gold", 5); dot(x + 7, y + 6, "gold", 5); }
+    } else if (kind === "archer") {
+      const up = ready || strike ? -3 : 0;
+      for (let i = -4; i <= 4; i++) dot(x + 7 - Math.abs(i) * 0.6, y + 4 + up + i, "wood", 6);
+      if (ready) { line(x + 2, y + 2, x + 8, y - 1, "bone", 6); line(x + 3, y - 2, x + 2, y + 4, "bone", 4); }
+    } else { const up = ready ? -4 : 0; line(x + 6, y + 7 + up, x + 7, y + 1 + up, "wood", 5); box(x + 6, y - 1 + up, 4, 2, "metal", 5); }
+  };
+  if (back) weapon();
+  if (fall) { line(x, y + 7, x - 3, y + 11, "ink", 4); line(x + 4, y + 7, x + 7, y + 10, "ink", 4); }
+  else { box(x + walk[0] * 0.5, y + 8, 2, 4 - Math.max(0, -walk[1]) + bob, "ink", 4); box(x + 3 - walk[0] * 0.5, y + 8, 2, 4 - Math.max(0, walk[1] - 1) + bob, "ink", 3); }
+  box(x - 1, y + 3, 7, 5, cloth, 4); box(x - 1, y + 3, 2, 4, cloth, 6); box(x + 4, y + 4, 2, 4, cloth, 3); box(x - 1, y + 7, 7, 1, "ink", 3);
+  if (kind === "spear") { // a tall shield in the colour of the regiment
+    box(x - 2, y + 3, 2, 2, "metal", 6); box(x + 5, y + 3, 2, 2, "metal", 5);
+    if (back) box(x, y + 4, 5, 6, cloth, 3); else if (!fall) { box(x - 4, y + 2, 4, 8, cloth, 5); box(x - 4, y + 2, 1, 8, cloth, 7); box(x - 4, y + 2, 4, 1, "metal", 6); line(x - 2, y + 3, x - 2, y + 9, "bone", 6); }
+  }
+  if (kind === "sword") { // mail, a cape and a round shield
+    box(x - 1, y + 3, 7, 2, "metal", 5); box(x - 2, y + 3, 2, 2, "metal", 7);
+    if (back) box(x - 1, y + 4, 7, 6, cloth, 4); else if (!fall) { box(x - 4, y + 4, 4, 4, cloth, 5); box(x - 3, y + 3, 2, 6, cloth, 6); dot(x - 3, y + 5, "gold", 7); dot(x - 2, y + 6, "gold", 5); }
+  }
+  if (kind === "archer") { box(x - 1, y + 4, 7, 5, "wood", 4); box(x - 1, y + 4, 2, 4, "wood", 6); box(x + 4, y + 5, 2, 3, "wood", 3); box(x - 1, y + 3, 7, 1, cloth, 4); } // a leather coat, so a block of archers is no wall
+  if (kind === "archer" && back) { line(x, y + 3, x + 3, y + 8, "wood", 3); box(x - 1, y + 1, 2, 3, "bone", 5); }
+  if (kind === "crew") box(x, y + 4, 4, 5, "wood", 4); // a leather apron
+  if (fall) { line(x - 1, y + 4, x - 4, y + 1, cloth, 5); line(x + 5, y + 4, x + 8, y + 1, cloth, 5); }
+  box(x, y - 1, 5, 4, "skin", 5); box(x + 3, y, 2, 3, "skin", 3);
+  if (!back) { dot(x + 2, y + 1, "ink", 0); dot(x + 4, y + 1, "ink", 0); }
+  if (kind === "spear") { box(x, y - 2, 5, 2, "metal", 6); box(x + 3, y - 2, 2, 2, "metal", 4); dot(x + 2, y - 3, "metal", 7); if (back) box(x, y - 1, 5, 3, "metal", 4); }
+  if (kind === "sword") { box(x, y - 2, 5, 2, "metal", 6); box(x + 3, y - 2, 2, 2, "metal", 4); box(x + 1, y - 5, 3, 3, cloth, 6); box(x, y - 4, 1, 3, cloth, 5); if (back) box(x, y - 1, 5, 3, "metal", 4); }
+  if (kind === "archer") { box(x - 1, y - 2, 6, 2, cloth, 5); box(x - 1, y, 1, 3, cloth, 4); if (back) box(x - 1, y - 1, 6, 4, cloth, 4); }
+  if (kind === "crew") { box(x, y - 2, 5, 1, cloth, 6); if (back) box(x, y - 1, 5, 2, "wood", 2); }
+  if (!back && !fall) weapon();
+  const has = (i, j) => i >= 0 && j >= 0 && i < CELL && j < CELL && mat[j * CELL + i] !== 255, edge = [];
+  for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) if (!has(i, j) && (has(i - 1, j) || has(i + 1, j) || has(i, j - 1) || has(i, j + 1))) edge.push([i, j]);
+  for (const [i, j] of edge) dot(i, j, "ink", 1); // step 1 of ink is the outline: the shader recolours it when the regiment is selected
+  return { mat, step };
+};
+KINDS.forEach((kind, row) => [false, true].forEach((back, side) => FRAMES.forEach((frame, n) => {
+  const { mat, step } = soldier(kind, frame, back);
+  for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) if (mat[j * CELL + i] !== 255) put((side * 9 + n) * CELL + i, row * CELL + j, mat[j * CELL + i], step[j * CELL + i]);
+})));
+
+// ---- plants: cells of 56 x 80 from line 160, grass: cells of 16 x 8 from line 240. All stand on the last line of their cell ----
+const { pixels, place } = G.makeSheet();
+const copy = ([sx, sy, w, h], x, y, cw, ch) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = ((sy + j) * G.SHEET + sx + i) * 4; if (pixels[k + 3]) sheet.set(pixels.subarray(k, k + 4), ((y + ch - h + j) * W + x + ((cw - w) >> 1) + i) * 4); } };
+["pine", "round", "birch"].forEach((kind, k) => [0, 1, 2].forEach(look => copy(place.plant[kind][look], (k * 3 + look) * 56, 160, 56, 80)));
+[...place.tuft, ...place.flower.slice(0, 2)].forEach((at, i) => copy(at, i * 16, 240, 16, 8));
+png("sheet.png", W, H, sheet);
+png("noise.png", G.NOISE_SIZE, G.NOISE_SIZE, G.noisePicture());
+for (const land in G.LANDS) png(`ramps_${land}.png`, 8, 32, G.palettePicture(land));
+console.log("materials:", G.MATERIALS.join(" "));

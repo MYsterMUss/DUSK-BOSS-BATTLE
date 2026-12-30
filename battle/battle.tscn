@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://battle/battle.gd" id="battle"]
+[ext_resource type="Script" path="res://battle/battle_clock.gd" id="clock"]
+[ext_resource type="Script" path="res://field/battlefield.gd" id="field"]
+[ext_resource type="Script" path="res://effects/shots.gd" id="shots"]
+[ext_resource type="Script" path="res://effects/effects.gd" id="effects"]
+[ext_resource type="Script" path="res://effects/gpu_ring.gd" id="ring"]
+[ext_resource type="Script" path="res://command/camera_rig.gd" id="rig"]
+[ext_resource type="Script" path="res://command/commander.gd" id="commander"]
+[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="hud"]
+[ext_resource type="Resource" path="res://data/battles/meadow_trilith.tres" id="def"]
+[ext_resource type="Material" path="res://art/land.tres" id="land"]
+[ext_resource type="Material" path="res://art/plant.tres" id="plant"]
+[ext_resource type="Material" path="res://art/grass.tres" id="grass"]
+[ext_resource type="Material" path="res://art/puff.tres" id="puff"]
+[ext_resource type="Material" path="res://art/shot.tres" id="shot"]
+[ext_resource type="Material" path="res://art/beam.tres" id="beam"]
+[ext_resource type="Material" path="res://art/ink.tres" id="ink"]
+
+[sub_resource type="Environment" id="air"]
+background_mode = 1
+background_color = Color(0.1, 0.2, 0.24, 1)
+glow_enabled = true
+glow_intensity = 0.7
+glow_strength = 0.9
+glow_bloom = 0.0
+glow_hdr_threshold = 1.0
+
+[sub_resource type="PlaneMesh" id="ground"]
+size = Vector2(320, 320)
+subdivide_width = 159
+subdivide_depth = 159
+
+[sub_resource type="QuadMesh" id="screen"]
+size = Vector2(2, 2)
+
+[sub_resource type="StandardMaterial3D" id="mark"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.86, 0.32, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="arrow"]
+render_priority = 10
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+cull_mode = 2
+no_depth_test = true
+
+[node name="Battle" type="Node3D"]
+script = ExtResource("battle")
+def = ExtResource("def")
+
+[node name="Clock" type="Node" parent="."]
+script = ExtResource("clock")
+
+[node name="Air" type="WorldEnvironment" parent="."]
+environment = SubResource("air")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-52, -66, 0)
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 0.6
+shadow_blur = 0.0
+directional_shadow_mode = 0
+directional_shadow_max_distance = 420.0
+
+[node name="Field" type="Node3D" parent="."]
+script = ExtResource("field")
+
+[node name="Ground" type="MeshInstance3D" parent="Field"]
+material_override = ExtResource("land")
+cast_shadow = 0
+custom_aabb = AABB(-170, -5, -170, 340, 60, 340)
+mesh = SubResource("ground")
+
+[node name="Trees" type="MultiMeshInstance3D" parent="Field"]
+material_override = ExtResource("plant")
+custom_aabb = AABB(-170, -5, -170, 340, 60, 340)
+
+[node name="Grass" type="MultiMeshInstance3D" parent="Field"]
+material_override = ExtResource("grass")
+cast_shadow = 0
+custom_aabb = AABB(-170, -5, -170, 340, 60, 340)
+
+[node name="Army" type="Node3D" parent="."]
+
+[node name="Shots" type="MultiMeshInstance3D" parent="."]
+material_override = ExtResource("shot")
+cast_shadow = 0
+custom_aabb = AABB(-170, -5, -170, 340, 60, 340)
+script = ExtResource("shots")
+
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("effects")
+
+[node name="Puffs" type="MultiMeshInstance3D" parent="Effects"]
+material_override = ExtResource("puff")
+custom_aabb = AABB(-170, -5, -170, 340, 60, 340)
+script = ExtResource("ring")
+
+[node name="Beam" type="MeshInstance3D" parent="Effects"]
+visible = false
+material_override = ExtResource("beam")
+cast_shadow = 0
+custom_aabb = AABB(-170, -5, -170, 340, 60, 340)
+
+[node name="BeamLamp" type="OmniLight3D" parent="Effects"]
+visible = false
+light_color = Color(1, 0.3, 0.62, 1)
+light_energy = 2.4
+omni_range = 19.0
+omni_attenuation = 0.7
+
+[node name="Commander" type="Node3D" parent="." node_paths=PackedStringArray("battle", "rig", "signs")]
+script = ExtResource("commander")
+battle = NodePath("..")
+rig = NodePath("../CameraRig")
+signs = NodePath("../Hud/Signs")
+
+[node name="Preview" type="MultiMeshInstance3D" parent="Commander"]
+material_override = SubResource("mark")
+cast_shadow = 0
+custom_aabb = AABB(-170, -5, -170, 340, 60, 340)
+
+[node name="Arrows" type="MeshInstance3D" parent="Commander"]
+material_override = SubResource("arrow")
+cast_shadow = 0
+custom_aabb = AABB(-170, -5, -170, 340, 60, 340)
+
+[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("battle")]
+script = ExtResource("rig")
+battle = NodePath("..")
+
+[node name="Camera" type="Camera3D" parent="CameraRig"]
+current = true
+fov = 24.0
+near = 2.0
+far = 640.0
+
+[node name="Ink" type="MeshInstance3D" parent="CameraRig/Camera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5)
+material_override = ExtResource("ink")
+cast_shadow = 0
+extra_cull_margin = 1000.0
+mesh = SubResource("screen")
+
+[node name="Hud" parent="." node_paths=PackedStringArray("battle", "commander") instance=ExtResource("hud")]
+battle = NodePath("..")
+commander = NodePath("../Commander")
+
+[node name="Signs" parent="Hud" index="0" node_paths=PackedStringArray("battle", "rig")]
+battle = NodePath("../..")
+rig = NodePath("../../CameraRig")
+
+[editable path="Hud"]

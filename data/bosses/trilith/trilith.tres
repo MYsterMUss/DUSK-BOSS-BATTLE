@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BossDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_def.gd" id="def"]
+[ext_resource type="PackedScene" path="res://bosses/trilith/trilith.tscn" id="scene"]
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="pd"]
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="ad"]
+[ext_resource type="Resource" path="res://data/bosses/trilith/part_legs.tres" id="p_legs"]
+[ext_resource type="Resource" path="res://data/bosses/trilith/part_arms.tres" id="p_arms"]
+[ext_resource type="Resource" path="res://data/bosses/trilith/part_chest.tres" id="p_chest"]
+[ext_resource type="Resource" path="res://data/bosses/trilith/part_core.tres" id="p_core"]
+[ext_resource type="Resource" path="res://data/bosses/trilith/attack_slam.tres" id="a_slam"]
+[ext_resource type="Resource" path="res://data/bosses/trilith/attack_stomp.tres" id="a_stomp"]
+[ext_resource type="Resource" path="res://data/bosses/trilith/attack_beam.tres" id="a_beam"]
+
+[resource]
+script = ExtResource("def")
+id = &"trilith"
+title = "The Trilith"
+epithet = "A gate that walks"
+pips = 1
+scene = ExtResource("scene")
+parts = Array[ExtResource("pd")]([ExtResource("p_legs"), ExtResource("p_arms"), ExtResource("p_chest"), ExtResource("p_core")])
+attacks = Array[ExtResource("ad")]([ExtResource("a_slam"), ExtResource("a_stomp"), ExtResource("a_beam")])
+walk_speed = 3.4
+lame_speed = 0.35
+turn_speed = 0.6
+keep_distance = 9.0
+footfall_radius = 3.0
+footfall_damage = 90.0
+stagger_seconds = 5.0
+stagger_damage = 3.0
