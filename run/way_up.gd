@@ -1,24 +1,28 @@
 class_name WayUp
 extends Control
-## The whole screen behind the climb: sky, mountain, clouds, and on it the levels, the army on its march and the ways to choose from.
+## The framed picture of the climb: a seal with a number on every level, what stands there, the army on its march,
+## and next to the army the ways to choose from.
 
 signal chosen(way: int)
 signal pointed(way: int)
 
+const UI := preload("res://ui/kit.gd")
 const MARCH_SECONDS := 2.2
-const PALE := Color(1.0, 0.95, 0.82)
-const EMBER := Color(1.0, 0.72, 0.30)
-const ROSE := Color(1.0, 0.36, 0.66)
-const INK := Color(0.075, 0.055, 0.125)
 const FLAG := Color(0.37, 0.90, 0.88)
+## Screen pixels for one pixel of the painting.
+const BIG := 2.0
+## Half the size of a seal and of a sign, and the room from one sign to the next, in pixels of the painting.
+const SEAL := Vector2(10, 10)
+const SIGN := Vector2(11, 10)
+const STEP := 24.0
 
-@onready var sky: ColorRect = $Sky
 @onready var stage: Control = $Stage
-@onready var front: ColorRect = $Front
 
 var levels := 6
 var level := 0
 var won := false
+## What each level is called.
+var names: Array = []
 ## Glyphs of the ways on this level, and which of them the pointer is on.
 var ways: Array[StringName] = []
 var hot := -1
@@ -36,27 +40,10 @@ func _ready() -> void:
 	stage.draw.connect(_paint)
 	stage.gui_input.connect(_on_input)
 	stage.mouse_exited.connect(func() -> void: _point(-1))
-	resized.connect(_fit)
-	_fit()
-
-
-## How many screen pixels one pixel of the painting has. All of the mountain fits into every window: in a wide one
-## there is more sky and more cloud on the right, in a tall one more sky above.
-func _scale() -> float:
-	return maxf(0.1, minf(size.x / Painting.SIZE.x, size.y / Painting.SIZE.y))
 
 
 func to_screen(p: Vector2) -> Vector2:
-	return p * _scale() + Vector2(0, size.y - Painting.SIZE.y * _scale())
-
-
-func _fit() -> void:
-	for c: Control in [sky, stage, front]:
-		c.position = Vector2.ZERO
-		c.size = size
-	for c: ColorRect in [sky, front]:
-		(c.material as ShaderMaterial).set_shader_parameter("size", size / _scale())
-		(c.material as ShaderMaterial).set_shader_parameter("above", size.y / _scale() - Painting.SIZE.y)
+	return p * BIG
 
 
 func show_level(now: int, all: int, offers: Array[StringName], before: Array[StringName], is_won := false) -> void:
@@ -68,25 +55,28 @@ func show_level(now: int, all: int, offers: Array[StringName], before: Array[Str
 	beaten = before
 	won = is_won
 	hot = -1
-	(sky.material as ShaderMaterial).set_shader_parameter("beam", 0.0 if won else 1.0)
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree(): return
 	_clock += delta
 	_marched = minf(1.0, _marched + delta / MARCH_SECONDS)
 	stage.queue_redraw()
 
 
-## Where the sign of one way hangs, in pixels of the painting.
+## Names and signs stand on the side of a level where the picture has more room: 1 is right, -1 is left.
+func _side(n: int) -> float:
+	return 1.0 if Painting.stop(n, levels).x < Painting.SIZE.x * 0.5 else -1.0
+
+
+## The middle of the sign of one way, in pixels of the painting. The first way is always the one on the left.
 func _sign_at(way: int) -> Vector2:
-	var at := Painting.stop(level, levels)
-	if level == levels - 1: return at + Vector2(0, -36)
-	return at + Vector2((way - (ways.size() - 1) * 0.5) * 23.0, -27.0 - (3.0 if ways.size() == 3 and way == 1 else 0.0))
+	var place := way if _side(level) > 0.0 else ways.size() - 1 - way
+	return Painting.stop(level, levels) + Vector2(_side(level) * (STEP + place * STEP), 0)
 
 
 func _way_under(p: Vector2) -> int:
-	var at := (p - to_screen(Vector2.ZERO)) / _scale()
-	for k in ways.size(): if Rect2(_sign_at(k) - Vector2(11, 10), Vector2(22, 21)).has_point(at): return k
+	for k in ways.size(): if Rect2(_sign_at(k) - SIGN, SIGN * 2.0).has_point(p / BIG): return k
 	return -1
 
 
@@ -100,59 +90,67 @@ func _on_input(event: InputEvent) -> void:
 func _point(way: int) -> void:
 	if way == hot: return
 	hot = way
+	stage.mouse_default_cursor_shape = CURSOR_POINTING_HAND if way >= 0 else CURSOR_ARROW
 	pointed.emit(way)
 
 
-# ---- painting, in the big pixels ----
-
-func _box(x: float, y: float, w: float, h: float, c: Color) -> void:
-	stage.draw_rect(Rect2(floorf(x), floorf(y), w, h), c)
-
+# ---- painting ----
 
 func _paint() -> void:
-	stage.draw_set_transform(to_screen(Vector2.ZERO), 0.0, Vector2.ONE * _scale())
-	stage.draw_texture(Painting.picture(levels), Vector2.ZERO)
-	_giant()
-	for n in levels - 1: _level(n)
+	stage.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * BIG)
+	stage.draw_texture(Painting.picture(), Vector2.ZERO)
+	stage.draw_set_transform(Vector2.ZERO)
+	for n in levels: _level(n)
+	stage.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * BIG)
 	var here := mini(level, levels - 1)
-	if _marched < 1.0 and here > 0: _march(Painting.trail(here - 1, levels), smoothstep(0.0, 1.0, _marched) * (0.93 if here == levels - 1 else 1.0))
-	elif here == levels - 1: _march(Painting.trail(here - 1, levels), 0.93) # nobody goes up to the giant before the fight
-	else: _army(Painting.stop(here, levels) + Vector2(-9, 0))
+	if _marched < 1.0 and here > 0: _march(Painting.trail(here - 1, levels), smoothstep(0.0, 1.0, _marched))
+	else: _army(Painting.stop(here, levels) - Vector2(_side(here) * 21.0, 0))
+	stage.draw_set_transform(Vector2.ZERO)
 	if _marched >= 1.0: for k in ways.size(): _sign(k)
+	stage.draw_rect(Rect2(Vector2.ZERO, stage.size), Color("967382"), false, 2.0)
 
 
-## The final boss, seen from below: small, black against the sky, and awake.
-func _giant() -> void:
-	var at := Painting.SUMMIT
-	if won: # a heap of stones
-		for s: Array in [[-14, -3, 9, 5], [-4, -5, 8, 7], [5, -2, 10, 4], [-9, 0, 20, 2]]: _box(at.x + s[0], at.y + s[1], s[2], s[3], INK)
-		return
-	var sway := roundf(sin(_clock * 0.7) * 0.6)
-	const LIT := Color(0.46, 0.30, 0.42)
-	for s: Array in [[-11, -17, 5, 18], [6, -17, 5, 18], [-14 + sway, -24, 28, 7], [-9 + sway, -27, 18, 3], [-6 + sway, -30, 2, 3], [-1 + sway, -31, 3, 4], [5 + sway, -30, 2, 3], [-17 + sway, -21, 3, 13], [14 + sway, -21, 3, 13]]: _box(at.x + s[0], at.y + s[1], s[2], s[3], INK)
-	for s: Array in [[10, -17, 1, 17], [-7, -17, 1, 17], [13 + sway, -24, 1, 7], [16 + sway, -20, 1, 11]]: _box(at.x + s[0], at.y + s[1], s[2], s[3], LIT)
-	var glow := 0.75 + 0.25 * sin(_clock * 2.2)
-	_box(at.x - 3 + sway, at.y - 16, 6, 7, ROSE * Color(glow, glow, glow))
-	_box(at.x - 1 + sway, at.y - 15, 3, 4, Color(1.0, 0.82, 0.92))
+func _plate(at: Rect2, fill: Color, edge: Color, thickness := 1) -> void:
+	stage.draw_style_box(UI.box(fill, edge, thickness), at)
+
+
+func _words(text: String, at: Rect2, pixels: int, tint: Color) -> void:
+	var font := get_theme_default_font()
+	var base := at.position.y + (at.size.y + font.get_ascent(pixels) - font.get_descent(pixels)) * 0.5
+	stage.draw_string(font, Vector2(at.position.x, roundf(base)), text, HORIZONTAL_ALIGNMENT_CENTER, at.size.x, pixels, tint)
 
 
 func _level(n: int) -> void:
-	var at := Painting.stop(n, levels)
+	var at := to_screen(Painting.stop(n, levels))
+	var here := n == level and not won
 	var done := n < level or won
-	if done or n == level: # torches burn where the army has been
-		for side: int in [-1, 1]:
-			var x := at.x + side * 19
-			var f := int(_clock * 9.0 + n * 3 + side) % 3
-			_box(x, at.y - 10 - f % 2, 1, 3, Color(1.0, 0.86, 0.45))
-			_box(x - 1 + f % 2, at.y - 9, 2, 2, EMBER)
-			_box(x - 1, at.y - 8, 3, 1, Color(0.95, 0.42, 0.20))
-	if done and n < beaten.size() and beaten[n] != &"":
-		if beaten[n] == &"camp": stage.draw_texture(Glyphs.of(&"camp"), (at + Vector2(-2, -11)).floor(), Color(0.8, 0.75, 0.8))
-		else: # what is left of the foe, and a flag in it
-			for s: Array in [[-6, -3, 6, 3], [1, -4, 5, 4], [6, -2, 4, 2], [-9, -1, 4, 1]]: _box(at.x + s[0], at.y + s[1], s[2], s[3], Color(0.24, 0.20, 0.28))
-			for s: Array in [[-1, -4, 2, 1], [4, -4, 2, 1]]: _box(at.x + s[0], at.y + s[1], s[2], s[3], Color(0.52, 0.46, 0.54))
-			_box(at.x - 2, at.y - 14, 1, 12, INK)
-			_box(at.x - 1, at.y - 14, 6 + int(_clock * 3.0 + n) % 2, 4, EMBER)
+	var tint := UI.GOLD if here else UI.ICE if done else UI.FAINT
+	var seal := Rect2(at - SEAL * BIG, SEAL * BIG * 2.0)
+	_plate(seal, tint if here else UI.INK, tint, 2)
+	_words(str(n + 1), seal, 29, UI.INK if here else tint)
+	if here and not ways.is_empty(): return # the signs of the ways hang there
+	var badge := Rect2(at.x + 25.0 if _side(n) > 0.0 else at.x - 199.0, at.y - 17.0, 174.0, 34.0)
+	_plate(badge, Color("181226ed"), tint.darkened(0.35))
+	var text: String = names[n] if n < names.size() else ""
+	if done and n < beaten.size() and beaten[n] != &"": # what was fought there
+		text = "Rested" if beaten[n] == &"camp" else "Cleared"
+		var glyph := Glyphs.of(beaten[n])
+		stage.draw_texture_rect(glyph, Rect2(badge.position + Vector2(10, 5), glyph.get_size() * 2.0), false)
+		badge = badge.grow_side(SIDE_LEFT, -36.0)
+	_words(text, badge, 22, tint)
+
+
+func _sign(k: int) -> void:
+	var tint := UI.PAPER if k == hot else UI.ALERT if level == levels - 1 else UI.GOLD
+	var box := Rect2(to_screen(_sign_at(k) - SIGN), SIGN * BIG * 2.0)
+	if k == hot: box.position.y -= 3.0
+	_plate(box, Color("343047") if k == hot else UI.INK, tint, 2)
+	var glyph := Glyphs.of(ways[k])
+	stage.draw_texture_rect(glyph, Rect2((box.get_center() - glyph.get_size()).round(), glyph.get_size() * 2.0), false)
+
+
+func _box(x: float, y: float, w: float, h: float, c: Color) -> void:
+	stage.draw_rect(Rect2(floorf(x), floorf(y), w, h), c)
 
 
 func _march(way: PackedVector2Array, t: float) -> void:
@@ -162,32 +160,15 @@ func _march(way: PackedVector2Array, t: float) -> void:
 
 
 func _army(at: Vector2) -> void:
-	for k in 7: _man(at - Vector2(k * 2.6 - 6.0, 0), k)
+	for k in 7: _man(at - Vector2(k * 2.6 - 8.0, 0), k)
 
 
 func _man(at: Vector2, k: int) -> void:
 	const CLOTH: Array[Color] = [Color(0.37, 0.90, 0.88), Color(0.81, 0.42, 0.10), Color(0.47, 0.28, 0.71), Color(0.76, 0.71, 0.64), Color(0.81, 0.42, 0.10), Color(0.14, 0.53, 0.47), Color(0.71, 0.18, 0.17)]
 	var up := float(int(_clock * 7.0 + k) % 2) if _marched < 1.0 else 0.0
-	_box(at.x, at.y - 3 - up, 2, 3, INK)
+	_box(at.x, at.y - 3 - up, 2, 3, UI.INK)
 	_box(at.x, at.y - 5 - up, 2, 2, flag if k == 0 else CLOTH[k])
 	_box(at.x, at.y - 6 - up, 2, 1, Color(0.90, 0.72, 0.58))
 	if k == 0: # the standard goes first
-		_box(at.x + 2, at.y - 13 - up, 1, 13, INK)
+		_box(at.x + 2, at.y - 13 - up, 1, 13, UI.INK)
 		_box(at.x + 3, at.y - 13 - up, 6, 4, flag)
-
-
-func _sign(k: int) -> void:
-	var lift := sin(_clock * 2.0 + k * 1.3) * 0.8 - (2.0 if k == hot else 0.0)
-	var at := (_sign_at(k) + Vector2(0, lift)).floor()
-	var edge := PALE if k == hot else ROSE if level == levels - 1 else EMBER
-	if level < levels - 1: for y in range(int(at.y) + 9, int(Painting.stop(level, levels).y) - 7, 3): _box(at.x, y, 1, 1, edge)
-	else: return _crown(at, edge)
-	_box(at.x - 11, at.y - 9, 22, 19, INK)
-	_box(at.x - 10, at.y - 8, 20, 17, edge)
-	_box(at.x - 9, at.y - 7, 18, 15, Color(0.20, 0.14, 0.27) if k == hot else Color(0.13, 0.095, 0.19))
-	stage.draw_texture(Glyphs.of(ways[k]), at + Vector2(-7, -6))
-
-
-## On the summit nothing needs a sign: only marks above the giant.
-func _crown(at: Vector2, c: Color) -> void:
-	for s: Array in [[-4, 0, 9, 1], [-3, 1, 7, 1], [-2, 2, 5, 1], [-1, 3, 3, 1], [0, 4, 1, 1]]: _box(at.x + s[0], at.y + s[1] + 1, s[2], s[3], c)

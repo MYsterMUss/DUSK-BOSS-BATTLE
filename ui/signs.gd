@@ -77,6 +77,7 @@ func _draw() -> void:
 	const INK := Color(0.10, 0.06, 0.09)
 	const PALE := Color(1.0, 0.97, 0.82)
 	var font := get_theme_default_font()
+	if battle.clock.paused and battle.fighting(): draw_rect(Rect2(Vector2.ZERO, size), Color("88dfff99"), false, 9.0)
 	if battle.started and not battle.over:
 		for r in battle.regiments:
 			if not r.is_alive(): continue
