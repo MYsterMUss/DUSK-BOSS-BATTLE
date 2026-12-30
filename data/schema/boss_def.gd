@@ -11,6 +11,8 @@ extends Resource
 @export var scene: PackedScene
 @export var parts: Array[BossPartDef]
 @export var attacks: Array[BossAttackDef]
+@export var phase_names: PackedStringArray
+@export var tactics := ""
 
 @export_group("Movement")
 @export var walk_speed := 3.2
@@ -37,10 +39,14 @@ func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	if scene == null: out.append("no scene")
 	if not parts.any(func(p: BossPartDef) -> bool: return p.vital): out.append("no vital part: it could never die")
+	var seen := {}
 	for p in parts:
+		if seen.has(p.id): out.append("duplicate part %s" % p.id)
+		seen[p.id] = true
 		if p.hp <= 0.0: out.append("%s has no health" % p.id)
 		if p.guarded_by != &"" and part(p.guarded_by) == null: out.append("%s is guarded by %s, which does not exist" % [p.id, p.guarded_by])
 	for a in attacks:
+		if a.first_phase > maxi(1, phase_names.size()): out.append("unreachable attack %s" % a.id)
 		if a.needs_part != &"" and part(a.needs_part) == null: out.append("%s needs %s, which does not exist" % [a.id, a.needs_part])
 		if a.windup < 0.5: out.append("%s gives the player less than half a second" % a.id)
 	return out

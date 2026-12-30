@@ -30,11 +30,12 @@ func think() -> void:
 	var boss := battle.boss
 	if style == Style.RUSH:
 		_next = INF
-		return commander.order_attack(battle.regiments, boss.part(&"CHEST"))
+		return commander.order_attack(battle.regiments, boss.default_part())
 	_next = now + 0.4 # nobody reacts faster
 	var danger := boss.area if boss.state in [Boss.State.WINDUP, Boss.State.STRIKE] else null
 	for r in battle.regiments:
 		if not r.is_alive(): continue
+		if boss.def.id == &"bastion" and r.braced and boss.attack and boss.attack.id == &"ram": continue
 		if danger and danger.reaches(r.middle, r.spread * 0.6):
 			if _away.has(r): continue
 			_away[r] = true
@@ -45,6 +46,9 @@ func think() -> void:
 			commander.order_point([r] as Array[Regiment], goal)
 		elif danger == null: _away.erase(r)
 	var free: Array[Regiment] = battle.regiments.filter(func(r: Regiment) -> bool: return r.is_alive() and not _away.has(r))
+	if boss.def.id != &"trilith":
+		_intercept(free)
+		return
 	var core := boss.part(&"CORE")
 	var chest := boss.part(&"CHEST")
 	var legs := boss.part(&"LEGS")
@@ -65,3 +69,32 @@ func play(limit := 420.0, step := 1.0 / 30.0) -> float:
 		think()
 		battle.tick(step)
 	return battle.clock.now
+
+
+func _intercept(free: Array[Regiment]) -> void:
+	var boss := battle.boss
+	var core := boss.part(&"CORE")
+	for r in free:
+		var want := core
+		if boss.def.id == &"sentries": want = boss.default_part()
+		if boss.def.id == &"orrery":
+			if r.def.is_ranged():
+				want = boss.default_part()
+			elif not boss.is_down():
+				if r.order == Regiment.Order.ATTACK: r.halt()
+				continue
+		elif boss.def.id == &"bastion":
+			if r.def.role == RegimentDef.Role.SPEAR:
+				if not r.braced:
+					r.halt()
+					r.braced = true
+				continue
+			if not r.def.is_ranged() and r.middle.y > boss.flat.y - 3:
+				var side := signf(r.middle.x) if absf(r.middle.x) > 1.0 else 1.0
+				if r.order != Regiment.Order.MOVE:
+					commander.order_point([r] as Array[Regiment], boss.flat + Vector2(22 * side, -14))
+				continue
+			if r.def.is_ranged() and r.def.role != RegimentDef.Role.ARC_ARTILLERY and not boss.part(&"SKIDS").is_broken():
+				want = boss.part(&"SKIDS")
+		if want and (r.target != want or r.order != Regiment.Order.ATTACK):
+			commander.order_attack([r] as Array[Regiment], want)

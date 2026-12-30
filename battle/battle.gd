@@ -30,6 +30,8 @@ var won := false
 ## The part under the pointer. It lights up.
 var pointed_part: BossPart
 
+var hero: Vaelor
+var floor_number := 0
 var _mute := 0.0
 
 
@@ -41,6 +43,8 @@ func _ready() -> void:
 	boss = def.boss.scene.instantiate()
 	add_child(boss)
 	boss.setup(def.boss, self, def.boss_at)
+	boss.went_down.connect(func() -> void:
+		if hero: hero.posture = 0.0)
 	boss.part_broke.connect(_on_part_broke)
 	boss.died.connect(_finish.bind(true))
 	for p in boss.parts: p.cracked.connect(func() -> void: said.emit("%s: cracked. Its armour is weaker now." % p.def.title))
@@ -80,22 +84,23 @@ func fighting() -> bool:
 
 func tick(dt: float) -> void:
 	clock.advance(dt)
+	if hero and fighting(): hero.focus = minf(100, hero.focus + dt * (1.5 + hero.relics))
 	boss.tick(dt)
 	for r in regiments: r.tick(dt, clock.now)
 	shots.tick(clock.now)
 	effects.tick(dt)
-	effects.show_beam(boss.rig.emitter(), field.on_ground(boss.beam_tip), boss.state == Boss.State.STRIKE and boss.attack.shape == BossAttackDef.Shape.LANE)
+	effects.show_beam(boss.rig.emitter(), field.on_ground(boss.beam_tip), boss.state == Boss.State.STRIKE and boss.sweeping())
 	_show_marks()
 
 
 # ---- what the boss does to the army ----
 
-func _hurt_all(area: StrikeArea, damage: float, knockback: float) -> void:
-	for r in regiments: r.suffer(area, damage, knockback, clock.now)
+func _hurt_all(area: StrikeArea, damage: float, knockback: float, projectile := false) -> void:
+	for r in regiments: r.suffer(area, damage, knockback, clock.now, projectile)
 
 
 func land_blow(area: StrikeArea, attack: BossAttackDef) -> void:
-	_hurt_all(area, attack.damage, attack.knockback)
+	_hurt_all(area, attack.damage, attack.knockback, attack.projectile)
 	field.fell(area.centre(), area.radius, effects)
 	effects.shake = maxf(effects.shake, 1.0)
 	effects.burst(area.centre(), area.radius * 0.75)
@@ -104,7 +109,7 @@ func land_blow(area: StrikeArea, attack: BossAttackDef) -> void:
 
 
 func burn(area: StrikeArea, attack: BossAttackDef) -> void:
-	_hurt_all(area, attack.damage, attack.knockback)
+	for r in regiments: r.suffer(area, attack.damage, attack.knockback, clock.now, true)
 	field.fell(area.centre(), area.radius + 0.5, effects)
 	effects.shake = maxf(effects.shake, 0.3)
 	effects.burst(area.centre(), 1.4)
@@ -157,6 +162,9 @@ func place_around(me: Regiment) -> Vector2:
 # ---- turning points ----
 
 func windup_began(attack: BossAttackDef) -> void:
+	if not attack.warning.is_empty():
+		said.emit(attack.warning)
+		return
 	match attack.shape:
 		BossAttackDef.Shape.LANE: said.emit("Beam! Clear the marked lane.")
 		_: if attack.aim == BossAttackDef.Aim.SELF: said.emit("It raises a leg. Get out of the ring.")
@@ -169,6 +177,12 @@ func _on_part_broke(part: BossPart) -> void:
 	effects.lamp(part.heart(0), 26.0, 0.8)
 	if boss.state == Boss.State.DEAD:
 		said.emit("%s falls!" % def.boss.title)
+		return
+	if boss.def.id == &"sentries":
+		said.emit("%s destroyed!" % part.def.title)
+		return
+	if not boss.is_down():
+		said.emit("%s broken!" % part.def.title)
 		return
 	var behind := boss.part_behind(part)
 	said.emit("%s broken! The %s is open. Charge while it is down!" % [part.def.title, behind.def.title.to_lower()] if behind else "%s broken! It goes down." % part.def.title)

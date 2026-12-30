@@ -27,6 +27,9 @@ var hovered := false: set = set_hovered
 
 var _think := 0.0
 var _arrive := 0.0
+var braced := false
+var charge_until := 0.0
+var fatigue := 0.0
 var _reload := 0.0
 var _strike := 0.0
 var _gaps := false
@@ -61,6 +64,7 @@ func is_marching() -> bool:
 # ---- orders ----
 
 func move_to(where: Placement) -> void:
+	braced = false
 	order = Order.MOVE
 	target = null
 	placement = where
@@ -71,6 +75,9 @@ func move_to(where: Placement) -> void:
 
 ## Without a limb it takes the nearest one.
 func attack(part: BossPart, which_limb := -1) -> void:
+	braced = false
+	if def.role == RegimentDef.Role.CAVALRY and part.foot(0).distance_to(middle) > 12:
+		charge_until = battle.clock.now + 6.0
 	order = Order.ATTACK
 	target = part
 	limb = which_limb if which_limb >= 0 else part.nearest_limb(middle)
@@ -89,6 +96,8 @@ func halt() -> void:
 
 func tick(dt: float, now: float) -> void:
 	if not is_alive(): return
+	if battle.hero and battle.fighting():
+		fatigue = clampf(fatigue + dt * (def.fatigue_drain * 2 if is_marching() else -2.0), 0, 100)
 	if not soldiers.landed(now).is_empty(): _gaps = true # they have to walk back to their places
 	_think -= dt
 	if _think <= 0.0:
@@ -109,21 +118,32 @@ func _process(_delta: float) -> void:
 
 
 ## Harm to everybody on this ground. Returns how many died.
-func suffer(area: StrikeArea, damage: float, knockback: float, now: float) -> int:
+func suffer(area: StrikeArea, damage: float, knockback: float, now: float, beam := false) -> int:
 	if not is_alive() or not area.reaches(middle, spread + 2.0): return 0
 	var dead := 0
-	var hard := damage * 100.0 / (100.0 + def.armor)
+	var reflected := 0
+	var brace := braced and not is_marching() and not beam
+	var ward := beam and battle.hero and battle.regiments.any(func(r: Regiment) -> bool:
+		return r.def.id == &"prism" and r.is_alive() and r.middle.distance_to(middle) <= 14)
+	var hinge := brace and battle.hero and battle.hero.hinge
+	var hard := damage * 100.0 / (100.0 + def.armor + (25 if hinge else 0))
 	for i in soldiers.ranks:
 		if soldiers.hp[i] <= 0.0 or soldiers.mode(i) != Soldiers.Mode.MARCH: continue
 		var at := soldiers.at(i, now)
 		var depth := area.depth(at)
 		if depth <= 0.0: continue
-		soldiers.hp[i] -= hard * lerpf(0.35, 1.0, depth)
+		if brace: reflected += 1
+		var covered := beam and battle.hero and now < battle.hero.dome_until and at.distance_to(battle.hero.dome) <= Vaelor.RADIUS
+		soldiers.hp[i] -= hard * (0.4 if covered else 0.8 if ward else 1.0) * lerpf(0.35, 1.0, depth)
 		if soldiers.hp[i] <= 0.0: dead += 1
+		if hinge and (battle.boss.flat - middle).dot(placement.forward) > 0:
+			if soldiers.hp[i] <= 0.0: soldiers.throw(i, at, now, 0.5, 0.0)
+			continue
 		var away := at - (area.a if area.a == area.b else Geometry2D.get_closest_point_to_segment(at, area.a, area.b))
 		if away.length() < 0.1: away = Vector2.from_angle(battle.random.randf() * TAU)
-		var far := knockback * (0.4 + depth) * battle.random.randf_range(0.7, 1.3) / def.mass
+		var far := knockback * (0.4 + depth) * battle.random.randf_range(0.7, 1.3) / def.mass / (def.brace_multiplier if brace else 1.0)
 		soldiers.throw(i, battle.field.inside(at + away.normalized() * far), now, clampf(0.45 + far * 0.07, 0.5, 1.5), battle.random.randf_range(-9.0, 9.0))
+	if reflected and battle.hero: battle.hero.reflect(battle, minf(50, reflected * 4))
 	if dead: _gaps = true
 	if dead and _all_dead():
 		soldiers.close_ranks()
@@ -197,7 +217,8 @@ func _chase(fresh: bool) -> void:
 
 func _shoot(dt: float, now: float) -> void:
 	if not def.is_ranged(): return
-	_reload -= dt
+	var aura := battle.hero and middle.distance_to(Vaelor.STATION) <= 45
+	_reload -= dt * (1.1 if aura else 1.0) * (0.8 if fatigue >= 66 else 1.0)
 	if _reload > 0.0 or is_marching(): return
 	var part := target if order == Order.ATTACK else battle.boss.default_part()
 	if part == null: return
@@ -224,7 +245,11 @@ func _melee(dt: float, now: float) -> void:
 	var hands := 0
 	for i in soldiers.ranks:
 		if soldiers.hp[i] > 0.0 and soldiers.mode(i) == Soldiers.Mode.MARCH and soldiers.at(i, now).distance_squared_to(foot) < reach * reach: hands += 1
-	if hands: part.hurt(hands * (def.melee_attack + def.anti_large_bonus) * STRIKE_EVERY, def.armor_piercing)
+	if hands:
+		var bonus := def.charge_bonus if now < charge_until and fatigue < 66 else 0.0
+		var power := hands * ((def.melee_attack + def.anti_large_bonus) * STRIKE_EVERY + bonus)
+		part.hurt(power * battle.boss.hit_scale(part, middle, false, false), def.armor_piercing)
+		charge_until = 0.0
 
 
 func set_selected(on: bool) -> void:

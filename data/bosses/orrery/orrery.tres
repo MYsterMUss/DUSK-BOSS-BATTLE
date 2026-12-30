@@ -1,0 +1,156 @@
+[gd_resource type="Resource" script_class="BossDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_def.gd" id="def"]
+[ext_resource type="PackedScene" path="res://bosses/orrery/orrery.tscn" id="scene"]
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="pd"]
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="ad"]
+
+[sub_resource type="Resource" id="PORT"]
+script = ExtResource("pd")
+id = &"PORT"
+title = "Left wing"
+kind = 0
+hp = 12500
+armor = 52
+advice = "Target both anchors with crossbows and siege. The second break triggers a crash."
+melee = 1
+vital = false
+foot_radius = 3.0
+stagger_at = PackedFloat32Array()
+
+[sub_resource type="Resource" id="STARBOARD"]
+script = ExtResource("pd")
+id = &"STARBOARD"
+title = "Right wing"
+kind = 0
+hp = 12500
+armor = 52
+advice = "One lost wing unlocks downdrafts. Break both to expose Zenith."
+melee = 1
+vital = false
+foot_radius = 3.0
+stagger_at = PackedFloat32Array()
+
+[sub_resource type="Resource" id="GYROS"]
+script = ExtResource("pd")
+id = &"GYROS"
+title = "Rings"
+kind = 1
+hp = 9500
+armor = 38
+advice = "Break the rings to end downdrafts and remove the airborne damage shield."
+melee = 1
+vital = false
+foot_radius = 3.0
+stagger_at = PackedFloat32Array()
+
+[sub_resource type="Resource" id="TALONS"]
+script = ExtResource("pd")
+id = &"TALONS"
+title = "Talons"
+kind = 3
+hp = 7400
+armor = 25
+advice = "Sever the talons to stop close-range dives."
+melee = 1
+vital = false
+foot_radius = 3.0
+stagger_at = PackedFloat32Array()
+
+[sub_resource type="Resource" id="CORE"]
+script = ExtResource("pd")
+id = &"CORE"
+title = "Zenith"
+kind = 2
+hp = 69000
+armor = 15
+advice = "Charge after the crash. Ranged attacks still work when Zenith lifts off."
+melee = 1
+vital = true
+foot_radius = 4.0
+stagger_at = PackedFloat32Array()
+
+[sub_resource type="Resource" id="shards"]
+script = ExtResource("ad")
+id = &"shards"
+first_phase = 1
+cooldown = 6.5
+windup = 1.9
+damage = 150
+knockback = 5
+radius = 8
+max_range = 105
+warning = "Lens shards! Spread out or shelter under Dome."
+worth = 4
+projectile = true
+
+[sub_resource type="Resource" id="talons"]
+script = ExtResource("ad")
+id = &"talons"
+first_phase = 1
+cooldown = 8
+windup = 1.5
+damage = 195
+knockback = 11
+radius = 11
+max_range = 0
+warning = "Talons diving! Clear the ring below the wings."
+worth = 4
+aim = 0
+needs_part = &"TALONS"
+
+[sub_resource type="Resource" id="gust"]
+script = ExtResource("ad")
+id = &"gust"
+first_phase = 2
+cooldown = 10
+windup = 1.6
+damage = 38
+knockback = 16
+radius = 14
+max_range = 90
+warning = "Downdraft! Move archers uphill or shatter the rings."
+worth = 4
+needs_part = &"GYROS"
+
+[sub_resource type="Resource" id="eclipse"]
+script = ExtResource("ad")
+id = &"eclipse"
+first_phase = 3
+cooldown = 5
+windup = 1.4
+damage = 135
+knockback = 6
+radius = 10
+max_range = 105
+warning = "Eclipse shower! Clear the impact circle."
+worth = 4
+projectile = true
+
+[sub_resource type="Resource" id="crash"]
+script = ExtResource("ad")
+id = &"crash"
+first_phase = 3
+cooldown = 0
+windup = 1.5
+damage = 210
+knockback = 14
+radius = 12
+max_range = 0
+warning = "Crash incoming! Leave the ring, then charge Zenith."
+worth = 4
+aim = 0
+
+[resource]
+script = ExtResource("def")
+id = &"orrery"
+title = "The Orrery"
+pips = 2
+scene = ExtResource("scene")
+parts = Array[ExtResource("pd")]([SubResource("PORT"), SubResource("STARBOARD"), SubResource("GYROS"), SubResource("TALONS"), SubResource("CORE")])
+attacks = Array[ExtResource("ad")]([SubResource("shards"), SubResource("talons"), SubResource("gust"), SubResource("eclipse"), SubResource("crash")])
+phase_names = PackedStringArray("Glide", "Gale", "Eclipse")
+tactics = "Shoot both wings. Dodge the crash, then charge Zenith for six seconds."
+stagger_seconds = 6.0
+stagger_damage = 2.5
+walk_speed = 4.8

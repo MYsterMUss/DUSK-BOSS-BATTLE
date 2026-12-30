@@ -50,7 +50,7 @@ func _initialize() -> void:
 	var only := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() else ""
 	var count := 0
 	for file in DirAccess.get_files_at("res://tests"):
-		if not file.begins_with("test_") or not file.ends_with(".gd") or not only in file: continue
+		if not file.begins_with("test_") or not file.ends_with(".gd") or (not only.is_empty() and not only in file): continue
 		var suite: Object = (load("res://tests/" + file) as GDScript).new()
 		for m in suite.get_method_list():
 			if not (m.name as String).begins_with("test_"): continue

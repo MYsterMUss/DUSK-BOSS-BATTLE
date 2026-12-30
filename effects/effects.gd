@@ -75,7 +75,7 @@ func shed(block: StoneBlock, from: Vector3, power: float) -> void:
 	piece.material_override = block.material_override
 	add_child(piece)
 	piece.global_transform = block.global_transform
-	piece.set_instance_shader_parameter(&"look", Vector4(Ramp.FLESH if block.glows else Ramp.STONE, fmod(block.look * 0.377, 1.0), 0.8, 0.2))
+	piece.set_instance_shader_parameter(&"look", Vector4(Ramp.FLESH if block.glows else Ramp.GOLD if block.brass else Ramp.STONE, fmod(block.look * 0.377, 1.0), 0.8, 0.2))
 	piece.set_instance_shader_parameter(&"state", Vector4(0.0, 0.0, 0.0, 1.0))
 	block.visible = false
 	var away := (block.global_position - from).normalized()

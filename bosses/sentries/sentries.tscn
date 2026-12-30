@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://bosses/sentries/sentries.gd" id="1"]
+[ext_resource type="Script" path="res://bosses/sentries/sentry_rig.gd" id="2"]
+
+[node name="Sentries" type="Node3D" node_paths=PackedStringArray("rig")]
+script = ExtResource("1")
+rig = NodePath("Rig")
+
+[node name="Rig" type="Node" parent="."]
+script = ExtResource("2")

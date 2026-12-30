@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Resource" path="res://data/formations/battery.tres" id="form"]
+
+[resource]
+script = ExtResource("def")
+id = &"helio"
+title = "Helio-Ballista Batteries"
+role = 4
+formation = ExtResource("form")
+unit_count = 4
+hp_per_soldier = 220.0
+armor = 20.0
+mass = 5.0
+move_speed = 2.4
+melee_attack = 0.0
+arc_type = 1
+missile_damage = 420.0
+attack_range = 78.0
+reload_seconds = 6.5
+armor_piercing = 0.85
+friendly_fire_radius = 1.6
+base_leadership = 55.0
+fatigue_drain = 1.6
+sprite_row = 3
+cloth = 19
+crew = 3

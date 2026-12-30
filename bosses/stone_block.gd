@@ -11,6 +11,7 @@ extends MeshInstance3D
 ## Stays when its part breaks: what the armour was hiding.
 @export var core_piece := false
 
+var brass := false
 var crack := 0.12
 var glow := 0.0
 var flash := 0.0
@@ -49,7 +50,7 @@ func _build() -> void:
 
 func refresh() -> void:
 	if not is_inside_tree(): return
-	set_instance_shader_parameter(&"look", Vector4(Ramp.FLESH if glows else Ramp.STONE, fmod(look * 0.377, 1.0), crack, glow))
+	set_instance_shader_parameter(&"look", Vector4(Ramp.FLESH if glows else Ramp.GOLD if brass else Ramp.STONE, fmod(look * 0.377, 1.0), crack, glow))
 	set_instance_shader_parameter(&"state", Vector4(1.0 if carved else 0.0, lit, flash, 0.0))
 
 

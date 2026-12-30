@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HeroDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/hero_def.gd" id="hero"]
+[ext_resource type="Script" path="res://data/schema/hero_ability.gd" id="skill"]
+
+[sub_resource type="Resource" id="a0"]
+script = ExtResource("skill")
+title = "Dust-Veil Cloak"
+focus = 20
+cooldown = 24
+effect = "Drops a swirling sand shroud granting instant Stalk and +40% sprint speed for 7s—perfect for escaping coil traps or re-staging flanks."
+
+[sub_resource type="Resource" id="a1"]
+script = ExtResource("skill")
+title = "Thunder-Lure Flare"
+focus = 15
+cooldown = 18
+effect = "Launches an incendiary flare forcing the Boss to redirect its next stomp/charge toward the flare coordinate (lure The Worm straight into rock pillars!)."
+
+[sub_resource type="Resource" id="a2"]
+script = ExtResource("skill")
+title = "Hamstring Salvo"
+focus = 20
+cooldown = 20
+effect = "Fires crippling barbs slowing boss turn-rate by 35% and extending active Stagger by +25%."
+
+[sub_resource type="Resource" id="a3"]
+script = ExtResource("skill")
+title = "Gale-Step Stampede"
+focus = 50
+cooldown = 80
+effect = "Army-wide fatigue cleanse + 6s collision knockback immunity + +60% Wedge Charge bonus—allowing cavalry to spear straight into an exposed Core and peel out clean before recovery."
+
+[resource]
+script = ExtResource("hero")
+title = "Warden-Khan Temür of the Glass Dunes"
+faction = "Sun-Steppe Freeholders"
+essence = "Wind-Trophies"
+aura = "Passive Aura (Nomad Tempo): +15% Movement Speed and -25% Fatigue drain to cavalry and loose-formation squads inside 55m."
+abilities = Array[ExtResource("skill")]([SubResource("a0"), SubResource("a1"), SubResource("a2"), SubResource("a3")])

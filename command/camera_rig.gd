@@ -25,6 +25,14 @@ var _last := 0
 
 
 func _ready() -> void:
+	# Frame the encounter above the regiment cards, including the rear artillery.
+	zoom = 0.97
+	focus.y = -11.0
+	yaw = -0.15
+	if battle.def.boss.id == &"orrery":
+		zoom = 1.0
+		focus.y = -17.0
+		yaw = -0.05
 	_last = Time.get_ticks_usec()
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -69,6 +77,7 @@ func look(ease_: float) -> void:
 	_zoom = lerpf(_zoom, zoom, ease_)
 	_focus = _focus.lerp(focus, ease_)
 	_yaw = lerpf(_yaw, yaw, ease_)
+	camera.fov = 24.0 + 6.0 * smoothstep(0.78, 1.0, _zoom)
 	var far := NEAR * pow(FAR / NEAR, _zoom)
 	var pitch := lerpf(LOW, HIGH, _zoom)
 	var out := Vector3(sin(_yaw) * cos(pitch), sin(pitch), cos(_yaw) * cos(pitch))

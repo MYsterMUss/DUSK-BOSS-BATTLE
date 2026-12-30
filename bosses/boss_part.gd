@@ -37,9 +37,7 @@ func is_broken() -> bool:
 
 ## Nothing covers it.
 func is_open() -> bool:
-	if is_broken(): return false
-	var guard := boss.part(def.guarded_by)
-	return guard == null or guard.is_broken()
+	return not is_broken() and boss.exposed(self)
 
 
 ## Swords and spears can touch it now.
@@ -83,15 +81,21 @@ func heart(limb: int) -> Vector3:
 
 
 ## What a blow of this power does to it now. The signs on the screen use the same sum.
-func harm(power: float, piercing: float) -> float:
+func harm(power: float, piercing: float, flat := false) -> float:
 	var armor := def.armor * (def.cracked_armor if condition == Condition.CRACKED else 1.0)
+	var hero := boss.battle.hero
+	if hero:
+		if hero.hardened and flat: armor = minf(95, armor * 1.25)
+		if hero.intel: piercing += 0.15
+		if hero.mark == self and boss.battle.clock.now < hero.mark_until: piercing += 0.35
+		piercing = minf(1.0, piercing)
 	return power * (1.0 - armor / 100.0 * (1.0 - piercing)) * (boss.def.stagger_damage if boss.is_down() else 1.0)
 
 
-func hurt(power: float, piercing: float) -> void:
+func hurt(power: float, piercing: float, flat := false) -> void:
 	if not is_open() or not boss.is_fighting(): return
 	var before := share()
-	hp = maxf(0.0, hp - harm(power, piercing))
+	hp = maxf(0.0, hp - harm(power, piercing, flat))
 	hurt_by.emit(power)
 	for b in blocks: b.flash = maxf(b.flash, 0.35)
 	for limit in def.stagger_at: if before > limit and share() <= limit and hp > 0.0: boss.stagger()

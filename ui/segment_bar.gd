@@ -16,6 +16,7 @@ func set_segments(n: int) -> void:
 
 
 func set_fill(c: Color) -> void:
+	if fill == c: return
 	fill = c
 	queue_redraw()
 

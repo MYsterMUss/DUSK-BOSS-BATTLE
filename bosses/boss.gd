@@ -14,6 +14,7 @@ enum State { WAIT, ADVANCE, WINDUP, STRIKE, RECOVER, STAGGER, DEAD }
 var def: BossDef
 var battle: Battle
 var parts: Array[BossPart] = []
+var phase := 1
 var state := State.WAIT
 var state_time := 0.0
 var attack: BossAttackDef
@@ -81,6 +82,11 @@ func default_part() -> BossPart:
 	return null
 
 
+func exposed(p: BossPart) -> bool:
+	if battle.hero and p.def.vital and is_down(): return true
+	return guard_of(p) == null
+
+
 func guard_of(p: BossPart) -> BossPart:
 	var guard := part(p.def.guarded_by)
 	return guard if guard and not guard.is_broken() else null
@@ -113,9 +119,9 @@ func tick(dt: float) -> void:
 			if state_time >= attack.windup:
 				_burn = 0.0
 				_go(State.STRIKE)
-				if area.shape == BossAttackDef.Shape.CIRCLE: battle.land_blow(area, attack)
+				if not sweeping(): _impact()
 		State.STRIKE:
-			if area.shape == BossAttackDef.Shape.LANE: _burn_lane(dt)
+			if sweeping(): _burn_lane(dt)
 			if state_time >= attack.active:
 				area = null
 				_go(State.RECOVER)
@@ -171,7 +177,7 @@ func _choose() -> bool:
 	var left := maxi(1, battle.soldiers_left() / 4) # few are worth a blow when few are left
 	var now := battle.clock.now
 	for a in def.attacks:
-		if now < _ready_at[a.id] or a.needs_part != &"" and part(a.needs_part).is_broken(): continue
+		if not _available(a) or now < _ready_at[a.id] or a.needs_part != &"" and part(a.needs_part).is_broken(): continue
 		for option in _options(a):
 			var hits := battle.count_in(option)
 			var score := hits * battle.random.randf_range(0.85, 1.15)
@@ -180,10 +186,16 @@ func _choose() -> bool:
 				attack = a
 				area = option
 	if best == 0.0: return false
-	_ready_at[attack.id] = now + attack.cooldown
+	_warn(attack, area)
+	return true
+
+
+func _warn(move: BossAttackDef, target: StrikeArea) -> void:
+	attack = move
+	area = target
+	_ready_at[move.id] = battle.clock.now + move.cooldown
 	_go(State.WINDUP)
 	battle.windup_began(attack)
-	return true
 
 
 func _options(a: BossAttackDef) -> Array[StrikeArea]:
@@ -219,6 +231,9 @@ func _on_part_broke(p: BossPart) -> void:
 		area = null
 		_go(State.DEAD)
 	elif p.def.stagger_at.has(0.0): stagger()
+	elif state == State.WINDUP and attack.needs_part == p.def.id:
+		area = null
+		_go(State.RECOVER)
 	part_broke.emit(p) # whoever listens sees the new state
 	if dies: died.emit()
 
@@ -236,3 +251,28 @@ func pick(from: Vector3, direction: Vector3) -> BossPart:
 				near = d
 				best = p
 	return best
+
+
+func _available(a: BossAttackDef) -> bool:
+	return phase >= a.first_phase
+
+
+func sweeping() -> bool:
+	return attack != null and attack.shape == BossAttackDef.Shape.LANE and attack.sweep
+
+
+func _impact() -> void:
+	battle.land_blow(area, attack)
+
+
+func phase_label() -> String:
+	return "" if def.phase_names.is_empty() else "%d  %s" % [phase, def.phase_names[phase - 1]]
+
+
+## Origin is the firing position or the regiment centre at melee contact.
+func hit_scale(_part: BossPart, _origin: Vector2, _lobbed: bool, _missile: bool) -> float:
+	return 1.0
+
+
+func melee_target(requested: BossPart, _from: Vector2) -> BossPart:
+	return requested

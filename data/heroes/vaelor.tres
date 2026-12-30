@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HeroDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/hero_def.gd" id="hero"]
+[ext_resource type="Script" path="res://data/schema/hero_ability.gd" id="skill"]
+
+[sub_resource type="Resource" id="a0"]
+script = ExtResource("skill")
+title = "Target Triangulation"
+focus = 20
+cooldown = 18
+effect = "Paints one Boss Part with golden grid lines; all hits on that part deal +35% AP and ignore deflection penalties for 10s."
+
+[sub_resource type="Resource" id="a1"]
+script = ExtResource("skill")
+title = "Meridian Dome"
+focus = 25
+cooldown = 26
+effect = "Deploys a 20m brass-light umbrella cutting incoming beam/projectile damage by 60% for 6s (counter to sweeping lasers!)."
+
+[sub_resource type="Resource" id="a2"]
+script = ExtResource("skill")
+title = "Chrono-Anchor"
+focus = 20
+cooldown = 30
+effect = "Resets allied Fatigue by one tier inside radius and freezes the Boss Stagger timer for +2.5s!"
+
+[sub_resource type="Resource" id="a3"]
+script = ExtResource("skill")
+title = "Zenith Prism"
+focus = 60
+cooldown = 90
+effect = "Channels a blinding sky-beam through the Keep's orrery that auto-cracks or shatters one weakened (<40% HP) Armor Plate/Shard instantly."
+
+[resource]
+script = ExtResource("hero")
+title = "Arch-Astrolabe Vaelor, the Horizon-Keeper"
+faction = "Astral Concord"
+essence = "Astral Shards"
+aura = "Passive Aura (Sightline Discipline): +12 Leadership and +10% Reload Speed to allied ranged/siege within 45m."
+abilities = Array[ExtResource("skill")]([SubResource("a0"), SubResource("a1"), SubResource("a2"), SubResource("a3")])

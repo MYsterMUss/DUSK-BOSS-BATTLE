@@ -16,6 +16,7 @@ const DRAG := 7.0 ## pixels before a press becomes a drag
 
 var selected: Array[Regiment] = []
 var hovered: Regiment
+var aiming_skill := -1
 var groups: Dictionary[int, Array] = {}
 
 var _left_from := Vector2.INF
@@ -48,7 +49,12 @@ func order_point(regiments: Array[Regiment], at: Vector2) -> void:
 func order_attack(regiments: Array[Regiment], part: BossPart, limb := -1) -> void:
 	if part and not part.is_open(): part = battle.boss.guard_of(part) # first what covers it
 	if part == null or battle.over: return
-	for r in _able(regiments): r.attack(part, limb)
+	var blocked := false
+	for r in _able(regiments):
+		var target := part if r.def.is_ranged() else battle.boss.melee_target(part, r.middle)
+		if target != part: blocked = true
+		r.attack(target, limb if target == part else -1)
+	if blocked: battle.said.emit("Shutter in the way! Move around the skids before attacking the kiln.")
 
 
 func order_halt(regiments: Array[Regiment]) -> void:
@@ -138,6 +144,11 @@ func _on_move(event: InputEventMouseMotion) -> void:
 
 func _on_button(event: InputEventMouseButton) -> void:
 	_mouse = event.position
+	if aiming_skill >= 0 and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			battle.hero.cast(aiming_skill, battle, rig.meet_ground(_mouse), part_at(_mouse))
+		aiming_skill = -1
+		return
 	match event.button_index:
 		MOUSE_BUTTON_WHEEL_UP: if event.pressed: rig.zoom_by(-0.06)
 		MOUSE_BUTTON_WHEEL_DOWN: if event.pressed: rig.zoom_by(0.06)
@@ -190,7 +201,41 @@ func _cancel_plan() -> void:
 	_show_plan()
 
 
+func brace_spears() -> void:
+	var found := false
+	for r in selected:
+		if r.def.role == RegimentDef.Role.SPEAR and r.is_alive():
+			if not r.braced and battle.started: r.halt()
+			r.braced = not r.braced
+			found = true
+	if not found: battle.said.emit("Select a spear regiment to brace.")
+
+
 func _on_key(event: InputEventKey) -> void:
+	if battle.hero and not battle.over:
+		var slot := [KEY_Z, KEY_X, KEY_C, KEY_V].find(event.physical_keycode)
+		if slot >= 0:
+			aiming_skill = -1
+			battle.hero.cast(slot, battle, rig.meet_ground(_mouse), part_at(_mouse))
+			get_viewport().set_input_as_handled()
+			return
+		var hud := battle.get_node("Hud") as Hud
+		if event.physical_keycode == KEY_F:
+			brace_spears()
+		elif event.physical_keycode == KEY_TAB:
+			hud.toggle_blueprint()
+		elif event.is_action(&"cancel") and (aiming_skill >= 0 or hud.blueprint.visible):
+			aiming_skill = -1
+			hud.blueprint.hide()
+		else:
+			_field_key(event)
+			return
+		get_viewport().set_input_as_handled()
+		return
+	_field_key(event)
+
+
+func _field_key(event: InputEventKey) -> void:
 	var number := event.physical_keycode - KEY_1 + 1
 	if number >= 1 and number <= 9:
 		if event.ctrl_pressed: groups[number] = selected.duplicate()

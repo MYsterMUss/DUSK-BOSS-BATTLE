@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://bosses/bastion/bastion.gd" id="boss"]
+[ext_resource type="Script" path="res://bosses/bastion/bastion_rig.gd" id="rig"]
+[ext_resource type="Script" path="res://bosses/boss_part.gd" id="part"]
+
+[node name="Bastion" type="Node3D" node_paths=PackedStringArray("rig")]
+script = ExtResource("boss")
+rig = NodePath("Rig")
+
+[node name="Rig" type="Node" parent="."]
+script = ExtResource("rig")
+
+[node name="Body" type="Node3D" parent="."]
+
+[node name="FACE" type="Node3D" parent="Body"]
+position = Vector3(0, 7, 4)
+script = ExtResource("part")
+
+[node name="MORTARS" type="Node3D" parent="Body"]
+position = Vector3(0, 15, 0)
+script = ExtResource("part")
+
+[node name="SKIDS" type="Node3D" parent="Body"]
+position = Vector3(0, 1.5, 0)
+script = ExtResource("part")
+
+[node name="CORE" type="Node3D" parent="Body"]
+position = Vector3(0, 5, -5)
+script = ExtResource("part")

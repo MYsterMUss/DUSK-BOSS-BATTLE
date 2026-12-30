@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Resource" path="res://data/formations/battery.tres" id="form"]
+
+[resource]
+script = ExtResource("def")
+id = &"orrery"
+title = "Orrery Mortar"
+role = 5
+formation = ExtResource("form")
+unit_count = 4
+hp_per_soldier = 220.0
+armor = 20.0
+mass = 5.0
+move_speed = 2.4
+melee_attack = 0.0
+arc_type = 2
+missile_damage = 420.0
+attack_range = 90
+reload_seconds = 8
+armor_piercing = 0.55
+friendly_fire_radius = 1.6
+base_leadership = 55.0
+fatigue_drain = 1.6
+sprite_row = 3
+cloth = 19
+crew = 3

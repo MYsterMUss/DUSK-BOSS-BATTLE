@@ -212,3 +212,28 @@ func _fill(into: MultiMeshInstance3D, stands: Array[Transform3D], cells: Array[C
 		m.set_instance_transform(i, stands[i])
 		m.set_instance_custom_data(i, cells[i])
 	into.multimesh = m
+
+
+## A single impact reshapes both the simulation grid and the textures already
+## bound to the ground and every soldier. Keep the floor above the waterline.
+func crater(at: Vector2, radius: float) -> void:
+	_stamp(at, radius)
+	var floor_y := maxf(WATER_LEVEL + 0.05, height(at) - 0.7)
+	var drawn := _heights.duplicate()
+	var map := PackedFloat32Array()
+	map.resize(MAP * MAP * 2)
+	for j in MAP:
+		for i in MAP:
+			var k := j * MAP + i
+			var distance := _place(i, j).distance_to(at)
+			if distance < radius:
+				_heights[k] = lerpf(floor_y, _heights[k], smoothstep(radius * 0.55, radius, distance))
+			drawn[k] = maxf(WATER_LEVEL, _heights[k])
+			map[k * 2] = _shore[k]
+			map[k * 2 + 1] = _paths[k]
+	var surface := Image.create_from_data(MAP, MAP, false, Image.FORMAT_RF, drawn.to_byte_array())
+	surface.convert(Image.FORMAT_RH)
+	height_picture.update(surface)
+	var terrain := Image.create_from_data(MAP, MAP, false, Image.FORMAT_RGF, map.to_byte_array())
+	terrain.convert(Image.FORMAT_RGH)
+	map_picture.update(terrain)

@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://bosses/orrery/orrery.gd" id="boss"]
+[ext_resource type="Script" path="res://bosses/orrery/orrery_rig.gd" id="rig"]
+[ext_resource type="Script" path="res://bosses/boss_part.gd" id="part"]
+
+[node name="Orrery" type="Node3D" node_paths=PackedStringArray("rig")]
+script = ExtResource("boss")
+rig = NodePath("Rig")
+
+[node name="Rig" type="Node" parent="."]
+script = ExtResource("rig")
+
+[node name="Body" type="Node3D" parent="."]
+
+[node name="PORT" type="Node3D" parent="Body"]
+position = Vector3(-13, 0, 0)
+script = ExtResource("part")
+
+[node name="STARBOARD" type="Node3D" parent="Body"]
+position = Vector3(13, 0, 0)
+script = ExtResource("part")
+
+[node name="GYROS" type="Node3D" parent="Body"]
+position = Vector3(0, 0, 0)
+script = ExtResource("part")
+
+[node name="TALONS" type="Node3D" parent="Body"]
+position = Vector3(0, -4, 2)
+script = ExtResource("part")
+
+[node name="CORE" type="Node3D" parent="Body"]
+position = Vector3(0, -3, 0)
+script = ExtResource("part")

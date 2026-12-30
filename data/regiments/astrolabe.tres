@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="RegimentDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="def"]
+[ext_resource type="Resource" path="res://data/formations/line.tres" id="form"]
+
+[resource]
+script = ExtResource("def")
+id = &"astrolabe"
+title = "Astrolabe Crossbows"
+role = 2
+formation = ExtResource("form")
+unit_count = 100
+hp_per_soldier = 65.0
+armor = 8.0
+mass = 0.8
+move_speed = 6.2
+melee_attack = 5.0
+melee_reach = 1.8
+melee_defense = 8.0
+arc_type = 2
+missile_damage = 11.0
+attack_range = 62
+reload_seconds = 3.6
+armor_piercing = 0.42
+friendly_fire_radius = 0.6
+base_leadership = 50.0
+fatigue_drain = 0.8
+sprite_row = 2
+cloth = 25

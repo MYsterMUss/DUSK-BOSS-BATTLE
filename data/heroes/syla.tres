@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HeroDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/hero_def.gd" id="hero"]
+[ext_resource type="Script" path="res://data/schema/hero_ability.gd" id="skill"]
+
+[sub_resource type="Resource" id="a0"]
+script = ExtResource("skill")
+title = "Corrosive Bloom"
+focus = 20
+cooldown = 16
+effect = "Erupts a spore cloud on a boss limb applying Brittle stacks (-3 Armor/sec permanently up to -30, plus +15% vulnerability to lightning/impact)."
+
+[sub_resource type="Resource" id="a1"]
+script = ExtResource("skill")
+title = "Root-Snare Wall"
+focus = 25
+cooldown = 28
+effect = "Sprouts living thorny pillars straight from the ground—briefly blocking laser beams and causing Self-Stagger if a charging boss slams them!"
+
+[sub_resource type="Resource" id="a2"]
+script = ExtResource("skill")
+title = "Choral Renewal"
+focus = 20
+cooldown = 25
+effect = "Restores +30 Leadership and halts routing immediately for all squads inside Mycelium zones."
+
+[sub_resource type="Resource" id="a3"]
+script = ExtResource("skill")
+title = "Cataclysmic Shedding"
+focus = 60
+cooldown = 90
+effect = "Detonates every accumulated Brittle stack on the boss simultaneously—converting slow debuff setup into one massive True-Damage Core Shockwave and spawning temporary distraction tendrils."
+
+[resource]
+script = ExtResource("hero")
+title = "Matriarch Syla, the Spore-Weaver"
+faction = "Verdant Choir"
+essence = "Ichor Spores"
+aura = "Passive Aura (Living Canopy): Expands Mycelium turf beneath her continuously; allied troops on turf gain Immune to Terror and +0.8% HP/s regen."
+abilities = Array[ExtResource("skill")]([SubResource("a0"), SubResource("a1"), SubResource("a2"), SubResource("a3")])

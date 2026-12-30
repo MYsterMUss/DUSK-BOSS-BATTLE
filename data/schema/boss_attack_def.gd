@@ -33,3 +33,10 @@ enum Aim { SELF, TARGET }
 @export var knockback := 7.0
 ## Soldiers that must be in the area before the boss bothers.
 @export var worth := 12
+
+@export_group("Tactics")
+@export_range(1, 3) var first_phase := 1
+@export var warning := ""
+## A ram hits the entire lane at once. A beam travels along it.
+@export var sweep := true
+@export var projectile := false

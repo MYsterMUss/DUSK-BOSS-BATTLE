@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HeroDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/hero_def.gd" id="hero"]
+[ext_resource type="Script" path="res://data/schema/hero_ability.gd" id="skill"]
+
+[sub_resource type="Resource" id="a0"]
+script = ExtResource("skill")
+title = "Grapple-Anchor Volley"
+focus = 20
+cooldown = 22
+effect = "Fires twin steel cables tethering a boss limb or Worm segment to the ground/nearby boulder, reducing its move & turn speed by 50% for 6s."
+
+[sub_resource type="Resource" id="a1"]
+script = ExtResource("skill")
+title = "Overpressure Barrage"
+focus = 25
+cooldown = 20
+effect = "Fires 4 superheated mortar shells shredding flat -25 Armor from the targeted part permanently."
+
+[sub_resource type="Resource" id="a2"]
+script = ExtResource("skill")
+title = "Emergency Vent"
+focus = 15
+cooldown = 18
+effect = "Blasts knockback steam clearing surrounding stun/pin effects and bracing nearby infantry to max mass instantly."
+
+[sub_resource type="Resource" id="a3"]
+script = ExtResource("skill")
+title = "Molten Pile-Driver"
+focus = 55
+cooldown = 75
+effect = "Vance charges and slams a hydraulic thermal lance directly into an enemy limb or exposed core—inflicting massive Posture spike damage (often forcing an instant solo stagger!)."
+
+[resource]
+script = ExtResource("hero")
+title = "Master Artificer Korrigan Vance"
+faction = "Ironbound Guilds"
+essence = "Brass Slag"
+aura = "Passive Aura (Field-Forge Doctrine): Restores 1 ammo every 15s and repairs 1.5% HP/s to allied war machines & walkers within 35m."
+abilities = Array[ExtResource("skill")]([SubResource("a0"), SubResource("a1"), SubResource("a2"), SubResource("a3")])

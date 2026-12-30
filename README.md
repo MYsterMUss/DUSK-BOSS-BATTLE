@@ -1,17 +1,27 @@
-# Boss battle RTS
+# Dusk · Astral Spire
+
+This branch preserves the five-floor Astral Spire version. The main game lives on [`main`](https://github.com/MYsterMUss/DUSK-BOSS-BATTLE/tree/main).
+
+Start on **The Astral Spire** and choose **Enter floor 1**. Clear four groups of sentries and choose one of three relics after each victory. Your army returns at full strength on each floor. Take your four relics into the final battle against the Bastion, Trilith or Orrery. Defeat ends the run. Progress lasts for the current session.
+
+Choose **The Great Hunt** for the campaign or **Classic skirmish** for a single fight. You can return to the map before starting a battle.
 
 Regiments against one giant boss, in Godot 4.7. You command formations, not single soldiers.
 
 ![The beam of the Trilith burns along a marked lane behind the regiments](docs/battle.jpg)
 
-**Milestone 1 of 5**: one playable battle against the Trilith, a stone gate that walks. The plan and the inside are in [ARCHITECTURE.md](ARCHITECTURE.md).
+**The Great Hunt** adds a 12-node campaign to the original Trilith skirmish. See [campaign rules](docs/hunt.md) and the [original architecture](ARCHITECTURE.md).
 
 ## Start
 
 Import `project.godot` in Godot 4.7 or newer and press F5. It uses the Forward+ renderer, so it needs a computer with Vulkan,
 Direct3D 12 or Metal. It does not run in a browser or on a phone.
 
+In **The Great Hunt**, choose **White Spire** to ground the Orrery, **Desert Canyon** to intercept the Bastion, or **Grassy River** for the Trilith. See the [titan field guide](docs/titans.md) for parts, phases and warning times. **Hero archive** lists all four hero kits. **Classic skirmish** opens the original fight.
+
 ## How to play
+
+Click an ability and then its target, or right-click to cancel. For keyboard controls, aim with the mouse and press `Z` to mark a part, `X` to cast Meridian Dome, `C` to extend a stagger or `V` to shatter a weakened plate or shield. Select spears and press `F` to brace. Press `Tab` to inspect the boss and click an exposed row to attack it.
 
 | | |
 |---|---|
@@ -22,26 +32,26 @@ Direct3D 12 or Metal. It does not run in a browser or on a phone.
 | Attack a part | Click a ring on the boss, or right-click the stone |
 | Stop | `H` |
 | Tactical pause | `Space`. Orders still count |
-| Speed | `Tab`: 0.5x, 1x, 2x |
+| Speed | Use the speed buttons. In classic skirmish, `Tab` cycles speeds |
 | Camera | `W` `A` `S` `D` or the edge of the window, wheel, `Q` and `E`. Close is low, far is steep |
 
 Before you start the battle, regiments stand at once where you put them.
 
-**How to win**: pin the legs with spears. Crack the chest with ballistas and archers, because arrows alone bounce off. Leave the red
+**Against the Trilith**, pin the legs with spears. Crack the chest with ballistas and archers, because arrows alone bounce off. Leave the red
 ground before the blow lands. Whenever a part breaks the giant goes down for 5 seconds: send swords and spears at the core.
 
 ![Drawing a front line](docs/orders.jpg)
 
 ## Change it
 
-Every number is in `data/`. Open a `.tres` file in the inspector and press F5.
+Edit part stats, movement speeds and attack timings in the `.tres` files under `data/`. Press F5 to play.
 
 - **A regiment**: copy a file in `data/regiments/`, then add it to `data/battles/meadow_trilith.tres`
 - **The boss**: `data/bosses/trilith/`. Its body is `bosses/trilith/trilith.tscn`, and blocks can be moved in the editor
 - **Check the balance** without playing. This prints how 3 battles end:
 
 ```sh
-godot --headless --path boss_rts -s tests/tune.gd -- STEADY 1 3
+godot --headless --path . -s tests/tune.gd -- STEADY 1 3
 ```
 
 With today's numbers a simulated player who follows the advice above won 6 of 6 battles, in 3.5 to 4 minutes. Sending everybody at once, or doing
@@ -50,8 +60,8 @@ nothing, lost 3 of 3 each. These are simulated players, not people.
 ## Tests
 
 ```sh
-godot --headless --path boss_rts --import
-godot --headless --path boss_rts -s tests/run.gd
+godot --headless --path . --import
+godot --headless --path . -s tests/run.gd
 ```
 
 The first line is needed once. Add `-- orders` to the second to run only `test_orders.gd`. Tested in Godot 4.7.2 on Linux, with a software driver.

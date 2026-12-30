@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="BossDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_def.gd" id="def"]
+[ext_resource type="PackedScene" path="res://bosses/bastion/bastion.tscn" id="scene"]
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="pd"]
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="ad"]
+
+[sub_resource type="Resource" id="FACE"]
+script = ExtResource("pd")
+id = &"FACE"
+title = "Shutter"
+kind = 0
+hp = 16000
+armor = 82
+advice = "Front hits deal 10% damage. Destroy the shutter to disable the ram."
+melee = 0
+vital = false
+foot_radius = 3.0
+stagger_at = PackedFloat32Array()
+
+[sub_resource type="Resource" id="MORTARS"]
+script = ExtResource("pd")
+id = &"MORTARS"
+title = "Mortars"
+kind = 1
+hp = 12000
+armor = 36
+advice = "Use high arcs to silence the roof batteries. Melee cannot reach them."
+melee = 2
+vital = false
+foot_radius = 3.0
+stagger_at = PackedFloat32Array()
+
+[sub_resource type="Resource" id="SKIDS"]
+script = ExtResource("pd")
+id = &"SKIDS"
+title = "Skids"
+kind = 3
+hp = 16000
+armor = 40
+advice = "Hit the skids from the side to slow the advance. Brace spears in its path."
+melee = 0
+vital = false
+foot_radius = 3.0
+carries = true
+stagger_at = PackedFloat32Array(0.0)
+
+[sub_resource type="Resource" id="CORE"]
+script = ExtResource("pd")
+id = &"CORE"
+title = "Rear kiln"
+kind = 2
+hp = 110000
+armor = 20
+advice = "Flank behind the skids. Rear hits deal triple damage. Mortars bypass the face."
+melee = 0
+vital = true
+foot_radius = 4.0
+stagger_at = PackedFloat32Array()
+
+[sub_resource type="Resource" id="shell"]
+script = ExtResource("ad")
+id = &"shell"
+first_phase = 1
+cooldown = 7
+windup = 2.2
+damage = 185
+knockback = 7
+radius = 9
+max_range = 120
+warning = "Counter-mortar! Move out of the circle or cast Dome."
+worth = 4
+projectile = true
+needs_part = &"MORTARS"
+
+[sub_resource type="Resource" id="ram"]
+script = ExtResource("ad")
+id = &"ram"
+first_phase = 2
+cooldown = 6
+windup = 1.6
+damage = 215
+knockback = 13
+radius = 0
+max_range = 18
+warning = "Battering ram! Step out of the striped lane."
+worth = 4
+shape = 1
+aim = 0
+sweep = false
+width = 18
+length = 16
+needs_part = &"FACE"
+
+[sub_resource type="Resource" id="vent"]
+script = ExtResource("ad")
+id = &"vent"
+first_phase = 3
+cooldown = 5
+windup = 1.25
+damage = 126
+knockback = 9
+radius = 13
+max_range = 0
+warning = "Kiln vent! Pull your flankers out of the ring."
+worth = 4
+aim = 0
+
+[resource]
+script = ExtResource("def")
+id = &"bastion"
+title = "The Bastion"
+pips = 3
+scene = ExtResource("scene")
+parts = Array[ExtResource("pd")]([SubResource("FACE"), SubResource("MORTARS"), SubResource("SKIDS"), SubResource("CORE")])
+attacks = Array[ExtResource("ad")]([SubResource("shell"), SubResource("ram"), SubResource("vent")])
+phase_names = PackedStringArray("March", "Breach", "Overdrive")
+tactics = "Brace in its path. Sweep behind the kiln before the Keep falls."
+stagger_seconds = 4.0
+stagger_damage = 1.65
+walk_speed = 1.48
+lame_speed = 0.42
+turn_speed = 0.0
