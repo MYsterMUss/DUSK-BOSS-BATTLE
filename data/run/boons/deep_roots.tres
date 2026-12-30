@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"deep_roots"
+title = "Deep roots"
+text = "Braced regiments stand firmer and give 50% more of a blow back."
+roles = Array[int]([1, 0])
+multiply = Dictionary[StringName, float]({&"brace_multiplier": 1.25})
+rules_multiply = Dictionary[StringName, float]({&"brace_reflect": 1.5})
+most = 2

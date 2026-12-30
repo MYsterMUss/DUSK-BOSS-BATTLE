@@ -32,6 +32,8 @@ var middle := Vector2.ZERO
 var spread := 0.0
 ## Friends stand in the line of fire of every machine.
 var is_blocked := false
+## Men (or machines) who left the field alive.
+var ran_off := 0
 var selected := false: set = set_selected
 var hovered := false: set = set_hovered
 
@@ -67,6 +69,13 @@ func setup(d: RegimentDef, where: Placement, b: Battle) -> void:
 
 func count() -> int:
 	return soldiers.alive()
+
+
+## Men who are still on their feet, or who ran off the field. The dead of this very moment may still be in the ranks.
+func survivors() -> int:
+	var n := ran_off
+	for i in soldiers.ranks: if soldiers.hp[i] > 0.0: n += 1
+	return n
 
 
 func is_alive() -> bool:
@@ -169,7 +178,7 @@ func _process(_delta: float) -> void:
 func suffer(area: StrikeArea, damage: float, knockback: float, now: float, attack_def: BossAttackDef = null, part: BossPart = null) -> int:
 	if not is_alive() or not area.reaches(middle, spread + 2.0): return 0
 	var rules := battle.def.rules
-	var beam := attack_def != null and attack_def.shape == BossAttackDef.Shape.LANE
+	var beam := attack_def != null and attack_def.is_beam()
 	var armor := def.armor
 	var flank := false
 	if attack_def or part:
@@ -273,6 +282,7 @@ func _run() -> void:
 
 
 func _leave() -> void:
+	ran_off += count()
 	battle.fled += count() if def.crew == 0 else 0
 	for i in soldiers.ranks: soldiers.vanish(i)
 	soldiers.ranks.clear()

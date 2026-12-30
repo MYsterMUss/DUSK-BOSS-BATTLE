@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BossPartDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"SHELL"
+title = "Stones"
+kind = 0
+hp = 42000.0
+armor = 60.0
+melee = 0
+foot_radius = 4.2
+posture = 9000.0
+advice = "Loose stones around the core. Everybody can reach them."

@@ -52,7 +52,7 @@ func _ready() -> void:
 		var b := speeds.get_child(i + 1) as Button
 		b.pressed.connect(func() -> void: if battle.started: battle.clock.set_speed(BattleClock.SPEEDS[i]))
 	start.pressed.connect(battle.begin)
-	(%Again as Button).pressed.connect(func() -> void: get_tree().reload_current_scene())
+	(%Again as Button).pressed.connect(_go_on)
 	battle.said.connect(say)
 	battle.began.connect(func() -> void: start.hide())
 	battle.ended.connect(_on_ended)
@@ -124,6 +124,11 @@ func _process(_delta: float) -> void:
 	hint.text = _advice()
 
 
+func _go_on() -> void:
+	if battle.left.has_connections(): battle.left.emit()
+	else: get_tree().reload_current_scene()
+
+
 func _advice() -> String:
 	if battle.pointed_part and not battle.over: return battle.pointed_part.def.advice
 	if commander.selected.is_empty(): return "Click a regiment, or drag a box around several."
@@ -143,6 +148,7 @@ func _show_speed() -> void:
 
 func _on_ended(won: bool) -> void:
 	await get_tree().create_timer(3.0, true, false, true).timeout
+	if battle.left.has_connections(): (%Again as Button).text = "Go on"
 	(%Result as Label).text = "%s has fallen" % battle.def.boss.title if won else "The army is broken"
 	(%Tally as Label).text = "%d soldiers walk home. It took %d:%02d." % [battle.soldiers_left(), int(battle.clock.now) / 60, int(battle.clock.now) % 60] if won else "%d percent of the core was left." % roundi(battle.boss.part(&"CORE").share() * 100.0)
 	end.show()

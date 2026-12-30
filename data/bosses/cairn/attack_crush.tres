@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossAttackDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"crush"
+shape = 0
+aim = 0
+radius = 9.5
+max_range = 9.5
+windup = 1.7
+active = 0.15
+recover = 1.0
+cooldown = 8.0
+damage = 120.0
+knockback = 9.0
+shock = 6.0
+worth = 15
+warning = "It jumps! Get out of the ring."

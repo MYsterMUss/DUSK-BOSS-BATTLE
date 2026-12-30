@@ -6,7 +6,8 @@ extends RefCounted
 ## marks, wedges charge while it is down. The standard stays close behind, and whoever wavers or is exhausted rests there.
 
 ## LINES plays like STEADY, but never changes a formation: it shows what the formations are worth.
-enum Style { PASSIVE, RUSH, STEADY, LINES }
+## SLOW plays like STEADY, but looks at the battle only every two seconds, like a person with a lot to watch.
+enum Style { PASSIVE, RUSH, STEADY, LINES, SLOW }
 
 var battle: Battle
 var commander: Commander
@@ -34,9 +35,9 @@ func think() -> void:
 	var boss := battle.boss
 	if style == Style.RUSH:
 		_next = INF
-		return commander.order_attack(battle.regiments, boss.part(&"CHEST"))
-	_next = now + 0.4 # nobody reacts faster
-	if style == Style.STEADY and not _formed: _form_up()
+		return commander.order_attack(battle.regiments, boss.default_part())
+	_next = now + (2.0 if style == Style.SLOW else 0.4) # nobody reacts faster
+	if style in [Style.STEADY, Style.SLOW] and not _formed: _form_up()
 	var danger := boss.area if boss.state in [Boss.State.WINDUP, Boss.State.STRIKE] else null
 	for r in battle.regiments:
 		if not r.obeys(): continue
@@ -51,8 +52,10 @@ func think() -> void:
 		elif danger == null: _away.erase(r)
 	var free: Array[Regiment] = battle.regiments.filter(func(r: Regiment) -> bool: return r.obeys() and not _away.has(r))
 	var core := boss.part(&"CORE")
-	var chest := boss.part(&"CHEST")
+	var chest := boss.guard_of(core)
 	var legs := boss.part(&"LEGS")
+	if legs == null: legs = chest
+	var arms := boss.part(&"ARMS")
 	for r in free:
 		if r.spirit.leadership < 32.0 or r.spirit.stamina < 18.0: _rests[r] = true
 		elif r.spirit.leadership > 55.0 and r.spirit.stamina > 60.0: _rests.erase(r)
@@ -64,8 +67,9 @@ func think() -> void:
 			continue
 		var want: BossPart
 		if r.def.is_ranged(): want = core if core.is_open() else chest
-		elif boss.is_down(): want = core if core.is_open() else chest
-		elif r.def.role == RegimentDef.Role.SPEAR: want = legs if not legs.is_broken() else boss.part(&"ARMS") if not boss.part(&"ARMS").is_broken() else null
+		elif boss.is_down() or core.is_open() and core.is_reachable(): want = core if core.is_open() else chest
+		elif r.def.role == RegimentDef.Role.SPEAR: want = legs if legs and not legs.is_broken() else arms if arms and not arms.is_broken() else null
+		elif chest and chest.is_reachable(): want = chest
 		if want == null: # swords wait out of reach for the next time it goes down
 			_hold_off(r, 14.0, 30.0)
 		elif r.target != want or r.order != Regiment.Order.ATTACK: commander.order_attack([r] as Array[Regiment], want)
@@ -92,3 +96,30 @@ func play(limit := 420.0, step := 1.0 / 30.0) -> float:
 		think()
 		battle.tick(step)
 	return battle.clock.now
+
+
+## One level of a run: choose a way, fight, take the rewards. Prefers normal fights, a camp when the army is worn, and new regiments.
+static func climb(tree: SceneTree, run: RunState, s: Style) -> String:
+	var ways := run.routes()
+	var way := ways[0]
+	if run.strength() < 0.7: for w in ways: if w.kind == RunState.Kind.CAMP: way = w
+	if run.strength() > 0.9 and ways.size() > 1 and ways[1].kind == RunState.Kind.ELITE: way = ways[1]
+	if way.kind == RunState.Kind.CAMP:
+		run.camp()
+		return "Camp"
+	var battle_: Battle = load("res://battle/battle.tscn").instantiate()
+	battle_.def = run.battle_def(way)
+	tree.root.add_child(battle_)
+	battle_.set_process(false)
+	var before := run.men()
+	var seconds := Captain.new(battle_, s).play()
+	run.after_battle(battle_, way)
+	battle_.free()
+	var took: Array[String] = []
+	while run.stage == RunState.Stage.REWARD:
+		var offers := run.rewards()
+		var best := offers[0]
+		if run.strength() < 0.6: for o in offers: if o.boon == null and o.recruit == null: best = o
+		took.append(best.title())
+		run.take(best)
+	return "%s %.0fs %d>%d%s" % [way.title(), seconds, before, run.men(), " +" + ", ".join(took) if took else ""]

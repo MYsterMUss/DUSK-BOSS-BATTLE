@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://run/run.gd" id="run"]
+[ext_resource type="Script" path="res://run/mountain.gd" id="mountain"]
+[ext_resource type="Resource" path="res://data/run/climb.tres" id="def"]
+[ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
+
+[node name="Run" type="Node"]
+script = ExtResource("run")
+def = ExtResource("def")
+
+[node name="Screen" type="CanvasLayer" parent="."]
+
+[node name="Back" type="ColorRect" parent="Screen"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.15, 0.11, 0.17, 1)
+theme = ExtResource("theme")
+
+[node name="Mountain" type="Control" parent="Screen/Back"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 376.0
+clip_contents = true
+script = ExtResource("mountain")
+
+[node name="Side" type="VBoxContainer" parent="Screen/Back"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 400.0
+offset_top = 22.0
+offset_right = -24.0
+offset_bottom = -16.0
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Screen/Back/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 52
+
+[node name="Line" type="Label" parent="Screen/Back/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="Choices" type="HBoxContainer" parent="Screen/Back/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Army" type="HFlowContainer" parent="Screen/Back/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Boons" type="Label" parent="Screen/Back/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+autowrap_mode = 3

@@ -49,6 +49,11 @@ func volley(from: PackedVector3Array, part: BossPart, limb: int, shooter: Regime
 	_flying.append(v)
 
 
+## One great stone, thrown by a boss. Only a picture: the boss does the harm.
+func hurl(from: Vector3, to: Vector3, leaves: float, lands: float) -> void:
+	write(Vector4(from.x, from.y, from.z, leaves), Vector4(to.x, to.y, to.z, lands), Vector4(from.distance_to(to) * 0.25 + 2.0, 2.0, 3.2, 0.0))
+
+
 ## Height of the arc as a share of the distance. The signs on the ground draw the same one.
 static func arc(def: RegimentDef) -> float:
 	return 0.02 if def.arc_type == RegimentDef.Arc.FLAT_LOS else 0.3 if def.role == RegimentDef.Role.ARC_ARTILLERY else 0.16

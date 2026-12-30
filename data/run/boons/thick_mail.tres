@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"thick_mail"
+title = "Thick mail"
+text = "Everybody has 14 more armour."
+add = Dictionary[StringName, float]({&"armor": 14.0})
+most = 2

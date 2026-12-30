@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BossAttackDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"stomp"
+shape = 0
+aim = 0
+needs_part = &"LEGS"
+radius = 11.5
+max_range = 11.5
+windup = 1.6
+active = 0.15
+recover = 0.9
+cooldown = 9.0
+damage = 105.0
+knockback = 8.0
+shock = 6.0
+worth = 20
+warning = "It rears up. Get out of the ring."

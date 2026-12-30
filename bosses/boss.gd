@@ -123,7 +123,7 @@ func tick(dt: float) -> void:
 	match state:
 		State.ADVANCE: _advance(dt)
 		State.WINDUP:
-			if attack.aim == BossAttackDef.Aim.TARGET: _turn_to(area.centre(), dt * 1.5)
+			if attack.aim == BossAttackDef.Aim.TARGET: _turn_to(area.b if attack.charges else area.centre(), dt * (4.0 if attack.charges else 1.5))
 			if state_time >= attack.windup:
 				_burn = 0.0
 				_go(State.STRIKE)
@@ -211,6 +211,9 @@ func _options(a: BossAttackDef) -> Array[StrikeArea]:
 		if not r.is_alive(): continue
 		var way := r.middle - flat
 		if way.length() < 0.5: continue
+		if a.charges:
+			if way.length() > a.min_range and way.length() < a.max_range: out.append(StrikeArea.lane(flat, battle.field.inside(flat + way.normalized() * a.length), a.width))
+			continue
 		if a.shape == BossAttackDef.Shape.CIRCLE:
 			if way.length() - r.spread < a.max_range:
 				out.append(StrikeArea.circle(flat + way.normalized() * clampf(way.length(), a.min_range, a.max_range), a.radius))
@@ -222,7 +225,8 @@ func _options(a: BossAttackDef) -> Array[StrikeArea]:
 
 func _burn_lane(dt: float) -> void:
 	beam_tip = area.a.lerp(area.b, progress())
-	_turn_to(beam_tip, dt)
+	if attack.charges: flat = beam_tip
+	else: _turn_to(beam_tip, dt)
 	_burn -= dt
 	if _burn > 0.0: return
 	_burn += 0.1

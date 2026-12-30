@@ -7,6 +7,8 @@ signal began
 signal ended(won: bool)
 ## One line for the player.
 signal said(text: String)
+## The player has read how it ended. In a run the climb goes on, a single battle starts again.
+signal left
 
 @export var def: BattleDef
 
@@ -94,7 +96,7 @@ func tick(dt: float) -> void:
 	for r in regiments: r.tick(dt, clock.now)
 	shots.tick(clock.now)
 	effects.tick(dt)
-	effects.show_beam(boss.rig.emitter(), field.on_ground(boss.beam_tip), boss.state == Boss.State.STRIKE and boss.attack.shape == BossAttackDef.Shape.LANE)
+	effects.show_beam(boss.rig.emitter(), field.on_ground(boss.beam_tip), boss.state == Boss.State.STRIKE and boss.attack.is_beam())
 	_show_marks()
 
 
@@ -114,9 +116,10 @@ func land_blow(area: StrikeArea, attack: BossAttackDef) -> void:
 
 
 func burn(area: StrikeArea, attack: BossAttackDef) -> void:
-	_hurt_all(area, attack.damage, attack.knockback, attack, null)
+	_hurt_all(area, attack.damage, attack.knockback, attack, boss.part(attack.needs_part) if attack.charges else null)
 	field.fell(area.centre(), area.radius + 0.5, effects)
 	effects.shake = maxf(effects.shake, 0.3)
+	if attack.charges: return effects.dust(area.centre(), area.radius, 8)
 	effects.burst(area.centre(), 1.4)
 	effects.sparks(field.on_ground(area.centre(), 0.6), 6, 16.0)
 
@@ -210,9 +213,8 @@ func place_around(me: Regiment) -> Vector2:
 # ---- turning points ----
 
 func windup_began(attack: BossAttackDef) -> void:
-	match attack.shape:
-		BossAttackDef.Shape.LANE: said.emit("Beam! Clear the marked lane.")
-		_: if attack.aim == BossAttackDef.Aim.SELF: said.emit("It raises a leg. Get out of the ring.")
+	if attack.warning: said.emit(attack.warning)
+	if attack.thrown: shots.hurl(boss.rig.emitter(), field.on_ground(boss.area.centre()), clock.now + attack.windup * 0.4, clock.now + attack.windup)
 
 
 func _on_part_broke(part: BossPart) -> void:

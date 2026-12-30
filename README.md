@@ -1,16 +1,37 @@
 # Boss battle RTS
 
-Regiments against one giant boss, in Godot 4.7. You command formations, not single soldiers.
+A roguelike of regiments against stone giants, in Godot 4.7. You command formations, not single soldiers. Climb six levels with one army.
+The final boss waits at the top.
 
 ![The beam of the Trilith burns along a marked lane behind the regiments](docs/battle.jpg)
 
-**Milestone 2 of 5**: one playable battle against the Trilith, a stone gate that walks, with courage, fatigue, five formations and two kinds of
-artillery. The plan and the inside are in [ARCHITECTURE.md](ARCHITECTURE.md).
+The inside is explained in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Start
 
 Import `project.godot` in Godot 4.7 or newer and press F5. It uses the Forward+ renderer, so it needs a computer with Vulkan,
 Direct3D 12 or Metal. It does not run in a browser or on a phone.
+
+## The climb
+
+![Choosing the way up on level 4](docs/climb.jpg)
+
+1. You start with five regiments. On each level you choose between two foes. An **elite** is harder and gives two rewards
+2. After a victory you take one of three things: a new regiment, reinforcements, or a **boon** that lasts for the whole climb
+3. **The dead stay dead.** A fifth of them is replaced after each level, and men who ran come back. A regiment without survivors is gone. The others gain experience
+4. From level 3 on every foe has a trait, for example Furious or Armoured. On level 4 you may rest in a camp instead
+5. On level 6 stands the Trilith. Win, and the climb is won. If the army breaks on any level, it is over and you start again with another way up
+
+The game saves after every step. If you close it during a fight, that fight starts again.
+
+| Foe | What it does | What helps |
+|---|---|---|
+| Cairn | Hops, jumps on you, throws stones | Everybody can reach its stones |
+| Dolmen | Charges down a lane, rears up, shakes the ground | A braced spear square, machines against the capstone |
+| Menhir | Beams from afar, pushes everybody away | Loose ranks, break both wards first |
+| **Trilith**, the final boss | Stomp, slam and beam | See below |
+
+![The Dolmen charges down its lane](docs/charge.jpg)
 
 ## How to play
 
@@ -29,7 +50,7 @@ Direct3D 12 or Metal. It does not run in a browser or on a phone.
 
 Before you start the battle, regiments stand at once where you put them.
 
-**How to win**: pin the legs with spear squares. Crack the chest with ballistas and trebuchets, because arrows bounce off. Leave the red
+**How to win against the Trilith**: pin the legs with spear squares. Crack the chest with ballistas and trebuchets, because arrows bounce off. Leave the red
 ground before the beam burns it. Whenever a part breaks or the core loses a third, the giant goes down for 5 seconds: send wedges of swords at the core.
 
 ![The formations: shieldwall, a braced square, loose ranks, a wedge, and a firing line of archers and ballistas](docs/formations.jpg)
@@ -59,14 +80,25 @@ Every number is in `data/`. Open a `.tres` file in the inspector and press F5.
 
 - **A regiment**: copy a file in `data/regiments/`, then add it to `data/battles/meadow_trilith.tres`
 - **A formation**: `data/formations/`. **Courage, fatigue, charge and brace**: `data/rules.tres`
-- **The boss**: `data/bosses/trilith/`. Its body is `bosses/trilith/trilith.tscn`, and blocks can be moved in the editor
+- **A foe**: `data/bosses/`. The bodies are in `bosses/`, and blocks can be moved in the editor
+- **The climb**: `data/run/climb.tres` has the levels, health, damage, healing and the first army. Boons and traits are files beside it
+- **One battle alone**: open `battle/battle.tscn` and press F6
 - **Check the balance** without playing. This prints how 3 battles end:
 
 ```sh
 godot --headless --path . -s tests/tune.gd -- STEADY 1 3
 ```
 
-With today's numbers a simulated player who follows the advice above (STEADY) won 6 of 6 battles, in 3.6 to 4.3 minutes. The same player without
+The same for whole climbs:
+
+```sh
+godot --headless --path . -s tests/climb.gd -- SLOW 1 3
+```
+
+A simulated player who reacts within half a second (STEADY) won 8 of 8 climbs. One who looks only every two seconds and never pauses (SLOW) won 2 of 16,
+and reached the final boss in 11 of them. An earlier test of a player who sends everybody at once (RUSH) never got beyond level 2. A fight takes about 1 to 4 minutes.
+
+In the single battle against the Trilith a simulated player who follows the advice above (STEADY) won 6 of 6 battles, in 3.6 to 4.3 minutes. The same player without
 formations (LINES) also won 6 of 6, but needed 5.2 to 5.8 minutes. Sending everybody at once (RUSH), or doing nothing (PASSIVE), lost 6 of 6 each. These are
 simulated players, not people.
 

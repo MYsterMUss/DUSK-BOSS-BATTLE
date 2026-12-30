@@ -17,7 +17,7 @@ void vertex() {
 	heavy = c.y;
 	if (t <= 0.0 || t >= 1.0) { POSITION = vec4(2.0, 2.0, 2.0, 1.0); }
 	else {
-		float tail = (c.y > 1.5 ? 1.2 : c.y > 0.5 ? 3.4 : 1.5) / max(distance(a.xyz, b.xyz), 0.1);
+		float tail = (c.y > 1.5 ? c.z : c.y > 0.5 ? 3.4 : 1.5) / max(distance(a.xyz, b.xyz), 0.1);
 		vec4 p = VIEW_MATRIX * vec4(on_way(a, b, c.x, max(0.0, t - tail)), 1.0), q = VIEW_MATRIX * vec4(on_way(a, b, c.x, t), 1.0);
 		vec2 way = normalize(q.xy - p.xy + vec2(0.0001));
 		float thin = max(c.z, -q.z * 1.5 / (PROJECTION_MATRIX[0][0] * VIEWPORT_SIZE.x)); // never thinner than a pixel

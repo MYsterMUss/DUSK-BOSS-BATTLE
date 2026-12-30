@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="RunDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/run_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/boss_def.gd" id="s_boss_def"]
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="s_regiment_def"]
+[ext_resource type="Script" path="res://data/schema/affix_def.gd" id="s_affix_def"]
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="s_boon_def"]
+[ext_resource type="Resource" path="res://data/regiments/spear_guard.tres" id="spear_guard"]
+[ext_resource type="Resource" path="res://data/regiments/swordsmen.tres" id="swordsmen"]
+[ext_resource type="Resource" path="res://data/regiments/skirmishers.tres" id="skirmishers"]
+[ext_resource type="Resource" path="res://data/regiments/ballista_battery.tres" id="ballista_battery"]
+[ext_resource type="Resource" path="res://data/regiments/trebuchet_battery.tres" id="trebuchet_battery"]
+[ext_resource type="Resource" path="res://data/regiments/standard_bearers.tres" id="standard_bearers"]
+[ext_resource type="Resource" path="res://data/bosses/cairn/cairn.tres" id="cairn"]
+[ext_resource type="Resource" path="res://data/bosses/dolmen/dolmen.tres" id="dolmen"]
+[ext_resource type="Resource" path="res://data/bosses/menhir/menhir.tres" id="menhir"]
+[ext_resource type="Resource" path="res://data/bosses/trilith/trilith.tres" id="trilith"]
+[ext_resource type="Resource" path="res://data/run/affixes/furious.tres" id="furious"]
+[ext_resource type="Resource" path="res://data/run/affixes/towering.tres" id="towering"]
+[ext_resource type="Resource" path="res://data/run/affixes/crushing.tres" id="crushing"]
+[ext_resource type="Resource" path="res://data/run/affixes/dreadful.tres" id="dreadful"]
+[ext_resource type="Resource" path="res://data/run/affixes/armoured.tres" id="armoured"]
+[ext_resource type="Resource" path="res://data/run/affixes/swift.tres" id="swift"]
+[ext_resource type="Resource" path="res://data/rules.tres" id="rules"]
+[ext_resource type="Resource" path="res://data/run/boons/keen_swords.tres" id="keen_swords"]
+[ext_resource type="Resource" path="res://data/run/boons/ash_spears.tres" id="ash_spears"]
+[ext_resource type="Resource" path="res://data/run/boons/needle_heads.tres" id="needle_heads"]
+[ext_resource type="Resource" path="res://data/run/boons/long_draw.tres" id="long_draw"]
+[ext_resource type="Resource" path="res://data/run/boons/greased_winches.tres" id="greased_winches"]
+[ext_resource type="Resource" path="res://data/run/boons/iron_shot.tres" id="iron_shot"]
+[ext_resource type="Resource" path="res://data/run/boons/steady_aim.tres" id="steady_aim"]
+[ext_resource type="Resource" path="res://data/run/boons/thick_mail.tres" id="thick_mail"]
+[ext_resource type="Resource" path="res://data/run/boons/marching_songs.tres" id="marching_songs"]
+[ext_resource type="Resource" path="res://data/run/boons/stout_hearts.tres" id="stout_hearts"]
+[ext_resource type="Resource" path="res://data/run/boons/great_banner.tres" id="great_banner"]
+[ext_resource type="Resource" path="res://data/run/boons/war_horns.tres" id="war_horns"]
+[ext_resource type="Resource" path="res://data/run/boons/deep_roots.tres" id="deep_roots"]
+[ext_resource type="Resource" path="res://data/run/boons/victory_cry.tres" id="victory_cry"]
+[ext_resource type="Resource" path="res://data/run/boons/field_surgeons.tres" id="field_surgeons"]
+
+[resource]
+script = ExtResource("def")
+health = PackedFloat32Array(0.75, 0.9, 1.15, 1.45, 1.75, 1.25)
+damage = PackedFloat32Array(1.1, 1.5, 2.0, 2.5, 3.0, 2.1)
+lands = Array[String](["meadow", "meadow", "dunes", "dunes", "snow", "snow"])
+foes = Array[ExtResource("s_boss_def")]([ExtResource("cairn"), ExtResource("dolmen"), ExtResource("menhir")])
+final_boss = ExtResource("trilith")
+affixes = Array[ExtResource("s_affix_def")]([ExtResource("furious"), ExtResource("towering"), ExtResource("crushing"), ExtResource("dreadful"), ExtResource("armoured"), ExtResource("swift")])
+affix_from = 3
+elite_health = 1.25
+picks = 1
+elite_picks = 2
+camp_levels = PackedInt32Array(4)
+start = Array[ExtResource("s_regiment_def")]([ExtResource("spear_guard"), ExtResource("swordsmen"), ExtResource("skirmishers"), ExtResource("ballista_battery"), ExtResource("standard_bearers")])
+recruits = Array[ExtResource("s_regiment_def")]([ExtResource("spear_guard"), ExtResource("swordsmen"), ExtResource("skirmishers"), ExtResource("ballista_battery"), ExtResource("trebuchet_battery")])
+most_regiments = 10
+rules = ExtResource("rules")
+boons = Array[ExtResource("s_boon_def")]([ExtResource("keen_swords"), ExtResource("ash_spears"), ExtResource("needle_heads"), ExtResource("long_draw"), ExtResource("greased_winches"), ExtResource("iron_shot"), ExtResource("steady_aim"), ExtResource("thick_mail"), ExtResource("marching_songs"), ExtResource("stout_hearts"), ExtResource("great_banner"), ExtResource("war_horns"), ExtResource("deep_roots"), ExtResource("victory_cry"), ExtResource("field_surgeons")])
+heal = 0.2
+camp_heal = 0.8
+refill_below = 0.85
+veteran_attack = 0.05
+veteran_defense = 3.0
+veteran_leadership = 1.5
+most_experience = 9
+refill_heal = 0.6

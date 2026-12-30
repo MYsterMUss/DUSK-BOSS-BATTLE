@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BossDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boss_def.gd" id="def"]
+[ext_resource type="PackedScene" path="res://bosses/cairn/cairn.tscn" id="scene"]
+[ext_resource type="Script" path="res://data/schema/boss_part_def.gd" id="pd"]
+[ext_resource type="Script" path="res://data/schema/boss_attack_def.gd" id="ad"]
+[ext_resource type="Resource" path="res://data/bosses/cairn/part_shell.tres" id="p_shell"]
+[ext_resource type="Resource" path="res://data/bosses/cairn/part_core.tres" id="p_core"]
+[ext_resource type="Resource" path="res://data/bosses/cairn/attack_crush.tres" id="a_crush"]
+[ext_resource type="Resource" path="res://data/bosses/cairn/attack_hurl.tres" id="a_hurl"]
+
+[resource]
+script = ExtResource("def")
+id = &"cairn"
+title = "The Cairn"
+epithet = "A heap of stones that hops"
+pips = 1
+scene = ExtResource("scene")
+parts = Array[ExtResource("pd")]([ExtResource("p_shell"), ExtResource("p_core")])
+attacks = Array[ExtResource("ad")]([ExtResource("a_crush"), ExtResource("a_hurl")])
+walk_speed = 4.2
+lame_speed = 1.0
+turn_speed = 1.0
+keep_distance = 7.0
+footfall_radius = 4.0
+footfall_damage = 55.0
+terror = 0.8
+terror_radius = 30.0
+stagger_seconds = 5.0
+stagger_damage = 2.0

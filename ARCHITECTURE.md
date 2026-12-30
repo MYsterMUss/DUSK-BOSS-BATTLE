@@ -1,14 +1,15 @@
 # Architecture
 
-How the project is built, and where the next milestones attach. State: milestone 2 of 5.
+How the project is built, and where the next milestones attach. State: milestone 2 of 5, and the run (the climb), which takes the place of the campaign in milestone 5.
 
 ## Folders
 
 ```
 ./
-  battle/     battle.tscn is the main scene. battle.gd holds the rules, battle_clock.gd pause and speed, strike_area.gd the ground a blow covers
+  battle/     battle.tscn is one fight. battle.gd holds the rules, battle_clock.gd pause and speed, strike_area.gd the ground a blow covers
+  run/        run.tscn is the main scene: run.gd (screens, save), run_state.gd (army, levels, rewards), mountain.gd (the picture of the way up)
   regiments/  regiment.gd (orders, fighting), spirit.gd (courage, stamina), soldiers.gd (the numbers), placement.gd (where a formation stands), regiment_view.gd (drawing)
-  bosses/     boss.gd (state machine), boss_part.gd, boss_rig.gd (base for movement), stone_block.gd, trilith/ (scene and rig of one boss)
+  bosses/     boss.gd (state machine), boss_part.gd, boss_rig.gd (base for movement), stone_block.gd, trilith/, cairn/, dolmen/, menhir/ (scene and rig of each)
   command/    commander.gd (mouse, keys, orders), camera_rig.gd
   field/      battlefield.gd (height, river, paths, trees, all from a seed)
   effects/    gpu_ring.gd (many short-lived things), shots.gd, effects.gd (dust, lamps, beam, rubble)
@@ -65,9 +66,26 @@ them once. The shader works out where he is in every frame, and `Soldiers.at()` 
 | `BossDef` | scene, parts, attacks, movement, terror, stagger | M1, terror M2 |
 | `BossPartDef` | health, armour, posture (M2), what guards it, who can reach it, when it cracks, when the boss goes down | M1 |
 | `BossAttackDef` | circle or lane, size, range, warning time, harm, shock to leadership (M2), the part it needs | M1 |
+| `RunDef`, `BoonDef`, `AffixDef` | the climb: `data/run/` | the run |
 | `BattleDef` | land, seed, boss, army, rules, deployment line | M1 |
 
 `problems()` of `RegimentDef`, `FormationDef`, `RulesDef` and `BossDef` says what is wrong with a file. The tests call them for every file.
+
+## The run
+
+`RunState` is one climb without any screen, so tests and `tests/climb.gd` play whole runs. `Run` only shows it.
+
+```
+ROUTE ─ fight() ─> Battle ─ ended ─> after_battle() ─> REWARD ─ take() ─> ROUTE, one level up
+   └─ camp() ─> one level up              ├─ the last level was won ─> WON
+                                          └─ lost ─> LOST
+```
+
+- `battle_def()` builds a `BattleDef` from copies. The files in `data/` are never changed: scaling, traits, boons and experience go into the copies
+- A regiment keeps its place in `BattleDef.army`, so `after_battle()` reads the survivors by number
+- All chance comes from the seed, the level and a word (`_dice`). Nothing about it is saved, and loading does not change what is offered
+- `Battle.left` tells the run that the player has read the result. Without a listener the battle starts again, so it also works alone
+- A new foe: a scene, a rig and files as below, then add it to `foes` in `data/run/climb.tres`. Its last part must be called `CORE`
 
 ## Spirit
 
@@ -107,7 +125,7 @@ WAIT ─ battle starts ─> ADVANCE ─ enough soldiers in reach ─> WINDUP ─
                            any state ─ the last vital part breaks ─> DEAD
 ```
 
-`Boss` knows only rules. It takes the attack that would hit most soldiers. The area is fixed when the warning starts, and the same
+An attack can also `charge` (the boss runs down the lane itself) or be `thrown` (a stone flies there). `Boss` knows only rules. It takes the attack that would hit most soldiers. The area is fixed when the warning starts, and the same
 `StrikeArea` draws the warning and does the harm. `BossRig` only shows the state, so a new boss is a scene, a rig and `.tres` files.
 
 A part goes from INTACT to CRACKED (less armour) to SHATTERED (its blocks fall off, except those marked `core_piece`).
@@ -146,4 +164,4 @@ The 3D picture is about 360 pixels high (`scaling_3d_mode` nearest). The HUD sta
 |---|---|
 | **M3** Strider, Worm, terrain | Two folders beside `bosses/trilith/`. New shapes in `StrikeArea` for walls and coils. Zones read from `Battlefield` |
 | **M4** Portal, buildings, keep, scorch, hitstop | A phase before `Battle.begin()`. A second loss condition in `_finish()`. A damage picture read by `land.gdshader`. Hitstop in `BattleClock` |
-| **M5** Map, experience, upgrades, trailer | A scene that writes a `BattleDef` and starts `battle.tscn` with it |
+| **M5** Trailer | The map, experience and upgrades are in `run/` now. A trailer can script `Commander.order_*` in `battle.tscn` |

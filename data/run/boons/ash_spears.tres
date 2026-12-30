@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BoonDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/boon_def.gd" id="def"]
+
+[resource]
+script = ExtResource("def")
+id = &"ash_spears"
+title = "Ash spears"
+text = "Spears hit 25% harder and reach further."
+roles = Array[int]([1])
+multiply = Dictionary[StringName, float]({&"anti_large_bonus": 1.25, &"melee_attack": 1.25})
+add = Dictionary[StringName, float]({&"melee_reach": 0.6})
+most = 2

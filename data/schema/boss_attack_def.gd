@@ -11,6 +11,13 @@ enum Aim { SELF, TARGET }
 ## The attack is lost when this part breaks. Empty: never.
 @export var needs_part: StringName
 
+## Lanes only: the boss runs down the lane itself instead of burning it with a beam.
+@export var charges := false
+## Circles only: a stone flies there and lands with the blow.
+@export var thrown := false
+## What the player reads when the warning starts. Empty: nothing.
+@export var warning := ""
+
 @export_group("Area")
 @export var radius := 8.0
 ## Only for lanes: how far the beam runs along the ground, and how wide it burns.
@@ -35,3 +42,7 @@ enum Aim { SELF, TARGET }
 @export var shock := 6.0
 ## Soldiers that must be in the area before the boss bothers.
 @export var worth := 12
+
+
+func is_beam() -> bool:
+	return shape == Shape.LANE and not charges
