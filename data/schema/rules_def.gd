@@ -74,6 +74,18 @@ extends Resource
 ## few men instead of scratching everybody.
 @export_range(0.01, 1.0) var arrows_through := 0.05
 
+@export_group("Enemy commander")
+## Seconds between two thoughts.
+@export var enemy_thinks := 1.0
+## How far its line goes forward at once.
+@export var enemy_step := 14.0
+## From this distance on each regiment attacks on its own.
+@export var enemy_engage := 24.0
+## So near may riders come before spears turn to them.
+@export var enemy_sees_riders := 28.0
+## How far its riders keep to the side on their way around.
+@export var enemy_wing := 30.0
+
 @export_group("Commands")
 ## Resolve at the start, for each second of battle, and for each part that breaks. The commands of the standard cost it.
 @export var resolve_start := 40.0
@@ -88,5 +100,6 @@ func problems() -> PackedStringArray:
 	if fatigue_steps.size() != 4 or fatigue_speed.size() != 5 or fatigue_reload.size() != 5 or fatigue_defense.size() != 5: out.append("fatigue needs 4 steps and 5 values")
 	if courage_steps.size() == 3 and rally_at <= courage_steps[2]: out.append("a regiment would run again at once after it rallies")
 	if melee_on_men <= 0.0 or melee_gap <= 0.0 or brace_on_men <= 0.0 or missiles_on_men <= 0.0 or machines_on_men <= 0.0 or arrows_through <= 0.0: out.append("men against men: every number must be above zero")
+	if enemy_thinks <= 0.0 or enemy_step <= 0.0 or enemy_engage <= 0.0: out.append("the enemy commander would never come")
 	for p in powers: if p == null or not p.problems().is_empty(): out.append("a command is incomplete")
 	return out

@@ -61,7 +61,9 @@ func skirmish(mine: Array, theirs: Array, gap := 40.0) -> Battle:
 	def.army = Row.of(mine).line_up(0, Vector2(0, gap * 0.5))
 	def.enemy = Row.of(theirs)
 	def.enemy_at = Vector2(0, -gap * 0.5)
-	return _battle_of(def)
+	var b := _battle_of(def)
+	b.enemy_commander = null
+	return b
 
 
 func _battle_of(def: BattleDef) -> Battle:

@@ -30,6 +30,8 @@ var regiments: Array[Regiment] = []
 var enemies: Array[Regiment] = []
 ## Regiments that broke once already. A second time gives nobody heart, or one that comes back could be milked.
 var _broken: Array[Regiment] = []
+## Leads them. Null against a boss.
+var enemy_commander: EnemyCommander
 var boss: Boss
 var powers: Powers
 var to_sun := Vector3.UP
@@ -60,6 +62,7 @@ func _ready() -> void:
 	if def.boss: _bring_boss()
 	for place in def.army: _bring_regiment(place, false)
 	if def.enemy: for place in def.enemy.line_up(def.enemy_size, def.enemy_at): _bring_regiment(place, true)
+	if def.enemy: enemy_commander = EnemyCommander.new(self)
 	powers = Powers.new(self, def.rules.powers)
 	if boss: boss.tick(0.0)
 
@@ -119,6 +122,7 @@ func tick(dt: float) -> void:
 	clock.advance(dt)
 	powers.tick(dt)
 	if boss: boss.tick(dt)
+	if enemy_commander and fighting(): enemy_commander.tick(dt)
 	for r in regiments: r.tick(dt, clock.now)
 	for r in enemies: r.tick(dt, clock.now)
 	shots.tick(clock.now)
