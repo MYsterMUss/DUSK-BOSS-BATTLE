@@ -155,4 +155,5 @@ The first line is needed once. Add `-- orders` to the second to run only `test_o
 `node tools/make_art.mjs <folder of gergasi>` draws the soldiers and copies plants, colours and noise from the game Gergasi, which is in the repository
 `asset-naker`. The result is in `art/`, so you only need it after a change.
 `node tools/make_heroes.mjs` draws the heroes, large and small. It needs nothing else.
+`node tools/paint_spire.mjs` paints the picture of the climb, `ui/spire.png`. It needs nothing else.
 The font is [Jersey 15](https://github.com/scfried/soft-type-jersey), under the SIL Open Font License (`ui/OFL.txt`).

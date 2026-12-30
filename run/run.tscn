@@ -2,11 +2,10 @@
 
 [ext_resource type="Script" path="res://run/run.gd" id="run"]
 [ext_resource type="Script" path="res://run/way_up.gd" id="way"]
+[ext_resource type="Script" path="res://run/backdrop.gd" id="backdrop"]
 [ext_resource type="Resource" path="res://data/run/climb.tres" id="def"]
 [ext_resource type="Resource" path="res://data/battles/meadow_trilith.tres" id="single"]
 [ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
-[ext_resource type="Material" path="res://art/dusk_sky.tres" id="sky"]
-[ext_resource type="Material" path="res://art/dusk_front.tres" id="front"]
 
 [node name="Run" type="Node"]
 script = ExtResource("run")
@@ -15,172 +14,147 @@ single = ExtResource("single")
 
 [node name="Screen" type="CanvasLayer" parent="."]
 
-[node name="Back" type="Control" parent="Screen"]
-layout_mode = 3
+[node name="Back" type="ColorRect" parent="Screen" node_paths=PackedStringArray("frame")]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme = ExtResource("theme")
+script = ExtResource("backdrop")
+frame = NodePath("Frame")
 
-[node name="WayUp" type="Control" parent="Screen/Back"]
-unique_name_in_owner = true
-clip_contents = true
-texture_filter = 1
+[node name="Frame" type="Control" parent="Screen/Back"]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -600.0
+offset_top = -340.0
+offset_right = 600.0
+offset_bottom = 340.0
+mouse_filter = 2
+
+[node name="Line" type="Label" parent="Screen/Back/Frame"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 88.0
+offset_right = 640.0
+offset_bottom = 22.0
+theme_override_colors/font_color = Color(1, 0.812, 0.482, 1)
+theme_override_font_sizes/font_size = 19
+
+[node name="Title" type="Label" parent="Screen/Back/Frame"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 85.0
+offset_top = 14.0
+offset_right = 640.0
+offset_bottom = 70.0
+theme_override_font_sizes/font_size = 54
+vertical_alignment = 1
+
+[node name="Facts" type="HBoxContainer" parent="Screen/Back/Frame"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 660.0
+offset_top = 6.0
+offset_right = 1200.0
+offset_bottom = 70.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="WayUp" type="Control" parent="Screen/Back/Frame"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 0
+offset_top = 92.0
+offset_right = 704.0
+offset_bottom = 572.0
+mouse_filter = 2
 script = ExtResource("way")
 
-[node name="Sky" type="ColorRect" parent="Screen/Back/WayUp"]
-material = ExtResource("sky")
+[node name="Stage" type="Control" parent="Screen/Back/Frame/WayUp"]
 layout_mode = 0
-mouse_filter = 2
+offset_right = 704.0
+offset_bottom = 480.0
 
-[node name="Stage" type="Control" parent="Screen/Back/WayUp"]
-layout_mode = 0
-
-[node name="Front" type="ColorRect" parent="Screen/Back/WayUp"]
-material = ExtResource("front")
-layout_mode = 0
-mouse_filter = 2
-
-[node name="Dim" type="ColorRect" parent="Screen/Back"]
+[node name="Leader" type="PanelContainer" parent="Screen/Back/Frame"]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.047, 0.035, 0.09, 0.74)
-
-[node name="Heroes" type="HBoxContainer" parent="Screen/Back"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 112.0
-offset_right = -20.0
-offset_bottom = -20.0
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 12
-
-[node name="Leader" type="PanelContainer" parent="Screen/Back"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-offset_left = 30.0
-offset_top = 122.0
-offset_right = 250.0
-offset_bottom = 206.0
+layout_mode = 0
+offset_left = 516.0
+offset_top = 486.0
+offset_right = 694.0
+offset_bottom = 562.0
 mouse_filter = 2
 
-[node name="Row" type="HBoxContainer" parent="Screen/Back/Leader"]
+[node name="Row" type="HBoxContainer" parent="Screen/Back/Frame/Leader"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="Face" type="TextureRect" parent="Screen/Back/Leader/Row"]
+[node name="Face" type="TextureRect" parent="Screen/Back/Frame/Leader/Row"]
 unique_name_in_owner = true
 texture_filter = 1
-custom_minimum_size = Vector2(76, 76)
+custom_minimum_size = Vector2(60, 60)
 layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Names" type="VBoxContainer" parent="Screen/Back/Leader/Row"]
+[node name="Names" type="VBoxContainer" parent="Screen/Back/Frame/Leader/Row"]
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_constants/separation = -4
 
-[node name="LeaderName" type="Label" parent="Screen/Back/Leader/Row/Names"]
+[node name="LeaderName" type="Label" parent="Screen/Back/Frame/Leader/Row/Names"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 
-[node name="LeaderOf" type="Label" parent="Screen/Back/Leader/Row/Names"]
+[node name="LeaderOf" type="Label" parent="Screen/Back/Frame/Leader/Row/Names"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.722, 0.302, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 0.812, 0.482, 1)
+theme_override_font_sizes/font_size = 17
 
-[node name="Head" type="VBoxContainer" parent="Screen/Back"]
-layout_mode = 1
-offset_left = 30.0
-offset_top = 14.0
-offset_right = 700.0
-offset_bottom = 130.0
+[node name="Choices" type="VBoxContainer" parent="Screen/Back/Frame"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 722.0
+offset_top = 91.0
+offset_right = 1200.0
+offset_bottom = 573.0
 mouse_filter = 2
-theme_override_constants/separation = -6
+theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Screen/Back/Head"]
+[node name="Heroes" type="HBoxContainer" parent="Screen/Back/Frame"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_outline_color = Color(0.043, 0.035, 0.11, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 60
-
-[node name="Line" type="Label" parent="Screen/Back/Head"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.8, 0.52, 1)
-theme_override_colors/font_outline_color = Color(0.043, 0.035, 0.11, 1)
-theme_override_constants/outline_size = 9
-theme_override_font_sizes/font_size = 25
-
-[node name="Side" type="VBoxContainer" parent="Screen/Back"]
-layout_mode = 1
-anchors_preset = 11
-anchor_left = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -540.0
-offset_top = 18.0
-offset_right = -20.0
-offset_bottom = -112.0
+visible = false
+layout_mode = 0
+offset_top = 94.0
+offset_right = 1200.0
+offset_bottom = 680.0
 mouse_filter = 2
-theme_override_constants/separation = 9
+alignment = 1
+theme_override_constants/separation = 12
 
-[node name="Facts" type="HBoxContainer" parent="Screen/Back/Side"]
+[node name="Boons" type="HBoxContainer" parent="Screen/Back/Frame"]
 unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 7
-
-[node name="Choices" type="VBoxContainer" parent="Screen/Back/Side"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 9
-
-[node name="Foot" type="VBoxContainer" parent="Screen/Back"]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = -104.0
-offset_right = -8.0
-offset_bottom = -8.0
-mouse_filter = 2
-alignment = 2
-theme_override_constants/separation = 5
-
-[node name="Boons" type="HBoxContainer" parent="Screen/Back/Foot"]
-unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_top = 577.0
+offset_right = 1200.0
+offset_bottom = 604.0
 mouse_filter = 2
 theme_override_constants/separation = 5
 
-[node name="Army" type="HBoxContainer" parent="Screen/Back/Foot"]
+[node name="Army" type="HBoxContainer" parent="Screen/Back/Frame"]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_top = 608.0
+offset_right = 1200.0
+offset_bottom = 680.0
 mouse_filter = 2
 theme_override_constants/separation = 5

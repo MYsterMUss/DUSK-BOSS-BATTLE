@@ -7,8 +7,8 @@ How the project is built, and where the next milestones attach. State: milestone
 ```
 ./
   battle/     battle.tscn is one fight. battle.gd holds the rules, battle_clock.gd pause and speed, strike_area.gd the ground a blow covers
-  run/        run.tscn is the main scene: run.gd (screens, save), run_state.gd (army, levels, rewards), way_up.gd (the mountain with its signs),
-              painting.gd (paints the mountain, once), glyphs.gd (signs of the foes)
+  run/        run.tscn is the main scene: run.gd (screens, save), run_state.gd (army, levels, rewards), way_up.gd (the picture of the climb with its signs),
+              painting.gd (the picture and the places on it), backdrop.gd (the night behind the screens), glyphs.gd (signs of the foes)
   regiments/  regiment.gd (orders, fighting), spirit.gd (courage, stamina), soldiers.gd (the numbers), placement.gd (where a formation stands), regiment_view.gd (drawing)
   bosses/     boss.gd (state machine), boss_part.gd, boss_rig.gd (base for movement), stone_block.gd, trilith/, cairn/, dolmen/, menhir/, orrery/, bastion/ (scene and rig of each)
   command/    commander.gd (mouse, keys, orders), powers.gd (the commands of the standard), camera_rig.gd
@@ -17,7 +17,7 @@ How the project is built, and where the next milestones attach. State: milestone
   shaders/    see "Shaders"
   data/       schema/ (what a file may contain), rules.tres, heroes/, powers/, regiments/, formations/, bosses/, battles/. All numbers of the game live here
   art/        pictures made by tools/make_art.mjs, meshes built in code, materials
-  ui/         HUD, theme, font
+  ui/         HUD, theme, font, kit.gd (colours and boxes of the screens), blueprint.gd (the parts of a giant), spire.png
   tests/      run.gd, test_*.gd, captain.gd (a simulated player), tune.gd (plays battles and prints the result)
 ```
 
@@ -85,7 +85,7 @@ ROUTE ─ fight() ─> Battle ─ ended ─> after_battle() ─> REWARD ─ take
 
 - `battle_def()` builds a `BattleDef` from copies. The files in `data/` are never changed: scaling, traits, boons and experience go into the copies
 - A regiment keeps its place in `BattleDef.army`, so `after_battle()` reads the survivors by number
-- `met` puts new foes first, `path` is what the mountain shows on the levels below, `trophy` is what the last giant left behind
+- `met` puts new foes first, `path` is what the picture of the climb shows on the levels below, `trophy` is what the last giant left behind
 - All chance comes from the seed, the level and a word (`_dice`). Nothing about it is saved, and loading does not change what is offered
 - `Battle.left` tells the run that the player has read the result. Without a listener the battle starts again, so it also works alone
 - A new foe: a scene, a rig and files as below, then add it to `foes` in `data/run/climb.tres`. Its last part must be called `CORE`
@@ -174,7 +174,7 @@ A part goes from INTACT to CRACKED (less armour) to SHATTERED (its blocks fall o
 | `stone.gdshader` | Blocks: cracks, glow, carvings |
 | `dome.gdshader` | The dome of Caelum: whole pixels, so everybody below stays visible |
 | `prop.gdshader` | Things that only stand there: the tents of the camp |
-| `dusk.gdshader` | The sky, the aurora and the clouds of the climb. It fits every window, the mountain is never cut |
+| `dusk.gdshader` | The sky, the aurora and the clouds of the climb. Not used since the climb has its picture `ui/spire.png` |
 | `ink.gdshader` | Over the finished picture: dark lines, a light rim inside the outline of the boss, haze. `ROUGHNESS` is used as a name tag for what a pixel belongs to |
 
 Readable on purpose: once the battle starts, `land_mute` takes 32% of the colour out of the land and only the land. Regiments wear

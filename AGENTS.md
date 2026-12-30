@@ -33,7 +33,7 @@ Rules that keep it working:
 - Orders go through `Commander.order_*`, so mouse, tests and later an AI use the same path
 - `StrikeArea` draws the warning and does the harm. Never let the two differ
 - Colours come from the ramps (`art/ramp.gd`). A regiment must not wear a colour of the land
-- Do not edit `art/*.png`. Change `tools/make_art.mjs` or `tools/make_heroes.mjs` and run it with Node (see the README)
+- Do not edit `art/*.png` or `ui/spire.png`. Change `tools/make_art.mjs`, `tools/make_heroes.mjs` or `tools/paint_spire.mjs` and run it with Node (see the README)
 - Commit the `.uid` and `.import` files that Godot writes. `.godot/` stays out
 
 Traps already met:
