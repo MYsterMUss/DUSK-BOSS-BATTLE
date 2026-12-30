@@ -10,10 +10,14 @@ class Volley:
 	var target: Target
 	var by: RegimentDef
 	var hostile: bool
+	var from: Vector2
+	var hits: int
 	var power: float
 	var piercing: float
 	var side: float
 	var points: PackedVector3Array
+	## Where each hit of a machine comes down.
+	var spots: PackedVector2Array
 	## Ground on which friends are hurt when it lands.
 	var danger: Array[StrikeArea] = []
 
@@ -30,21 +34,24 @@ func volley(from: PackedVector3Array, target: Target, limb: int, shooter: Regime
 	v.target = target
 	v.by = def
 	v.hostile = shooter.hostile
+	v.from = shooter.middle
 	v.piercing = def.armor_piercing
 	v.side = target.side(shooter.middle, not flat)
 	var astray := minf(0.9, def.scatter + (0.0 if battle.boss == null or battle.boss.is_low() else battle.boss.def.wind * def.wind_share))
-	var hits := 0
 	for start in from:
 		var goal := target.aim(battle.random)
 		if flat:
 			var line := battle.line_of_fire(start, target.heart(limb), def.friendly_fire_radius)
 			if line: v.danger.append(line)
-			hits += 1
+			v.hits += 1
+			if def.crew > 0: v.spots.append(Vector2(goal.x, goal.z))
 		elif battle.random.randf() < astray:
 			var spot := target.foot(limb) + Vector2.from_angle(battle.random.randf() * TAU) * (target.foot_radius() + battle.random.randf() * WIDE)
 			goal = battle.field.on_ground(spot)
 			v.danger.append(StrikeArea.circle(spot, def.friendly_fire_radius))
-		else: hits += 1
+		else:
+			v.hits += 1
+			if def.crew > 0: v.spots.append(Vector2(goal.x, goal.z))
 		var far := start.distance_to(goal)
 		var leaves := now + battle.random.randf() * 0.35
 		var lands := leaves + far / (70.0 if flat else 26.0 if stone else 34.0) + 0.1
@@ -52,7 +59,7 @@ func volley(from: PackedVector3Array, target: Target, limb: int, shooter: Regime
 			Vector4(far * arc(def) + 0.5, 1.0 if flat else 2.0 if stone else 0.0, 0.42 if flat else 1.1 if stone else 0.13, 0.0))
 		v.time = maxf(v.time, lands)
 		if v.points.size() < 6: v.points.append(goal)
-	v.power = hits * def.missile_damage * strength
+	v.power = v.hits * def.missile_damage * strength
 	_flying.append(v)
 
 

@@ -67,6 +67,12 @@ extends Resource
 @export var melee_gap := 1.4
 ## Blows that each charging man gets back from a braced front.
 @export var brace_on_men := 6.0
+## What an arrow, and a bolt or stone, is worth against a man.
+@export var missiles_on_men := 0.6
+@export var machines_on_men := 0.3
+## Share of the arrows that find a gap between shields. Each of them carries the harm of all the others, so a volley kills a
+## few men instead of scratching everybody.
+@export_range(0.01, 1.0) var arrows_through := 0.05
 
 @export_group("Commands")
 ## Resolve at the start, for each second of battle, and for each part that breaks. The commands of the standard cost it.
@@ -81,6 +87,6 @@ func problems() -> PackedStringArray:
 	if courage_steps.size() != 3 or courage_attack.size() != 4 or courage_reload.size() != 4: out.append("courage needs 3 steps and 4 values")
 	if fatigue_steps.size() != 4 or fatigue_speed.size() != 5 or fatigue_reload.size() != 5 or fatigue_defense.size() != 5: out.append("fatigue needs 4 steps and 5 values")
 	if courage_steps.size() == 3 and rally_at <= courage_steps[2]: out.append("a regiment would run again at once after it rallies")
-	if melee_on_men <= 0.0 or melee_gap <= 0.0 or brace_on_men <= 0.0: out.append("men against men: every number must be above zero")
+	if melee_on_men <= 0.0 or melee_gap <= 0.0 or brace_on_men <= 0.0 or missiles_on_men <= 0.0 or machines_on_men <= 0.0 or arrows_through <= 0.0: out.append("men against men: every number must be above zero")
 	for p in powers: if p == null or not p.problems().is_empty(): out.append("a command is incomplete")
 	return out

@@ -260,6 +260,11 @@ func nearest_regiment(from: Vector2) -> Regiment:
 	return _nearest(from, regiments)
 
 
+## The nearest foe of a regiment, first of all one that obeys. Null when nobody is left.
+func nearest_foe(of: Regiment) -> Regiment:
+	return _nearest(of.middle, foes_of(of))
+
+
 func _nearest(from: Vector2, among: Array[Regiment]) -> Regiment:
 	var best: Regiment = null
 	for r in among:

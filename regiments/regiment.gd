@@ -48,8 +48,9 @@ var _gaps := false
 var _near_commander := false
 var _ground := 0.0
 var _climbed := 0.0
-## When the last blow of its own landed, where it stood before it ran, and what is left of the charge, 1 to 0.
+## When the last blow of its own landed, when it was last hit by hand, where it stood before it ran, and what is left of the charge, 1 to 0.
 var _hit_at := -99.0
+var _struck_at := -99.0
 var _run_from := Vector2.ZERO
 var _charge := 0.0
 ## Its soldiers strike at another regiment.
@@ -115,6 +116,11 @@ func _in_stride() -> bool:
 
 func is_fighting() -> bool:
 	return battle.clock.now - _hit_at < STRIKE_EVERY * 1.5
+
+
+## Others hit it by hand.
+func is_struck() -> bool:
+	return battle.clock.now - _struck_at < STRIKE_EVERY * 1.5
 
 
 ## Stands firm: thrown less far, and a blow of the boss comes back to it.
@@ -291,10 +297,30 @@ func suffer(area: StrikeArea, damage: float, knockback: float, now: float, attac
 	return dead
 
 
+## Arrows hit men here and there. A bolt or a stone hurts everybody of this army where it comes down, whoever it was meant for.
+func land(volley: Shots.Volley) -> void:
+	if volley.hits == 0: return
+	var rules := battle.def.rules
+	var each := volley.power / volley.hits
+	for spot in volley.spots:
+		for r in battle.friends_of(self): r.suffer(StrikeArea.circle(spot, volley.by.friendly_fire_radius), each * rules.machines_on_men, 5.0, battle.clock.now)
+	if not volley.spots.is_empty(): return
+	var up := Array(soldiers.ranks).filter(soldiers.is_up)
+	if up.is_empty(): return
+	var who := PackedInt32Array()
+	for k in int(volley.hits * rules.arrows_through + battle.random.randf()): who.append(up[battle.random.randi() % up.size()])
+	_wound(who, each * rules.missiles_on_men / rules.arrows_through, armor_from(volley.from, false, volley.piercing), volley.from)
+
+
 ## Blows of another regiment on these soldiers. A number may come twice, -1 is nobody. Returns how many died.
 func take_blows(who: PackedInt32Array, each: float, piercing: float, by: Regiment) -> int:
+	_struck_at = battle.clock.now
+	return _wound(who, each, armor_from(by.middle, true, piercing), by.middle)
+
+
+func _wound(who: PackedInt32Array, each: float, armor: float, from: Vector2) -> int:
 	var now := battle.clock.now
-	var hard := each * _inspired(&"harm") * 100.0 / (100.0 + armor_from(by.middle, true, piercing))
+	var hard := each * _inspired(&"harm") * 100.0 / (100.0 + armor)
 	var led := def.leader_health > 0.0 and soldiers.hp[0] > 0.0
 	var dead := 0
 	for i in who:
@@ -303,8 +329,8 @@ func take_blows(who: PackedInt32Array, each: float, piercing: float, by: Regimen
 		if soldiers.hp[i] > 0.0: continue
 		dead += 1
 		var at := soldiers.at(i, now)
-		soldiers.throw(i, battle.field.inside(at + (at - by.middle).normalized() * battle.random.randf_range(0.3, 1.0)), now, battle.random.randf_range(0.35, 0.6), battle.random.randf_range(-9.0, 9.0))
-	if dead: _bear(dead, is_flank(by.middle), led)
+		soldiers.throw(i, battle.field.inside(at + (at - from).normalized() * battle.random.randf_range(0.3, 1.0)), now, battle.random.randf_range(0.35, 0.6), battle.random.randf_range(-9.0, 9.0))
+	if dead: _bear(dead, is_flank(from), led)
 	return dead
 
 
@@ -605,8 +631,8 @@ func _close_in(goal: Vector2, fresh: bool) -> Placement:
 func _shoot(dt: float, now: float) -> void:
 	if not def.is_ranged(): return
 	_reload -= dt
-	if _reload > 0.0 or is_marching() and not def.shoots_moving: return
-	var what: Target = target if order == Order.ATTACK else battle.boss.default_part() if battle.boss else null
+	if _reload > 0.0 or is_marching() and not def.shoots_moving or is_fighting() or is_struck(): return
+	var what: Target = target if order == Order.ATTACK else battle.boss.default_part() if battle.boss else battle.nearest_foe(self)
 	if what is BossPart and not what.is_open(): what = battle.boss.guard_of(what)
 	if what == null or not what.is_open(): return
 	var near := what.nearest_limb(middle)
