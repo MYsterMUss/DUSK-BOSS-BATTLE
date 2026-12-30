@@ -159,6 +159,10 @@ func heart(_limb: int) -> Vector3:
 	return battle.field.on_ground(middle, 1.2)
 
 
+func ring(_limb: int) -> Vector3:
+	return battle.field.on_ground(middle, 7.6)
+
+
 func aim(random: RandomNumberGenerator) -> Vector3:
 	if not is_alive(): return heart(0)
 	return battle.field.on_ground(soldiers.at(soldiers.ranks[random.randi() % count()], battle.clock.now), 0.9)

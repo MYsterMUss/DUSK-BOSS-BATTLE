@@ -53,6 +53,11 @@ func heart(_limb: int) -> Vector3:
 	return global_position
 
 
+## Where the ring for one limb floats.
+func ring(limb: int) -> Vector3:
+	return heart(limb)
+
+
 ## A point on it to shoot at.
 func aim(_random: RandomNumberGenerator) -> Vector3:
 	return heart(0)
