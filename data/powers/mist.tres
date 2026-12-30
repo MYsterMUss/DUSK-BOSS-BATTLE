@@ -6,9 +6,9 @@
 script = ExtResource("def")
 id = &"mist"
 title = "Evening mist"
-text = "For 7 seconds the giant sees nobody and strikes at nothing."
+text = "For 8 seconds the giant sees nobody and strikes at nothing."
 cost = 45.0
 reach = 4
 distance = 60.0
-seconds = 7.0
+seconds = 8.0
 blinds = true

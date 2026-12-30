@@ -6,10 +6,10 @@
 script = ExtResource("def")
 id = &"thorns"
 title = "Wall of thorns"
-text = "For 8 seconds everybody near Maelis stands firm, and blows come back threefold."
+text = "For 8 seconds everybody near Maelis stands firm, and blows come back more than threefold."
 cost = 40.0
 reach = 0
 wide = 1.4
 seconds = 8.0
-harm = 0.75
-reflect = 3.0
+harm = 0.65
+reflect = 3.5

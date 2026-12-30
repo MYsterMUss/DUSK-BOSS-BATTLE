@@ -5,7 +5,7 @@ Read by Codex and other agents that look for `AGENTS.md`. For people, start with
 ## The project
 
 A roguelike in Godot 4.7: Total War style battles against stone giants with many parts, six levels, the Trilith as final boss. It was exported from the repository `asset-naker`, folder `boss_rts`, after milestone 1.
-**Milestones 1 and 2 of 5 and the climb (`run/`) with five foes before the Trilith are done. The next one is milestone 3**: the Strider (light walls), the Worm (segments, coils, burrows), high ground, woods, fords
+**Milestones 1 and 2 of 5 the climb (`run/`) with five foes before the Trilith, and four heroes to choose from are done. The next one is milestone 3**: the Strider (light walls), the Worm (segments, coils, burrows), high ground, woods, fords
 and boulders. Finish a milestone, with tests, before starting the next. Read `ARCHITECTURE.md` first. Its last table says where each milestone attaches.
 
 **This repository is the main version of the game** (decided by the owner on 2026-12-30). Another version, with a hero and an "Astral Spire", was built by Codex
@@ -25,7 +25,7 @@ Rules that keep it working:
 
 - Numbers belong in `data/*.tres`, never in code. After changing one, run `tests/tune.gd` (see the README) for STEADY, LINES, RUSH and PASSIVE.
   STEADY should win most battles in 3 to 5 minutes, RUSH and PASSIVE should lose. LINES is STEADY without formations and should need longer
-- After a change to `data/run/` or to a foe, run `tests/climb.gd` for STEADY and SLOW. STEADY should win most climbs, SLOW about a third, and most of its climbs should reach level 6. Use 20 climbs: few say nothing. `tests/duel.gd` tries one foe alone
+- After a change to `data/run/` or to a foe, run `tests/climb.gd` for STEADY and SLOW. Give the name of a hero as the last word, and compare all four: none should win twice as often as another. STEADY should win most climbs, SLOW about a third, and most of its climbs should reach level 6. Use 20 climbs: few say nothing. `tests/duel.gd` tries one foe alone
 - `RunState` never changes a file in `data/`, only copies
 - Only `Battle.tick()` moves the battle. Do not add timers, tweens or `_process` to rules, or tests and pause break
 - The place of a soldier is worked out twice, in `regiments/soldiers.gd` and `shaders/regiment.gdshaderinc`. Change both or none
@@ -33,7 +33,7 @@ Rules that keep it working:
 - Orders go through `Commander.order_*`, so mouse, tests and later an AI use the same path
 - `StrikeArea` draws the warning and does the harm. Never let the two differ
 - Colours come from the ramps (`art/ramp.gd`). A regiment must not wear a colour of the land
-- Do not edit `art/*.png`. Change `tools/make_art.mjs` and run it with Node (see the README)
+- Do not edit `art/*.png`. Change `tools/make_art.mjs` or `tools/make_heroes.mjs` and run it with Node (see the README)
 - Commit the `.uid` and `.import` files that Godot writes. `.godot/` stays out
 
 Traps already met:

@@ -12,9 +12,27 @@ The inside is explained in [ARCHITECTURE.md](ARCHITECTURE.md).
 Import `project.godot` in Godot 4.7 or newer and press F5. It uses the Forward+ renderer, so it needs a computer with Vulkan,
 Direct3D 12 or Metal. It does not run in a browser or on a phone.
 
+## Four heroes
+
+![Choosing who leads](docs/heroes.jpg)
+
+Every climb and every single battle begins with this choice. The hero stands on the field with a guard, and only the hero gives commands.
+
+| Hero | People | Commands (`R` `T` `F` `G`) | Their own regiment | Gift |
+|---|---|---|---|---|
+| **Brannoc**, the Forgemaster | Ironhold: armour and siege | Everybody shoots now. Stone skin. **Chains that hold a giant, even a flying one.** Repairs | Hammerers go through armour | More armour for all |
+| **Sarnai**, the Sunchaser | The Long Riders: speed and the first blow | The army moves half as fast again. Rally. Fresh horses. Stronger charges | Bow riders shoot on the move | Everybody tires more slowly |
+| **Maelis**, the Grovekeeper | The Rootbound: courage and patience | Rally from afar. **The fallen get up.** Blows come back threefold. Mist that blinds the giant | Thorn wardens hold the line | More leadership, more of the fallen return |
+| **Caelum**, the Nightreader | The Star Wardens: precision and time | **A falling star.** A dome of glass. Time slows for the giant. Its weakness shows | Star callers burn through armour | Longer reach, fewer strays |
+
+If the hero falls there are no more commands in that battle, and everybody loses heart. After a victory the hero is back, even if the whole guard fell.
+Each hero also has two boons that nobody else is offered.
+
+![The chains of Brannoc pull the Orrery down](docs/chains.jpg)
+
 ## The climb
 
-1. You start with five regiments. On each level you choose between two foes. An **elite** is harder and gives two rewards
+1. You start with your hero and four regiments. On each level you choose between two foes. An **elite** is harder and gives two rewards
 2. After a victory you take one of three things: a new regiment, reinforcements, or a **boon** that lasts for the whole climb
 3. **The dead stay dead.** Three in ten are replaced after each level, and men who ran come back. A regiment without survivors is gone. The others gain experience
 4. From level 3 on every foe has a trait, for example Furious or Armoured. On level 4 you may rest in a camp instead
@@ -49,7 +67,7 @@ The Orrery and the Bastion fight in three phases and leave a trophy that no othe
 | Move | Right-click. The regiment keeps its width and looks at the boss |
 | Attack a part | Click a ring on the boss, or right-click the stone |
 | Formation | `Z` shieldwall, `X` spear square, `C` loose, `V` wedge, `B` firing line. The same key again ends it |
-| Commands | `R` rally, `T` hold fast, `F` second wind, `G` loose. They cost resolve |
+| Commands | `R` `T` `F` `G`: the four commands of your hero. They cost resolve |
 | Stop | `H`. A shieldwall or a square braces once it stands still |
 | Tactical pause | `Space`. Orders still count |
 | Speed | `Tab`: 0.5x, 1x, 2x |
@@ -71,11 +89,11 @@ ground before the beam burns it. Whenever a part breaks or the core loses a thir
 | Firing line | Faster shooting | Everything that hits it |
 
 **Courage**: the two bars over each flag are leadership and stamina. Terror near the giant, losses and beams wear leadership down. Below 40 a
-regiment wavers, below 15 it runs and does not obey. The turquoise **standard** steadies everybody near it, and brings back those who run. A regiment
+regiment wavers, below 15 it runs and does not obey. Your **hero** steadies everybody near, and brings back those who run. A regiment
 that reaches the edge of the field is gone. The battle is lost when nobody obeys any more.
 
-**Commands**: the standard bearers have four, paid with resolve. It grows slowly, and jumps when a part of the giant breaks. Rally brings back
-whoever runs near the standard. Hold fast lets less than half of the harm through for 6 seconds. Without the standard there are no commands.
+**Commands** are paid with resolve. It grows slowly, and jumps when a part of the giant breaks. A ring runs over the ground and shows who is reached.
+Those that work on the giant need the hero close enough to it. They also work during the pause, and different ones add up.
 
 **Fatigue**: marching, wedges, hills and melee tire. Tired men are slower, reload slower and protect themselves worse. Send fresh ones.
 
@@ -91,7 +109,7 @@ Every number is in `data/`. Open a `.tres` file in the inspector and press F5.
 - **A regiment**: copy a file in `data/regiments/`, then add it to `data/battles/meadow_trilith.tres`
 - **A formation**: `data/formations/`. **Courage, fatigue, charge and brace**: `data/rules.tres`
 - **A foe**: `data/bosses/`. The bodies are in `bosses/`, and blocks can be moved in the editor
-- **The commands**: `data/powers/`
+- **A hero**: `data/heroes/`. **The commands**: `data/powers/`
 - **The climb**: `data/run/climb.tres` has the levels, health, damage, healing and the first army. Boons and traits are files beside it
 - **One battle alone**: open `battle/battle.tscn` and press F6
 - **Check the balance** without playing. This prints how 3 battles end:
@@ -103,11 +121,11 @@ godot --headless --path . -s tests/tune.gd -- STEADY 1 3
 The same for whole climbs:
 
 ```sh
-godot --headless --path . -s tests/climb.gd -- SLOW 1 3
+godot --headless --path . -s tests/climb.gd -- SLOW 1 3 brannoc
 ```
 
-A simulated player who reacts within half a second (STEADY) won 9 of 9 climbs. One who looks only every two seconds and never pauses (SLOW) won 7 of 20
-and reached the final boss in 13. One who sends everybody at once (RUSH) lost 5 of 5 and never got beyond level 2. `tests/duel.gd` tries one foe alone.
+A simulated player who looks only every two seconds and never pauses (SLOW) won 27 of 72 climbs: 6 of 18 with Brannoc, 7 with Sarnai, 6 with Maelis, 8 with
+Caelum. One who reacts within half a second (STEADY) won 16 of 16, four with each. `tests/duel.gd` tries one foe alone.
 
 In the single battle against the Trilith a simulated player who follows the advice above (STEADY) won 6 of 6 battles, in 3.2 to 3.9 minutes. The same player without
 formations (LINES) also won 6 of 6, but needed 4.1 to 5.1 minutes. Sending everybody at once (RUSH), or doing nothing (PASSIVE), lost 6 of 6 each. These are
@@ -136,4 +154,5 @@ The first line is needed once. Add `-- orders` to the second to run only `test_o
 
 `node tools/make_art.mjs <folder of gergasi>` draws the soldiers and copies plants, colours and noise from the game Gergasi, which is in the repository
 `asset-naker`. The result is in `art/`, so you only need it after a change.
+`node tools/make_heroes.mjs` draws the heroes, large and small. It needs nothing else.
 The font is [Jersey 15](https://github.com/scfried/soft-type-jersey), under the SIL Open Font License (`ui/OFL.txt`).

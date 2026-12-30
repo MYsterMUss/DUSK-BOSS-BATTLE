@@ -15,7 +15,7 @@ How the project is built, and where the next milestones attach. State: milestone
   field/      battlefield.gd (height, river, paths, trees, all from a seed)
   effects/    gpu_ring.gd (many short-lived things), shots.gd, effects.gd (dust, lamps, beam, rubble)
   shaders/    see "Shaders"
-  data/       schema/ (what a file may contain), rules.tres, regiments/, formations/, bosses/, battles/. All numbers of the game live here
+  data/       schema/ (what a file may contain), rules.tres, heroes/, powers/, regiments/, formations/, bosses/, battles/. All numbers of the game live here
   art/        pictures made by tools/make_art.mjs, meshes built in code, materials
   ui/         HUD, theme, font
   tests/      run.gd, test_*.gd, captain.gd (a simulated player), tune.gd (plays battles and prints the result)
@@ -67,6 +67,7 @@ them once. The shader works out where he is in every frame, and `Soldiers.at()` 
 | `BossDef` | scene, parts, attacks, movement, terror, stagger | M1, terror M2 |
 | `BossPartDef` | health, armour, posture (M2), what guards it, who can reach it, when it cracks, when the boss goes down | M1 |
 | `BossAttackDef` | circle or lane, size, range, warning time, harm, shock to leadership (M2), the part it needs | M1 |
+| `HeroDef`, `PowerDef` | a people and its commands: `data/heroes/`, `data/powers/` | the heroes |
 | `RunDef`, `BoonDef`, `AffixDef` | the climb: `data/run/` | the run |
 | `BattleDef` | land, seed, boss, army, rules, deployment line | M1 |
 
@@ -113,10 +114,21 @@ within its spears: moving would end the brace.
   down `posture`: at zero the boss staggers
 - **Charge**: contact after a run of `charge_run`. The bonus fades over `charge_seconds`
 
-## Commands of the standard
+## Heroes
 
-`Powers` holds resolve and decides who feels a command, `Regiment.feel_power()` does the rest. A `PowerDef` is numbers only, so a new command is a new file
-in `data/powers/`, a place in `powers` of `data/rules.tres` and a key in `Commander.POWERS`.
+A `HeroDef` is a people: the guard, four commands, a gift, two boons, the first army and the recruits. `RunState.hero` leads a climb, `HeroDef.lead()` puts a
+hero into any other battle, and `BattleDef.hero` tells the screen who it is. Without a hero plain standard bearers lead, as in the tests of milestone 2.
+
+- On the field a hero is soldier 0 of the guard, with `leader_health`. So marching, blows and falling are the same sums as for everybody. `RegimentView` draws
+  soldier 0 from `art/hero_sprites.png` and hides him among the others
+- `Regiment.has_leader()` is false once the hero falls. `Powers.bearer()` asks it, so then nobody gives commands
+- A new hero: a file in `data/heroes/`, a guard in `data/regiments/`, commands in `data/powers/`, two pictures in `tools/make_heroes.mjs`, and a place in
+  `heroes` of `data/run/climb.tres`
+
+## Commands
+
+`Powers` holds resolve and decides who feels a command, `Regiment.feel_power()` and `Boss.feel_power()` do the rest. Different commands on one regiment multiply. A `PowerDef` is numbers only, so a new command is a new file
+in `data/powers/`, a place in `powers` of a hero. The keys are in `Commander.POWERS`. `Battle.show_power()` draws the ring, the chains, the mist and the dome.
 
 ## Giants that break the rules
 
@@ -160,6 +172,7 @@ A part goes from INTACT to CRACKED (less armour) to SHATTERED (its blocks fall o
 | `machine.gdshader` | Siege machines, from the same soldier numbers |
 | `plant.gdshader`, `puff.gdshader`, `shot.gdshader`, `beam.gdshader` | Trees and grass, smoke and sparks, arrows, the beam |
 | `stone.gdshader` | Blocks: cracks, glow, carvings |
+| `dome.gdshader` | The dome of Caelum: whole pixels, so everybody below stays visible |
 | `prop.gdshader` | Things that only stand there: the tents of the camp |
 | `dusk.gdshader` | The sky, the aurora and the clouds of the climb. It fits every window, the mountain is never cut |
 | `ink.gdshader` | Over the finished picture: dark lines, a light rim inside the outline of the boss, haze. `ROUGHNESS` is used as a name tag for what a pixel belongs to |

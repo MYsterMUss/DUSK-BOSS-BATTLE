@@ -6,9 +6,9 @@
 script = ExtResource("def")
 id = &"glass_dome"
 title = "Glass dome"
-text = "For 4 seconds almost nothing gets through to those near Caelum."
+text = "For three and a half seconds almost nothing gets through to those near Caelum."
 cost = 50.0
 reach = 0
 wide = 1.0
-seconds = 4.0
-harm = 0.08
+seconds = 3.5
+harm = 0.12

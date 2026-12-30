@@ -71,6 +71,6 @@ func use(p: PowerDef, chosen: Array[Regiment]) -> bool:
 		if p.seconds > 0.0: battle.boss.feel_power(p)
 		if p.strikes > 0.0: battle.shots.call_star(aim(chosen), p.strikes, p.pierces, battle.clock.now)
 	battle.effects.lamp(battle.field.on_ground(bearer().middle, 8.0), 30.0, 0.8, Color(0.37, 0.9, 0.88))
-	battle.said.emit("%s!" % p.title)
+	battle.said.emit(p.title.trim_suffix("!") + "!")
 	used.emit(p)
 	return true
