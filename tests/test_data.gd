@@ -15,6 +15,31 @@ func test_every_regiment_file_is_complete(t) -> void:
 	t.check(seen.size() >= 6, "only %d regiments" % seen.size())
 
 
+func test_every_battle_file_is_complete(t) -> void:
+	for def: BattleDef in _all("res://data/battles"): t.check(def.problems().is_empty(), "%s: %s" % [def.resource_path, ", ".join(def.problems())])
+
+
+func test_riders_and_enemies_are_marked_as_such(t) -> void:
+	for def: RegimentDef in _all("res://data/regiments"):
+		t.check(def.mounted == (def.sprite_row in [5, 13]), "%s: mounted does not fit its picture" % def.id)
+		var foe := String(def.id).begins_with("foe_")
+		t.check(foe == (def.cloth == Ramp.INK), "%s wears the wrong colour" % def.id)
+		t.check(not foe or def.advice != "", "%s: no advice" % def.id)
+
+
+func test_six_enemy_armies_are_complete(t) -> void:
+	var seen := {}
+	for def: ArmyDef in _all("res://data/armies"):
+		t.check(def.problems().is_empty(), "%s: %s" % [def.resource_path, ", ".join(def.problems())])
+		t.check(not seen.has(def.id), "%s exists twice" % def.id)
+		seen[def.id] = true
+		t.check(def.regiments.size() == ArmyDef.MOST, "%s has %d regiments" % [def.id, def.regiments.size()])
+		for r in def.regiments:
+			t.check(String(r.id).begins_with("foe_"), "%s: %s is not an enemy" % [def.id, r.id])
+			t.check(r.id != &"foe_hammers" or def.first_level >= 3, "%s: hammers before level 3" % def.id)
+	t.check(seen.size() == 6, "%d armies" % seen.size())
+
+
 func test_the_rules_are_complete(t) -> void:
 	var rules: RulesDef = load("res://data/rules.tres")
 	t.check(rules.problems().is_empty(), ", ".join(rules.problems()))

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ArmyDef" format=3]
+
+[ext_resource type="Script" path="res://data/schema/army_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/schema/regiment_def.gd" id="reg"]
+[ext_resource type="Resource" path="res://data/regiments/foe_bows.tres" id="bows"]
+[ext_resource type="Resource" path="res://data/regiments/foe_hammers.tres" id="hammers"]
+[ext_resource type="Resource" path="res://data/regiments/foe_riders.tres" id="riders"]
+[ext_resource type="Resource" path="res://data/regiments/foe_spears.tres" id="spears"]
+[ext_resource type="Resource" path="res://data/regiments/foe_swords.tres" id="swords"]
+
+[resource]
+script = ExtResource("def")
+id = &"last_muster"
+title = "The Last Muster"
+hint = "Everybody who can still walk."
+first_level = 3
+regiments = Array[ExtResource("reg")]([ExtResource("swords"), ExtResource("spears"), ExtResource("bows"), ExtResource("riders"), ExtResource("hammers"), ExtResource("bows"), ExtResource("riders"), ExtResource("hammers")])

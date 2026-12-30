@@ -6,7 +6,7 @@
 script = ExtResource("def")
 id = &"weakness"
 title = "Read the weakness"
-text = "For 9 seconds everything does 30% more harm to the giant."
+text = "For 9 seconds everything does 30% more harm to the giant or one enemy regiment."
 cost = 40.0
 reach = 4
 distance = 60.0

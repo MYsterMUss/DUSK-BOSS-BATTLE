@@ -32,6 +32,48 @@ func battle(field_seed := 1) -> Battle:
 	return b
 
 
+## The army of the player against the first regiments of an enemy army.
+func army_battle(army: String, size: int, field_seed := 1) -> Battle:
+	var def: BattleDef = load("res://data/battles/meadow_army.tres").duplicate()
+	def.enemy = load("res://data/armies/%s.tres" % army)
+	def.enemy_size = size
+	def.field_seed = field_seed
+	return _battle_of(def)
+
+
+## Regiments that stand side by side, whatever they are.
+class Row extends ArmyDef:
+	func line_up(_size: int, at: Vector2) -> Array[RegimentPlacement]:
+		var out: Array[RegimentPlacement] = []
+		_stand(regiments, at, out)
+		return out
+
+	static func of(files: Array) -> Row:
+		var row := Row.new()
+		row.title = "A row"
+		for f: String in files: row.regiments.append(load("res://data/regiments/%s.tres" % f))
+		return row
+
+
+## A few regiments on each side, their front ranks this far apart. No enemy commander thinks.
+func skirmish(mine: Array, theirs: Array, gap := 40.0) -> Battle:
+	var def: BattleDef = load("res://data/battles/meadow_army.tres").duplicate()
+	def.army = Row.of(mine).line_up(0, Vector2(0, gap * 0.5))
+	def.enemy = Row.of(theirs)
+	def.enemy_at = Vector2(0, -gap * 0.5)
+	var b := _battle_of(def)
+	b.enemy_commander = null
+	return b
+
+
+func _battle_of(def: BattleDef) -> Battle:
+	var b: Battle = load("res://battle/battle.tscn").instantiate()
+	b.def = def
+	root.add_child(b)
+	b.set_process(false)
+	return b
+
+
 func run(b: Battle, seconds: float) -> void:
 	for i in int(seconds * 30.0): b.tick(1.0 / 30.0)
 
@@ -51,7 +93,12 @@ func _initialize() -> void:
 	var count := 0
 	for file in DirAccess.get_files_at("res://tests"):
 		if not file.begins_with("test_") or not file.ends_with(".gd") or only and not only in file: continue
-		var suite: Object = (load("res://tests/" + file) as GDScript).new()
+		var script := load("res://tests/" + file) as GDScript
+		if script == null or not script.can_instantiate(): # without this the program would never end
+			_now = file
+			check(false, "it does not compile")
+			continue
+		var suite: Object = script.new()
 		for m in suite.get_method_list():
 			if not (m.name as String).begins_with("test_"): continue
 			_now = m.name.trim_prefix("test_").replace("_", " ")

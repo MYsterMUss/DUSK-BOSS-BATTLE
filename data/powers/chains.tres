@@ -6,7 +6,7 @@
 script = ExtResource("def")
 id = &"chains"
 title = "Anchor chains"
-text = "Chains hold the giant for 7 seconds. One that flies is pulled down."
+text = "Chains hold the giant or one enemy regiment for 7 seconds. A giant that flies is pulled down."
 cost = 40.0
 reach = 4
 distance = 48.0

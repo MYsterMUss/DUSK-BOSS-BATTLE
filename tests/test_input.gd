@@ -129,13 +129,13 @@ func test_a_click_on_the_dial_and_on_the_core_orders_an_attack(t) -> void:
 	var dial := b.boss.part(&"DIAL")
 	c.select([b.regiments[7]])
 	var spot := c.rig.camera.unproject_position(dial.heart(0))
-	t.check(signs.part_at(spot) == dial, "no ring on the dial")
+	t.check(signs.target_at(spot) == dial, "no ring on the dial")
 	_click(t, spot)
 	t.check(b.regiments[7].target == dial, "the click gave no order")
 	var plate: StoneBlock = dial.blocks[1]
 	var hit := b.boss.pick(c.rig.camera.global_position, (plate.global_position - c.rig.camera.global_position).normalized())
 	t.check(hit == dial, "the stone itself cannot be clicked")
-	t.check(signs.part_at(c.rig.camera.unproject_position(b.boss.part(&"CORE").heart(0))) != b.boss.part(&"CORE"), "the covered core has a ring")
+	t.check(signs.target_at(c.rig.camera.unproject_position(b.boss.part(&"CORE").heart(0))) != b.boss.part(&"CORE"), "the covered core has a ring")
 	dial.hurt(1e6, 1.0)
 	t.run(b, 1.5)
 	await t.process_frame

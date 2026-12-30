@@ -228,7 +228,7 @@ func tick(dt: float) -> void:
 	var hot := 1.0 if state == State.STAGGER or state == State.STRIKE else progress() if state == State.WINDUP else 0.0
 	_in_the_air = not is_low()
 	for p in parts: p.recover(dt)
-	for p in parts: p.show_state(dt, hot, battle.pointed_part == p)
+	for p in parts: p.show_state(dt, hot, battle.pointed == p)
 
 
 ## Every place the present attack hits.

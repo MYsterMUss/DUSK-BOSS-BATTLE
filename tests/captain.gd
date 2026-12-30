@@ -32,6 +32,7 @@ func _some(roles: Array) -> Array[Regiment]:
 func think() -> void:
 	var now := battle.clock.now
 	if style == Style.PASSIVE or now < _next: return
+	if not battle.enemies.is_empty(): return _fight_army()
 	var boss := battle.boss
 	if style == Style.RUSH:
 		_next = INF
@@ -132,6 +133,141 @@ func _stop_the_march(free: Array[Regiment]) -> void:
 		if r.target != want or r.order != Regiment.Order.ATTACK: commander.order_attack(one, want)
 
 
+# ---- against an army ----
+
+const BEHIND := 10.0 ## bows and the hero stand this far behind the front
+const SIGHT := 60.0
+const PATIENCE := 10.0 ## seconds without an enemy in sight before the line goes on
+const STEP := 15.0
+
+## Where the front stands (south is positive), the place of each regiment beside its middle, and since when nobody was in sight.
+var _front := INF
+var _posts: Dictionary[Regiment, Vector2] = {}
+var _alone_since := 0.0
+
+
+## One line of spears with swords at its ends, bows and the hero behind it. The line lets the enemy come. Swords and riders go for
+## the side of whoever is busy with it.
+func _fight_army() -> void:
+	var now := battle.clock.now
+	var foes := battle.enemies.filter(func(r: Regiment) -> bool: return r.obeys())
+	if style == Style.RUSH:
+		_next = INF
+		for r in battle.regiments: commander.order_attack([r] as Array[Regiment], battle.nearest_foe(r))
+		return
+	_next = now + (2.0 if style == Style.SLOW else 0.4)
+	if foes.is_empty(): return
+	if _posts.is_empty(): _take_posts()
+	_command_army(foes)
+	var only_bows := foes.all(func(f: Regiment) -> bool: return f.def.is_ranged())
+	if battle.regiments.any(func(r: Regiment) -> bool: return r.obeys() and foes.any(func(f: Regiment) -> bool: return f.middle.distance_to(r.middle) < SIGHT)): _alone_since = now
+	elif now - _alone_since > PATIENCE:
+		_alone_since = now
+		_front -= STEP
+	for r in battle.regiments:
+		if not r.obeys(): continue
+		if r.spirit.leadership < 32.0: _rests[r] = true
+		elif r.spirit.leadership > 55.0: _rests.erase(r)
+		var by_hand := not r.def.is_ranged() and r.def.aura_radius <= 0.0
+		if by_hand and _in_melee(r) and r.def.role == RegimentDef.Role.SPEAR: continue
+		if _rests.has(r) and not _in_melee(r):
+			_stand(r, Vector2(0, _front + BEHIND * 1.5))
+			continue
+		var prey := _prey(r, foes, only_bows) if by_hand else null
+		if prey == null: _stand(r, Vector2(0, _front) + _posts[r])
+		elif r.target != prey or r.order != Regiment.Order.ATTACK: commander.order_attack([r] as Array[Regiment], prey)
+
+
+func _in_melee(r: Regiment) -> bool:
+	return r.is_fighting() or r.is_struck()
+
+
+## Whom swords and riders go for, or null: then they keep their place. Spears leave the line only when nothing but bows is left.
+func _prey(r: Regiment, foes: Array, only_bows: bool) -> Regiment:
+	if r.order == Regiment.Order.ATTACK and r.target is Regiment and r.target.is_open(): return r.target # one thing after the other
+	var among := foes.filter(_in_melee)
+	if only_bows: among = foes
+	elif r.def.role == RegimentDef.Role.SPEAR: return null
+	elif r.def.role == RegimentDef.Role.CAVALRY:
+		var bows := foes.filter(func(f: Regiment) -> bool: return f.def.is_ranged() and not foes.any(func(g: Regiment) -> bool: return not g.def.is_ranged() and g.middle.distance_to(f.middle) < 20.0))
+		if not bows.is_empty(): among = bows
+	var best: Regiment = null
+	for f: Regiment in among: if best == null or f.middle.distance_to(r.middle) < best.middle.distance_to(r.middle): best = f
+	return best
+
+
+func _stand(r: Regiment, at: Vector2) -> void:
+	if r.order == Regiment.Order.ATTACK or r.placement.middle.distance_to(at) > 3.0: commander.order_point([r] as Array[Regiment], at)
+
+
+## Gives everybody his place once: spears in the middle of the front, swords beside them, riders outside. The hero stands between the bows, ballistas on the wings.
+func _take_posts() -> void:
+	if style != Style.LINES:
+		commander.order_formation(_some([RegimentDef.Role.SPEAR]), &"shieldwall")
+		commander.order_formation(_some([RegimentDef.Role.INFANTRY, RegimentDef.Role.CAVALRY]), &"wedge")
+		commander.order_formation(_some([RegimentDef.Role.SKIRMISHER]), &"firing_line")
+	var rows: Array[Array] = [
+		_some([RegimentDef.Role.SPEAR]) + _some([RegimentDef.Role.INFANTRY]) + _some([RegimentDef.Role.CAVALRY]),
+		_some([RegimentDef.Role.COMMANDER]) + _some([RegimentDef.Role.SKIRMISHER]),
+		_some([RegimentDef.Role.ARC_ARTILLERY])]
+	var wing := 0.0
+	for r: Regiment in rows[0]: _front = minf(_front, r.middle.y)
+	if _front == INF: _front = 10.0
+	for k in rows.size():
+		var ends: Array[float] = [0.0, 0.0]
+		for i in rows[k].size(): # from the middle to both ends
+			var r: Regiment = rows[k][i]
+			var wide := r.form.width(r.form.default_files(r.count())) + 2.5
+			var way := i % 2
+			if i == 0: ends = [wide * 0.5, wide * 0.5]
+			else: ends[way] += wide
+			_posts[r] = Vector2(0.0 if i == 0 else (ends[way] - wide * 0.5) * (1 if way else -1), k * BEHIND)
+			wing = maxf(wing, ends[way])
+	var flat := _some([RegimentDef.Role.DIRECT_ARTILLERY])
+	for i in flat.size(): # ballistas shoot flat: outside, where none of ours stands before them
+		var wide := flat[i].form.width(flat[i].form.default_files(flat[i].count())) + 2.5
+		if i % 2 == 0: wing += wide
+		_posts[flat[i]] = Vector2((wing - wide * 0.5) * (1 if i % 2 else -1), BEHIND * 0.5)
+
+
+## As _command(), but "in melee" takes the place of "a blow is about to land".
+func _command_army(foes: Array) -> void:
+	var resolve := battle.powers.resolve
+	var tired := _some([RegimentDef.Role.SPEAR, RegimentDef.Role.INFANTRY, RegimentDef.Role.CAVALRY]).filter(func(r: Regiment) -> bool: return r.spirit.stamina < 30.0)
+	var busy := battle.regiments.filter(func(r: Regiment) -> bool: return r.obeys() and _in_melee(r)).size()
+	for p in battle.powers.known:
+		var near := battle.powers.touched(p, tired)
+		var in_danger := near.filter(_in_melee).size()
+		var now := false
+		if p.reach == PowerDef.Reach.GIANT:
+			if resolve < p.cost or busy < 3 and resolve <= 90.0: continue
+			if p.strikes > 0.0:
+				near = _aim_star(p, foes)
+				if near.is_empty(): continue
+			now = true
+		elif p.rallies: now = near.any(func(r: Regiment) -> bool: return not r.obeys()) or near.filter(func(r: Regiment) -> bool: return r.spirit.leadership < 42.0).size() >= 2
+		elif p.harm < 1.0: now = in_danger >= 2
+		elif p.stamina > 0.0: now = near.size() >= 2
+		elif p.revives > 0.0: now = near.filter(func(r: Regiment) -> bool: return r.count() < r.def.unit_count * 0.7).size() >= 2
+		elif p.reloads: now = busy > 0 and resolve > 70.0
+		elif p.charge > 1.0 or p.speed > 1.0: now = in_danger >= 2 and resolve > 60.0
+		if now and battle.powers.use(p, near): return
+
+
+## A star hurts friends, too: it needs an enemy that none of ours is near. One of ours who is not in melee points at it.
+func _aim_star(p: PowerDef, foes: Array) -> Array[Regiment]:
+	var from := battle.powers.bearer()
+	var free := battle.regiments.filter(func(r: Regiment) -> bool: return r.obeys() and r != from and not _in_melee(r))
+	if from == null or free.is_empty(): return []
+	for f: Regiment in foes:
+		if f.middle.distance_to(from.middle) >= p.distance: continue
+		if battle.regiments.any(func(r: Regiment) -> bool: return r.is_alive() and not r.soldiers.around(f.middle, p.strike_radius + 4.0, battle.clock.now).is_empty()): continue
+		var one: Array[Regiment] = [free[0]]
+		commander.order_attack(one, f)
+		return one
+	return []
+
+
 func _form_up() -> void:
 	_formed = true
 	commander.order_formation(_some([RegimentDef.Role.SPEAR]), &"square")
@@ -148,6 +284,9 @@ func _hold_off(r: Regiment, near: float, far: float) -> void:
 
 ## Plays until somebody wins. Returns the seconds it took.
 func play(limit := 420.0, step := 1.0 / 30.0) -> float:
+	if not battle.enemies.is_empty() and style not in [Style.PASSIVE, Style.RUSH]: # before the start everybody stands at once where he is put
+		_take_posts()
+		for r in battle.regiments: _stand(r, Vector2(0, _front) + _posts[r])
 	battle.begin()
 	while not battle.over and battle.clock.now < limit:
 		think()

@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## Signs around the battle: health of the boss, speed, the regiments and what is happening. They stay at the edges,
+## Signs around the battle: health of the boss or of the enemy army, speed, the regiments and what is happening. They stay at the edges,
 ## so the field is free for orders. The look comes from ui/kit.gd and ui/theme.tres.
 
 const UI := preload("res://ui/kit.gd")
@@ -14,7 +14,7 @@ const Blueprint := preload("res://ui/blueprint.gd")
 @onready var condition: Label = %Condition
 @onready var vital: Label = %Vital
 @onready var core_bar: SegmentBar = %CoreBar
-@onready var parts: HBoxContainer = %Parts
+@onready var parts: GridContainer = %Parts
 @onready var speeds: HBoxContainer = %Speeds
 @onready var news: Label = %News
 @onready var command: Control = %Command
@@ -24,7 +24,7 @@ const Blueprint := preload("res://ui/blueprint.gd")
 @onready var start: Button = %Start
 @onready var end: Control = %End
 
-var _part_signs: Dictionary[BossPart, Button] = {}
+var _signs: Dictionary[Target, Button] = {}
 var _cards: Dictionary[Regiment, Button] = {}
 var _forms: Dictionary[StringName, Button] = {}
 var _powers: Dictionary[PowerDef, Button] = {}
@@ -38,17 +38,8 @@ var blueprint: Blueprint
 func _ready() -> void:
 	if not battle.is_node_ready(): await battle.ready
 	_dress()
-	var def := battle.def.boss
-	title.text = def.title
-	pips.text = "◆".repeat(def.pips) + "◇".repeat(3 - def.pips)
-	for p in battle.boss.parts:
-		if p.def.vital:
-			core_bar.notches = p.def.stagger_at
-			continue
-		var b := _sign(parts, p.def.title, UI.GOLD)
-		b.tooltip_text = p.def.advice
-		b.pressed.connect(func() -> void: aim(p))
-		_part_signs[p] = b
+	if battle.boss: _present_giant()
+	else: _present_army()
 	for n in battle.regiments.size():
 		var r := battle.regiments[n]
 		var b: Button = preload("res://ui/card.tscn").instantiate()
@@ -76,6 +67,25 @@ func _ready() -> void:
 	battle.ended.connect(_on_ended)
 	battle.clock.changed.connect(_show_speed)
 	_show_speed()
+
+
+func _present_giant() -> void:
+	var def := battle.def.boss
+	title.text = def.title
+	pips.text = "◆".repeat(def.pips) + "◇".repeat(3 - def.pips)
+	for p in battle.boss.parts:
+		if p.def.vital:
+			core_bar.notches = p.def.stagger_at
+			continue
+		_sign(p)
+
+
+func _present_army() -> void:
+	title.text = battle.def.enemy.title
+	core_bar.fill = Signs.ENEMY
+	if battle.enemies.size() > 5: parts.columns = 4
+	for r in battle.enemies: _sign(r)
+	(%Blueprint as Button).tooltip_text = "All enemy regiments, their armour and what helps."
 
 
 ## What a scene file cannot take from the kit.
@@ -167,38 +177,36 @@ func say(text: String, seconds := 4.0) -> void:
 	_news_until = Time.get_ticks_msec() + int(seconds * 1000)
 
 
-func aim(p: BossPart) -> void:
+func aim(p: Target) -> void:
 	if commander.selected.is_empty(): say("Choose a regiment first.")
 	else: commander.order_attack(commander.selected, p)
 
 
-func _sign(into: Container, text: String, colour: Color) -> Button:
+## A small sign at the top for something that can be attacked. A click on it is the order.
+func _sign(what: Target) -> void:
 	var b: Button = preload("res://ui/sign.tscn").instantiate()
-	into.add_child(b)
-	(b.get_node("%Text") as Label).text = text
-	(b.get_node("%Bar") as SegmentBar).fill = colour
-	return b
+	parts.add_child(b)
+	(b.get_node("%Text") as Label).text = what.title().trim_prefix("Enemy ").capitalize() if what is Regiment else what.title()
+	b.tooltip_text = what.advice()
+	b.pressed.connect(func() -> void: aim(what))
+	_signs[what] = b
+
+
+func _show_sign(what: Target, number: String, tint: Color) -> void:
+	var b := _signs[what]
+	(b.get_node("%Bar") as SegmentBar).share = what.share()
+	(b.get_node("%Bar") as SegmentBar).fill = tint
+	(b.get_node("%Number") as Label).text = number
+	(b.get_node("%Number") as Label).add_theme_color_override("font_color", tint)
+	(b.get_node("%Text") as Label).add_theme_color_override("font_color", UI.FAINT if what.is_broken() else UI.ICE if battle.pointed == what else UI.PAPER)
+	b.disabled = what.is_broken()
 
 
 func _process(_delta: float) -> void:
 	_show_news()
 	_show_powers()
-	for p in battle.boss.parts:
-		if p.def.vital:
-			core_bar.share = p.share()
-			core_bar.fill = Color("ff589c") if p.is_open() else Color("ac84ad")
-			vital.text = "%d%%" % ceili(p.share() * 100.0)
-			condition.add_theme_color_override("font_color", UI.ICE if battle.boss.is_down() else UI.GOLD)
-			condition.text = _march_text() if battle.boss.def.marches and not p.is_broken() else "Core broken" if p.is_broken() else battle.boss.plight() if battle.boss.plight() else "Down" if battle.boss.is_down() else "Core open" if p.is_open() else "Core covered"
-			continue
-		var b := _part_signs[p]
-		(b.get_node("%Bar") as SegmentBar).share = p.share()
-		var tint := UI.FAINT if p.is_broken() else UI.ALERT if p.condition == BossPart.Condition.CRACKED else UI.GOLD
-		(b.get_node("%Number") as Label).text = "broken" if p.is_broken() else "%d%%" % ceili(p.share() * 100.0)
-		(b.get_node("%Number") as Label).add_theme_color_override("font_color", tint)
-		(b.get_node("%Text") as Label).add_theme_color_override("font_color", UI.FAINT if p.is_broken() else UI.ICE if battle.pointed_part == p else UI.PAPER)
-		(b.get_node("%Bar") as SegmentBar).fill = tint
-		b.disabled = p.is_broken()
+	if battle.boss: _show_giant()
+	else: _show_army()
 	for r in _cards:
 		var b := _cards[r]
 		(b.get_node("%Bar") as SegmentBar).share = float(r.count()) / r.def.unit_count
@@ -222,10 +230,39 @@ func _process(_delta: float) -> void:
 	blueprint.refresh()
 
 
+func _show_giant() -> void:
+	for p in battle.boss.parts:
+		if p.def.vital:
+			core_bar.share = p.share()
+			core_bar.fill = Color("ff589c") if p.is_open() else Color("ac84ad")
+			vital.text = "%d%%" % ceili(p.share() * 100.0)
+			condition.add_theme_color_override("font_color", UI.ICE if battle.boss.is_down() else UI.GOLD)
+			condition.text = _march_text() if battle.boss.def.marches and not p.is_broken() else "Core broken" if p.is_broken() else battle.boss.plight() if battle.boss.plight() else "Down" if battle.boss.is_down() else "Core open" if p.is_open() else "Core covered"
+			continue
+		_show_sign(p, "broken" if p.is_broken() else "%d%%" % ceili(p.share() * 100.0), UI.FAINT if p.is_broken() else UI.ALERT if p.condition == BossPart.Condition.CRACKED else UI.GOLD)
+
+
+## Only men who still obey count: the rest is on its way off the field.
+func _show_army() -> void:
+	var stand := 0
+	var all := 0
+	for r in battle.enemies:
+		all += r.def.unit_count
+		if r.obeys(): stand += r.count()
+		_show_sign(r, "%d%%" % ceili(r.share() * 100.0) if r.obeys() else "running" if r.is_alive() else "gone", UI.GOLD if r.obeys() else UI.FAINT)
+	core_bar.share = float(stand) / maxi(1, all)
+	vital.text = "%d%%" % ceili(core_bar.share * 100.0)
+	condition.text = "%d of %d stand" % [_standing(), battle.enemies.size()]
+
+
+func _standing() -> int:
+	return battle.enemies.filter(func(r: Regiment) -> bool: return r.obeys()).size()
+
+
 ## While a blow is on its way, the seconds that are left come before everything else.
 func _show_news() -> void:
 	var boss := battle.boss
-	var danger := battle.fighting() and boss.state == Boss.State.WINDUP and boss.attack != null and not boss.attack.warning.is_empty()
+	var danger := boss != null and battle.fighting() and boss.state == Boss.State.WINDUP and boss.attack != null and not boss.attack.warning.is_empty()
 	(%NewsBox as Control).visible = danger or Time.get_ticks_msec() < _news_until
 	news.text = "%.1fs   /   %s" % [maxf(0.0, boss.attack.windup - boss.state_time), boss.attack.warning] if danger else _message
 	(%NewsBox as Control).add_theme_stylebox_override("panel", _warning if danger else _notice)
@@ -256,13 +293,13 @@ func _show_hero() -> void:
 
 
 func _advice() -> String:
-	if battle.pointed_part and not battle.over: return battle.pointed_part.def.advice
+	if battle.pointed and not battle.over: return battle.pointed.advice()
 	if commander.selected.is_empty(): return "Click a regiment, or drag a box around several."
 	if commander.selected.size() == 1 and battle.started:
 		var r := commander.selected[0]
 		var state := "%s: %s, %s. %s" % [r.def.title, Spirit.COURAGE[r.spirit.courage()], Spirit.FATIGUE[r.spirit.fatigue()].to_lower(), r.form.title]
 		return state + (", braced" if r.is_braced() else ", friends in the line of fire" if r.is_blocked else "")
-	return "Right-drag draws the front line. Click a ring on the boss to attack that part."
+	return "Right-drag draws the front line. " + ("Click a ring on the boss to attack that part." if battle.boss else "Click a red ring to attack that regiment.")
 
 
 ## How far it still has to go is what counts against a boss that marches.
@@ -285,7 +322,13 @@ func _on_ended(won: bool) -> void:
 	_show_speed()
 	blueprint.hide()
 	await get_tree().create_timer(3.0, true, false, true).timeout
+	_show_end(won)
+
+
+func _show_end(won: bool) -> void:
 	if battle.left.has_connections(): (%Again as Button).text = "Go on"
-	(%Result as Label).text = "%s has fallen" % battle.def.boss.title if won else battle.why if battle.why else "The army is broken"
-	(%Tally as Label).text = "%d soldiers walk home. It took %d:%02d." % [battle.soldiers_left(), int(battle.clock.now) / 60, int(battle.clock.now) % 60] if won else "%d percent of the core was left." % roundi(battle.boss.part(&"CORE").share() * 100.0)
+	var beaten := "%s has fallen" % battle.def.boss.title if battle.boss else "%s is beaten" % battle.def.enemy.title
+	var left := "%d percent of the core was left." % roundi(battle.boss.part(&"CORE").share() * 100.0) if battle.boss else "%d of %d enemy regiments still stood." % [_standing(), battle.enemies.size()]
+	(%Result as Label).text = beaten if won else battle.why if battle.why else "The army is broken"
+	(%Tally as Label).text = "%d soldiers walk home. It took %d:%02d." % [battle.soldiers_left(), int(battle.clock.now) / 60, int(battle.clock.now) % 60] if won else left
 	end.show()

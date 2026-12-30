@@ -55,11 +55,11 @@ func shock(points: float) -> void:
 	leadership = clampf(leadership - points, 0.0, 100.0)
 
 
-## terror: points a second from the boss. alive: share of the regiment that still stands.
-func feel(dt: float, terror: float, near_commander: bool, alive: float) -> void:
+## terror: points a second from the boss. alive: share of the regiment that still stands. calm: nobody fights it hand to hand.
+func feel(dt: float, terror: float, near_commander: bool, alive: float, calm := true) -> void:
 	var change := -terror * (rules.aura_terror if near_commander else 1.0)
 	if near_commander: change += rules.aura_rally if routing else rules.aura_recover
-	if terror <= 0.0: change += rules.recover_running if routing else rules.recover
+	if terror <= 0.0 and calm: change += rules.recover_running if routing else rules.recover
 	var ceiling := maxf(_base - (1.0 - alive) * rules.loss_memory, rules.rally_at + 1.0)
 	if change <= 0.0: leadership = maxf(0.0, leadership + change * dt)
 	elif leadership < ceiling: leadership = minf(ceiling, leadership + change * dt)

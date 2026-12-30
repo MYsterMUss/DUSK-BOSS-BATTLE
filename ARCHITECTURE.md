@@ -1,24 +1,26 @@
 # Architecture
 
-How the project is built, and where the next milestones attach. State: milestone 2 of 5, and the run (the climb), which takes the place of the campaign in milestone 5.
+How the project is built, and where the next milestones attach. State: milestone 2 of 5, the run (the climb), which takes the place of the campaign in
+milestone 5, and battles against armies, which are not in the climb yet.
 
 ## Folders
 
 ```
 ./
-  battle/     battle.tscn is one fight. battle.gd holds the rules, battle_clock.gd pause and speed, strike_area.gd the ground a blow covers
+  battle/     battle.tscn is one fight. battle.gd holds the rules, battle_clock.gd pause and speed, strike_area.gd the ground a blow covers,
+              target.gd what can be attacked
   run/        run.tscn is the main scene: run.gd (screens, save), run_state.gd (army, levels, rewards), way_up.gd (the picture of the climb with its signs),
               painting.gd (the picture and the places on it), backdrop.gd (the night behind the screens), glyphs.gd (signs of the foes)
   regiments/  regiment.gd (orders, fighting), spirit.gd (courage, stamina), soldiers.gd (the numbers), placement.gd (where a formation stands), regiment_view.gd (drawing)
   bosses/     boss.gd (state machine), boss_part.gd, boss_rig.gd (base for movement), stone_block.gd, umberdial/, cairn/, dolmen/, menhir/, orrery/, bastion/, maw/, briar/ (scene and rig of each)
-  command/    commander.gd (mouse, keys, orders), powers.gd (the commands of the standard), camera_rig.gd
+  command/    commander.gd (mouse, keys, orders), powers.gd (the commands of the standard), enemy_commander.gd (leads an enemy army), camera_rig.gd
   field/      battlefield.gd (height, river, paths, trees, all from a seed)
   effects/    gpu_ring.gd (many short-lived things), shots.gd, effects.gd (dust, lamps, beam, rubble)
   shaders/    see "Shaders"
-  data/       schema/ (what a file may contain), rules.tres, heroes/, powers/, regiments/, formations/, bosses/, battles/. All numbers of the game live here
+  data/       schema/ (what a file may contain), rules.tres, heroes/, powers/, regiments/, formations/, bosses/, armies/, battles/. All numbers of the game live here
   art/        pictures made by tools/make_art.mjs, meshes built in code, materials
   ui/         HUD, theme, font, kit.gd (colours and boxes of the screens), blueprint.gd (the parts of a giant), spire.png
-  tests/      run.gd, test_*.gd, captain.gd (a simulated player), tune.gd (plays battles and prints the result)
+  tests/      run.gd, test_*.gd, captain.gd (a simulated player), tune.gd (plays battles and prints the result), skirmish.gd (the same against armies)
 ```
 
 ## Scene tree
@@ -44,7 +46,8 @@ Battle (battle.gd, has a BattleDef)
 
 ## One step of a battle
 
-`Battle.tick(dt)` moves everything in a fixed order: clock, boss, regiments, shots, effects, marks on the ground. Nothing else
+`Battle.tick(dt)` moves everything in a fixed order: clock, commands, boss, enemy commander, regiments of the player, enemy regiments, shots,
+effects, marks on the ground. Nothing else
 advances the battle. So a test can play four minutes in a few seconds, without a screen, and gets the same battle.
 A pause sets `Engine.time_scale` to 0. Camera, orders and signs use real time and go on.
 
@@ -69,9 +72,10 @@ them once. The shader works out where he is in every frame, and `Soldiers.at()` 
 | `BossAttackDef` | circle or lane, size, range, warning time, harm, shock to leadership (M2), the part it needs | M1 |
 | `HeroDef`, `PowerDef` | a people and its commands: `data/heroes/`, `data/powers/` | the heroes |
 | `RunDef`, `BoonDef`, `AffixDef` | the climb: `data/run/` | the run |
-| `BattleDef` | land, seed, boss, army, rules, deployment line | M1 |
+| `ArmyDef` | an enemy army: eight regiments in the order they join, and how they line up. `data/armies/` | the armies |
+| `BattleDef` | land, seed, army of the player, a boss **or** an enemy army and its size, rules, deployment line | M1 |
 
-`problems()` of `RegimentDef`, `FormationDef`, `RulesDef` and `BossDef` says what is wrong with a file. The tests call them for every file.
+`problems()` of `RegimentDef`, `FormationDef`, `RulesDef`, `BossDef`, `ArmyDef` and `BattleDef` says what is wrong with a file. The tests call them for every file.
 
 ## The run
 
@@ -144,6 +148,20 @@ Each of these is a switch in `BossDef`, `BossPartDef` or `BossAttackDef`, so ano
 
 Riftmaw uses the hop of the Cairn and opens its jaw during windup. Ashroot uses the floating wards of the Menhir and opens the seed pods before a root lash.
 Both use `needs_part` to disable the ranged attack when the guard breaks. The stone shader reads `surface_row` and `core_row` from the material, so detached blocks keep their colours.
+
+## Armies
+
+`BattleDef` has a `boss` or an `enemy`, never both. So `Battle.boss` is null in a battle against an army, and `Battle.enemies` is empty in one against a giant.
+`Battle.regiments` is always the army of the player alone. `friends_of()`, `foes_of()` and `focus()` answer for both sides.
+
+- **`Target`** is the base of `BossPart` and `Regiment`: what can be attacked. Orders, missiles and signs ask only a `Target`, so they do not care which it is
+- **Front to front**: `Regiment._face_up()` places an attacker before the side of the foe that he came from. The distance between both middles is half of each
+  regiment along that way (`half_size_along()`, from the ranks that are really there) and `melee_gap`. Two that come at each other meet halfway. Whoever stands
+  there and still reaches nobody steps closer, because men who are few or squeezed at the edge do not stand where full ranks would
+- **Blows**: every man strikes the soldier nearest to him, also without an order (`Regiment._fight_men()`). Its numbers are in the group "Men against men" of `RulesDef`
+- **Courage**: a regiment that breaks frightens its own side and gives the other side heart. The battle ends when one side has nobody left who obeys
+- **`EnemyCommander`** thinks once in `enemy_thinks` seconds and gives orders through `Commander.order_*`, like the player. The line goes forward together, spears
+  turn to riders, riders go around to whoever shoots. The last bows close in after `enemy_patience`, so every battle ends. It uses no chance
 
 ## Missiles
 

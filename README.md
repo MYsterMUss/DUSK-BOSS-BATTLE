@@ -74,6 +74,7 @@ The Orrery and the Bastion fight in three phases and leave a trophy that no othe
 | Form a line | **Right-drag**: the line you draw is the front rank. Dots show every place |
 | Move | Right-click. The regiment keeps its width and looks at the boss |
 | Attack a part | Click a ring on the boss, or right-click the stone |
+| Attack an enemy regiment | Right-click its men, or click the ring over it |
 | Formation | `Z` shieldwall, `X` spear square, `C` loose, `V` wedge, `B` firing line. The same key again ends it |
 | Commands | `R` `T` `F` `G`: the four commands of your hero. They cost resolve |
 | Stop | `H`. A shieldwall or a square braces once it stands still |
@@ -112,6 +113,28 @@ is much longer when the giant is down. Trebuchets shoot over everybody, but a qu
 
 **Lancers** are fast and hit hardest in the first moment. Point at a part of the giant to see how much a blow counts from where they stand.
 
+## Battles against armies
+
+![Swords and spears of both sides meet, and dark enemy regiments wait behind them](docs/army.jpg)
+
+Instead of a giant an enemy army can stand on the field. These battles are not part of the climb yet. To play one, open `battle/battle.tscn`, set `Def` of
+the node `Battle` to `data/battles/meadow_army.tres` and press F6. Change `enemy` and `enemy_size` in that file for another army or a smaller one.
+
+- **Courage decides.** A regiment that loses many men, is struck from the side or behind, or sees its neighbours run, runs too. Those who run may come back
+- **Spears stop riders.** A braced shieldwall or square gives the first blow of a charge back
+- **Keep your bows behind a line.** Enemy riders go around your side and look for whoever shoots. When only bows are left, they come and fight by hand
+- **Your hero counts twice**: regiments near the hero hold longer, and every enemy regiment that breaks gives resolve
+- You win when no enemy regiment obeys any more
+
+| Army | From level | |
+|---|---|---|
+| The Grey Levy | 1 | A bit of everything. The one in `meadow_army.tres` |
+| The Spear Hedge | 1 | A wall of spears with bows behind it |
+| The Long Gallop | 2 | Many riders. They look for your bows |
+| The Rain Company | 2 | More bows than anybody. Do not wait |
+| The Quarry Hammers | 3 | Heavy men who go through shields |
+| The Last Muster | 3 | Everybody who can still walk |
+
 ## Change it
 
 Every number is in `data/`. Open a `.tres` file in the inspector and press F5.
@@ -119,6 +142,7 @@ Every number is in `data/`. Open a `.tres` file in the inspector and press F5.
 - **A regiment**: copy a file in `data/regiments/`, then add it to `data/battles/meadow_umberdial.tres`
 - **A formation**: `data/formations/`. **Courage, fatigue, charge and brace**: `data/rules.tres`
 - **A foe**: `data/bosses/`. The bodies are in `bosses/`, and blocks can be moved in the editor
+- **An enemy army**: `data/armies/`. Its regiments are the files `foe_*` in `data/regiments/`
 - **A hero**: `data/heroes/`. **The commands**: `data/powers/`
 - **The climb**: `data/run/climb.tres` has the levels, health, damage, healing and the first army. Boons and traits are files beside it
 - **One battle alone**: open `battle/battle.tscn` and press F6
@@ -142,6 +166,24 @@ In the single battle against the Umberdial a simulated player who follows the ad
 formations (LINES) also won 6 of 6, but needed 3.8 to 4.3 minutes. Doing nothing (PASSIVE) lost 6 of 6. Sending everybody at once (RUSH) lost 5 of 6, and the
 sixth battle did not end (see Limits). These are simulated players, not people.
 
+`tests/skirmish.gd` tries one enemy army alone: which army, how many of its regiments, recruits of the player, style, first seed, how many battles, hero.
+
+```sh
+godot --headless --path . -s tests/skirmish.gd -- grey_levy 5 2 STEADY 1 6 brannoc
+```
+
+Measured with every army at 3, 5 and 8 regiments and all six heroes in turn, 96 battles for each style:
+
+| | Won | Seconds | Men lost |
+|---|---|---|---|
+| STEADY | 78 of 96 | 102 | 43% |
+| LINES | 71 of 96 | 99 | 50% |
+| RUSH | 57 of 96 | 153 | 72% |
+| PASSIVE | 49 of 96 | 146 | 81% |
+
+Every battle ended. Careless players still win too often: RUSH and PASSIVE should lose two of three. The Quarry Hammers and the Last Muster at full size beat
+STEADY more often than we want. The heroes are not even here: STEADY won 16 of 16 with Maelis and with Iora, but 7 of 16 with Sarnai.
+
 ## Tests
 
 ```sh
@@ -149,13 +191,16 @@ godot --headless --path . --import
 godot --headless --path . -s tests/run.gd
 ```
 
-The first line is needed once. Add `-- orders` to the second to run only `test_orders.gd`. Tested in Godot 4.7.2 on Linux, with a software driver.
+The first line is needed once. Add `-- orders` to the second to run only `test_orders.gd`. Tested in Godot 4.7.2 on Linux, with a software driver, and
+on Windows.
 
 ## Limits
 
 - **Speed on a real graphics card was not measured.** The processor needs 0.5 ms a frame for 3,120 soldiers, the graphics card is unknown
 - No sound yet
-- Soldiers walk through the feet of the boss and through each other when regiments cross
+- Soldiers walk through the feet of the boss and through each other when regiments cross. In a melee the front ranks stop before each other, but single men
+  overlap
+- Before a battle against an army starts, the panel at the top hides most of the enemy. Move the camera to see them
 - Terrain has no effect on the fight yet, except that hills tire: milestone 3
 - A giant strikes only where enough soldiers stand. When a few men stand at its feet and the rest of the army is far away, it can follow them without a
   blow, and the battle does not end until you give an order

@@ -46,13 +46,13 @@ func order_line(regiments: Array[Regiment], a: Vector2, b: Vector2) -> void:
 
 
 func order_point(regiments: Array[Regiment], at: Vector2) -> void:
-	_give(_legal(Placement.around_point(_able(regiments), at, battle.boss.flat)))
+	if not regiments.is_empty(): _give(_legal(Placement.around_point(_able(regiments), at, battle.focus(at, regiments[0].hostile))))
 
 
-func order_attack(regiments: Array[Regiment], part: BossPart, limb := -1) -> void:
-	if part and not part.is_open(): part = battle.boss.guard_of(part) # first what covers it
-	if part == null or battle.over: return
-	for r in _able(regiments): r.attack(part, limb)
+func order_attack(regiments: Array[Regiment], target: Target, limb := -1) -> void:
+	if target is BossPart and not target.is_open(): target = battle.boss.guard_of(target) # first what covers it
+	if target == null or battle.over: return
+	for r in _able(regiments): r.attack(target, limb)
 
 
 ## Everybody who knows this formation takes it. If they all have it already, they go back to their usual one.
@@ -72,7 +72,7 @@ func order_formation(regiments: Array[Regiment], id: StringName) -> void:
 func order_power(p: PowerDef) -> void:
 	if battle.powers.use(p, _able(selected)) or not battle.fighting(): return
 	if battle.powers.bearer() == null: battle.said.emit("There is nobody left to give commands.")
-	elif p.reach == PowerDef.Reach.GIANT and battle.powers.resolve >= p.cost: battle.said.emit("%s is too far from the giant." % battle.powers.bearer().def.title)
+	elif p.reach == PowerDef.Reach.GIANT and battle.powers.resolve >= p.cost: battle.said.emit("%s is too far from the enemy." % battle.powers.bearer().def.title)
 	elif battle.powers.resolve < p.cost: battle.said.emit("%s needs %d resolve." % [p.title, p.cost])
 	else: battle.said.emit("Choose a regiment first." if p.reach == PowerDef.Reach.CHOSEN else "Nobody is near enough.")
 
@@ -112,12 +112,12 @@ func select(regiments: Array[Regiment], add := false) -> void:
 	selection_changed.emit()
 
 
-func regiment_at(screen: Vector2) -> Regiment:
+func regiment_at(screen: Vector2, among: Array[Regiment] = battle.regiments) -> Regiment:
 	var best: Regiment = null
 	var near := 16.0
 	var camera := rig.camera
 	var point := rig.meet_ground(screen)
-	for r in battle.regiments:
+	for r in among:
 		if not r.is_alive(): continue
 		var flag := camera.unproject_position(battle.field.on_ground(r.middle, 6.5))
 		if flag.distance_to(screen) < near:
@@ -142,9 +142,12 @@ func regiments_in(box: Rect2) -> Array[Regiment]:
 	return out
 
 
-func part_at(screen: Vector2) -> BossPart:
-	var part := signs.part_at(screen)
-	return part if part else battle.boss.pick(rig.camera.project_ray_origin(screen), rig.camera.project_ray_normal(screen))
+## A ring, the stone of the giant, or the men of an enemy regiment that still obeys.
+func target_at(screen: Vector2) -> Target:
+	var target := signs.target_at(screen)
+	if target: return target
+	if battle.boss: return battle.boss.pick(rig.camera.project_ray_origin(screen), rig.camera.project_ray_normal(screen))
+	return regiment_at(screen, battle.enemies.filter(func(r: Regiment) -> bool: return r.is_open()))
 
 
 # ---- mouse and keys ----
@@ -182,13 +185,15 @@ func _finish_left(add: bool) -> void:
 	_left_from = Vector2.INF
 	signs.box = Rect2()
 	if from.distance_to(_mouse) > DRAG: return select(regiments_in(Rect2(from, _mouse - from).abs()), add)
-	var part := signs.part_at(_mouse)
-	if part and not selected.is_empty(): return order_attack(selected, part, signs.limb_at(_mouse))
+	var target := signs.target_at(_mouse)
+	if target and not selected.is_empty(): return order_attack(selected, target, signs.limb_at(_mouse))
 	var r := regiment_at(_mouse)
-	if r == null and not selected.is_empty(): # nobody of ours stands there: did he mean the boss?
-		part = part_at(_mouse)
-		if part: return order_attack(selected, part)
-	select([r] as Array[Regiment] if r else [] as Array[Regiment], add)
+	if r == null and not selected.is_empty(): # nobody of ours stands there: did the player mean the foe?
+		target = target_at(_mouse)
+		if target: return order_attack(selected, target)
+	var one: Array[Regiment] = []
+	if r: one.append(r)
+	select(one, add)
 
 
 func _finish_right() -> void:
@@ -197,8 +202,8 @@ func _finish_right() -> void:
 	if selected.is_empty(): return _cancel_plan()
 	if dragged: _give(_plan)
 	else:
-		var part := part_at(from)
-		if part: order_attack(selected, part, signs.limb_at(from))
+		var target := target_at(from)
+		if target: order_attack(selected, target, signs.limb_at(from))
 		else: order_point(selected, rig.meet_ground(from))
 	_cancel_plan()
 
@@ -241,12 +246,14 @@ func _on_key(event: InputEventKey) -> void:
 # ---- what the ground shows ----
 
 func _process(_delta: float) -> void:
-	var under := regiment_at(_mouse) if _left_from == Vector2.INF and _right_from == Vector2.INF else null
+	var idle := _left_from == Vector2.INF and _right_from == Vector2.INF
+	var under := regiment_at(_mouse) if idle else null
+	battle.pointed = target_at(_mouse) if under == null or signs.target_at(_mouse) else null
+	if idle and battle.pointed is Regiment: under = battle.pointed
 	if under != hovered:
 		if hovered: hovered.hovered = false
 		hovered = under
 		if hovered: hovered.hovered = true
-	battle.pointed_part = part_at(_mouse) if under == null or signs.part_at(_mouse) else null
 	if selected.any(func(r: Regiment) -> bool: return not r.obeys()): select(_able(selected))
 	_draw_arrows()
 
@@ -306,12 +313,12 @@ func _arrow(mesh: ImmediateMesh, a: Vector2, b: Vector2, colour: Color) -> void:
 
 
 ## Dots along the way the missiles take. A flat shot also shows the ground that has to stay free: grey when friends stand on it.
-func _arc(mesh: ImmediateMesh, r: Regiment, part: BossPart) -> void:
+func _arc(mesh: ImmediateMesh, r: Regiment, target: Target) -> void:
 	const SIEGE := Color(1.0, 0.55, 0.12)
 	const SHUT := Color(0.62, 0.6, 0.62)
 	var colour := SHUT if r.is_blocked else SIEGE
 	var from := battle.field.on_ground(r.middle, Regiment.MUZZLE)
-	var goal := part.heart(part.nearest_limb(r.middle))
+	var goal := target.heart(target.nearest_limb(r.middle))
 	var far := from.distance_to(goal)
 	var side := rig.camera.global_basis.x * 0.32
 	var up := rig.camera.global_basis.y * 0.32

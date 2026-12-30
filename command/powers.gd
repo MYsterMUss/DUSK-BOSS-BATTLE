@@ -46,16 +46,30 @@ func touched(p: PowerDef, chosen: Array[Regiment]) -> Array[Regiment]:
 
 func can(p: PowerDef, chosen: Array[Regiment]) -> bool:
 	if not battle.fighting() or resolve < p.cost: return false
-	return reaches_giant(p) if p.reach == PowerDef.Reach.GIANT else not touched(p, chosen).is_empty()
+	return reaches_foe(p, chosen) if p.reach == PowerDef.Reach.GIANT else not touched(p, chosen).is_empty()
 
 
-func reaches_giant(p: PowerDef) -> bool:
+## The giant or the enemy regiment is near enough.
+func reaches_foe(p: PowerDef, chosen: Array[Regiment]) -> bool:
 	var from := bearer()
-	return from != null and battle.boss.is_fighting() and from.middle.distance_to(battle.boss.flat) < p.distance
+	if from == null: return false
+	if battle.boss: return battle.boss.is_fighting() and from.middle.distance_to(battle.boss.flat) < p.distance
+	var foe := prey(chosen)
+	return foe != null and from.middle.distance_to(foe.middle) < p.distance
 
 
-## The part a blow from the sky falls on: what the chosen regiments attack, or else what everybody shoots at.
-func aim(chosen: Array[Regiment]) -> BossPart:
+## The enemy regiment a command falls on: what the chosen regiments attack, or else the nearest one to the hero.
+## Null against a giant.
+func prey(chosen: Array[Regiment]) -> Regiment:
+	if battle.boss: return null
+	for r in chosen: if r.target is Regiment and r.target.is_open(): return r.target
+	var foe := battle.nearest_foe(bearer()) if bearer() else null
+	return foe if foe and foe.obeys() else null
+
+
+## What a blow from the sky falls on: what the chosen regiments attack, or else the part everybody shoots at.
+func aim(chosen: Array[Regiment]) -> Target:
+	if battle.boss == null: return prey(chosen)
 	for r in chosen: if r.target and r.target.is_open(): return r.target
 	return battle.boss.default_part()
 
@@ -66,10 +80,12 @@ func use(p: PowerDef, chosen: Array[Regiment]) -> bool:
 	var who := touched(p, chosen)
 	resolve -= p.cost
 	for r in who: r.feel_power(p)
-	battle.show_power(p, bearer().middle, bearer().def.aura_radius * p.wide)
+	var foe := prey(chosen)
+	battle.show_power(p, bearer().middle, bearer().def.aura_radius * p.wide, foe)
 	if p.reach == PowerDef.Reach.GIANT:
-		if p.seconds > 0.0: battle.boss.feel_power(p)
-		if p.strikes > 0.0: battle.shots.call_star(aim(chosen), p.strikes, p.pierces, battle.clock.now)
+		if p.strikes > 0.0: battle.shots.call_star(aim(chosen), p, battle.clock.now)
+		if p.seconds > 0.0 and foe: foe.feel_power(p)
+		elif p.seconds > 0.0: battle.boss.feel_power(p)
 	battle.effects.lamp(battle.field.on_ground(bearer().middle, 8.0), 30.0, 0.8, Color(0.37, 0.9, 0.88))
 	battle.said.emit(p.title.trim_suffix("!") + "!")
 	used.emit(p)

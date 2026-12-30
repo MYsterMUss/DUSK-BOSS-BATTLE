@@ -1,5 +1,5 @@
 class_name BossPart
-extends Node3D
+extends Target
 ## A part of a boss that can be aimed at and broken. Its blocks are the StoneBlock nodes below it.
 ## Has several limbs when its direct children are not blocks: two legs are one part.
 
@@ -27,6 +27,14 @@ func setup(d: BossPartDef, b: Boss) -> void:
 	for node in find_children("*", "MeshInstance3D", true, false): if node is StoneBlock: blocks.append(node)
 	for child in get_children(): if child is Node3D and not child is StoneBlock and not child is Light3D: _limbs.append(child)
 	if _limbs.is_empty(): _limbs.append(self)
+
+
+func title() -> String:
+	return def.title
+
+
+func advice() -> String:
+	return def.advice
 
 
 func share() -> float:
@@ -69,6 +77,10 @@ func nearest_limb(from: Vector2) -> int:
 func foot(limb: int) -> Vector2:
 	var p := _limbs[clampi(limb, 0, _limbs.size() - 1)].global_position
 	return Vector2(p.x, p.z)
+
+
+func foot_radius() -> float:
+	return def.foot_radius
 
 
 ## A point on it to shoot at.
@@ -114,6 +126,10 @@ func hurt(power: float, piercing: float, from_side := 1.0) -> void:
 	elif condition == Condition.INTACT and share() < def.cracked_at:
 		condition = Condition.CRACKED
 		cracked.emit()
+
+
+func land(volley: Shots.Volley) -> void:
+	if not is_broken(): hurt(volley.power, volley.piercing, volley.side)
 
 
 ## It struck braced soldiers, and the blow comes back.
