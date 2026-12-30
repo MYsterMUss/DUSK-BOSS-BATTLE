@@ -8,6 +8,9 @@ A roguelike in Godot 4.7: Total War style battles against stone giants with many
 **Milestones 1 and 2 of 5 and the climb (`run/`) with five foes before the Trilith are done. The next one is milestone 3**: the Strider (light walls), the Worm (segments, coils, burrows), high ground, woods, fords
 and boulders. Finish a milestone, with tests, before starting the next. Read `ARCHITECTURE.md` first. Its last table says where each milestone attaches.
 
+**This repository is the main version of the game** (decided by the owner on 2026-12-30). Another version, with a hero and an "Astral Spire", was built by Codex
+and was never pushed here. Do not continue that one, and do not replace this one with it. If something from it is wanted, push it to a branch of its own and bring over single parts.
+
 Push unfinished work to a branch, too: work that stays on one computer cannot be continued by anybody else.
 
 Setup: Godot 4.7.2 (`https://github.com/godotengine/godot/releases/tag/4.7.2-stable`). In a fresh clone run this once, or class names are unknown:
