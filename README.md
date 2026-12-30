@@ -134,8 +134,9 @@ The same for whole climbs:
 godot --headless --path . -s tests/climb.gd -- SLOW 1 3 brannoc
 ```
 
-A simulated player who looks only every two seconds and never pauses (SLOW) won 27 of 72 climbs: 6 of 18 with Brannoc, 7 with Sarnai, 6 with Maelis, 8 with
-Caelum. One who reacts within half a second (STEADY) won 16 of 16, four with each. `tests/duel.gd` tries one foe alone.
+A simulated player who looks only every two seconds and never pauses (SLOW) won 56 of 120 climbs: of 20 each, 11 with Brannoc, 5 with Sarnai, 11 with Maelis,
+10 with Caelum, 13 with Iora, 6 with Vesk. That is more than the third we aim for, and the heroes are not yet even. One who reacts within half a second (STEADY)
+won 120 of 120. `tests/duel.gd` tries one foe alone.
 
 In the single battle against the Umberdial a simulated player who follows the advice above (STEADY) won 6 of 6 battles, in 2.9 to 3.8 minutes. The same player without
 formations (LINES) also won 6 of 6, but needed 3.8 to 4.3 minutes. Doing nothing (PASSIVE) lost 6 of 6. Sending everybody at once (RUSH) lost 5 of 6, and the
